@@ -35,6 +35,7 @@ export default function (sequelize) {
         const adminCount = await User.count({
           where: {
             role: adminRoleIndex,
+            isActive: true,
           },
         });
 

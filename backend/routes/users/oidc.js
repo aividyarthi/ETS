@@ -3,7 +3,7 @@ import { auth } from 'express-openid-connect';
 import { DataTypes } from 'sequelize';
 import defineUser from '../../models/users.js';
 import { API_PATH, FRONTEND_ORIGIN, IS_PROD, PORT, SECRET_KEY } from '../../config/config.js';
-import { roles } from './authSettings.js';
+import { normalizeEmail, roles } from './authSettings.js';
 import { issueToken } from './token.js';
 
 const router = express.Router();
@@ -64,7 +64,7 @@ export default function (sequelize) {
       }
 
       const oidcUser = req.oidc.user;
-      const email = oidcUser.email;
+      const email = normalizeEmail(oidcUser.email);
       const username = oidcUser.name || oidcUser.nickname || email?.split('@')[0] || 'oidc_user';
 
       if (!email) {
@@ -87,6 +87,10 @@ export default function (sequelize) {
           username,
           role: initialRole,
         });
+      }
+
+      if (!user.isActive) {
+        return res.redirect(signInURL);
       }
 
       // Redirect to the frontend callback page with token data

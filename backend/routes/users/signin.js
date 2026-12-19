@@ -17,7 +17,7 @@ export default function (sequelize) {
           email: normalizeEmail(email),
         },
       });
-      if (!user) {
+      if (!user || !user.isActive) {
         return res.status(401).json({ error: 'Authentication failed' });
       }
 
