@@ -1,5 +1,4 @@
 import { getTranslations } from 'next-intl/server';
-import { useTranslations } from 'next-intl';
 import { ProjectHome } from './ProjectHome';
 import { LocaleCodeType } from '@/types/locale';
 import { PriorityMessages } from '@/types/priority';
@@ -17,7 +16,8 @@ export type HomeMessages = {
   byPriority: string;
 };
 
-export async function generateMetadata({ params: { locale } }: { params: { locale: LocaleCodeType } }) {
+export async function generateMetadata({ params }: { params: Promise<{ locale: LocaleCodeType }> }) {
+  const { locale } = await params;
   const t = await getTranslations({ locale, namespace: 'Home' });
   return {
     title: `${t('home')} | ${BRAND.name}`,
@@ -25,8 +25,9 @@ export async function generateMetadata({ params: { locale } }: { params: { local
   };
 }
 
-export default function Page({ params }: { params: { projectId: string } }) {
-  const t = useTranslations('Home');
+export default async function Page({ params }: { params: Promise<{ projectId: string }> }) {
+  const { projectId } = await params;
+  const t = await getTranslations('Home');
   const messages = {
     folders: t('Folders'),
     testCases: t('test_cases'),
@@ -37,7 +38,7 @@ export default function Page({ params }: { params: { projectId: string } }) {
     byPriority: t('by_priority'),
   };
 
-  const rcst = useTranslations('RunCaseStatus');
+  const rcst = await getTranslations('RunCaseStatus');
   const testRunCaseStatusMessages: TestRunCaseStatusMessages = {
     untested: rcst('untested'),
     passed: rcst('passed'),
@@ -46,7 +47,7 @@ export default function Page({ params }: { params: { projectId: string } }) {
     skipped: rcst('skipped'),
   };
 
-  const tt = useTranslations('Type');
+  const tt = await getTranslations('Type');
   const testTypeMessages: TestTypeMessages = {
     other: tt('other'),
     security: tt('security'),
@@ -63,7 +64,7 @@ export default function Page({ params }: { params: { projectId: string } }) {
     manual: tt('manual'),
   };
 
-  const pt = useTranslations('Priority');
+  const pt = await getTranslations('Priority');
   const priorityMessages: PriorityMessages = {
     critical: pt('critical'),
     high: pt('high'),
@@ -74,7 +75,7 @@ export default function Page({ params }: { params: { projectId: string } }) {
   return (
     <>
       <ProjectHome
-        projectId={params.projectId}
+        projectId={projectId}
         messages={messages}
         testRunCaseStatusMessages={testRunCaseStatusMessages}
         testTypeMessages={testTypeMessages}

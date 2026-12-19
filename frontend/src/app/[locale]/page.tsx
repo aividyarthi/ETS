@@ -1,12 +1,14 @@
 import { redirect } from 'next/navigation';
 import { PageType } from '@/types/base';
+import { LocaleCodeType } from '@/types/locale';
 import Config from '@/config/config';
 import LandingPage from '@/src/app/[locale]/LandingPage';
 
-export default function Home({ params }: PageType) {
+export default async function Home({ params }: PageType) {
+  const { locale } = await params;
   if (!Config.isDemoSite) {
-    redirect(`/${params.locale}/projects`);
+    redirect(`/${locale}/projects`);
   }
 
-  return <LandingPage params={params} />;
+  return <LandingPage locale={locale as LocaleCodeType} />;
 }

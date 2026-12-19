@@ -1,14 +1,13 @@
 import { useTranslations } from 'next-intl';
-import { Divider } from '@heroui/react';
 import PaneMainTitle from './PaneMainTitle';
 import PaneMainFeatures from './PaneMainFeatures';
 import DemoImage from './DemoImage';
+import { Divider } from '@/components/heroui-client';
 import { title, subtitle } from '@/components/primitives';
-import { PageType } from '@/types/base';
 import { LocaleCodeType } from '@/types/locale';
 import Footer from '@/components/Footer';
 
-export default function LandingPage({ params }: PageType) {
+export default function LandingPage({ locale }: { locale: LocaleCodeType }) {
   const t = useTranslations('Index');
 
   const demoImages = [
@@ -38,7 +37,7 @@ export default function LandingPage({ params }: PageType) {
     <section className="mx-auto max-w-screen-xl my-12">
       <div className="flex flex-wrap">
         <div className="w-full md:w-7/12 order-last md:order-first p-4">
-          <PaneMainTitle locale={params.locale as LocaleCodeType} />
+          <PaneMainTitle locale={locale} />
         </div>
 
         <div className="w-full md:w-5/12 p-4">
@@ -99,7 +98,7 @@ export default function LandingPage({ params }: PageType) {
       </div>
 
       <Divider className="my-12" />
-      <Footer locale={params.locale as LocaleCodeType} />
+      <Footer locale={locale} />
     </section>
   );
 }

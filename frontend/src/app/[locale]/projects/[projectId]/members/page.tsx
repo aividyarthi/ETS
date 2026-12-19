@@ -1,10 +1,10 @@
 import { getTranslations } from 'next-intl/server';
-import { useTranslations } from 'next-intl';
 import MembersPage from './MembersPage';
 import { LocaleCodeType } from '@/types/locale';
 import { BRAND } from '@/config/brand';
 
-export async function generateMetadata({ params: { locale } }: { params: { locale: LocaleCodeType } }) {
+export async function generateMetadata({ params }: { params: Promise<{ locale: LocaleCodeType }> }) {
+  const { locale } = await params;
   const t = await getTranslations({ locale, namespace: 'Members' });
   return {
     title: `${t('member_management')} | ${BRAND.name}`,
@@ -12,8 +12,9 @@ export async function generateMetadata({ params: { locale } }: { params: { local
   };
 }
 
-export default function Page({ params }: { params: { projectId: string; locale: string } }) {
-  const t = useTranslations('Members');
+export default async function Page({ params }: { params: Promise<{ projectId: string; locale: string }> }) {
+  const { projectId } = await params;
+  const t = await getTranslations('Members');
   const messages = {
     memberManagement: t('member_management'),
     avatar: t('avatar'),
@@ -38,7 +39,7 @@ export default function Page({ params }: { params: { projectId: string; locale: 
 
   return (
     <>
-      <MembersPage projectId={params.projectId} messages={messages} />
+      <MembersPage projectId={projectId} messages={messages} />
     </>
   );
 }

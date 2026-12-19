@@ -1,4 +1,4 @@
-import { useTranslations } from 'next-intl';
+import { getTranslations } from 'next-intl/server';
 import RunEditor from './RunEditor';
 import ResizablePanes from '@/components/ResizablePane';
 import { RunMessages } from '@/types/run';
@@ -6,14 +6,15 @@ import { PriorityMessages } from '@/types/priority';
 import { RunStatusMessages, TestRunCaseStatusMessages } from '@/types/status';
 import { TestTypeMessages } from '@/types/testType';
 
-export default function RunLayout({
+export default async function RunLayout({
   children,
-  params: { projectId, runId, locale },
+  params,
 }: {
   children: React.ReactNode;
-  params: { projectId: string; runId: string; locale: string };
+  params: Promise<{ projectId: string; runId: string; locale: string }>;
 }) {
-  const t = useTranslations('Run');
+  const { projectId, runId, locale } = await params;
+  const t = await getTranslations('Run');
   const messages: RunMessages = {
     backToRuns: t('back_to_runs'),
     updating: t('updating'),
@@ -62,7 +63,7 @@ export default function RunLayout({
     searchAssignee: t('search_assignee'),
   };
 
-  const rst = useTranslations('RunStatus');
+  const rst = await getTranslations('RunStatus');
   const runStatusMessages: RunStatusMessages = {
     new: rst('new'),
     inProgress: rst('inProgress'),
@@ -72,7 +73,7 @@ export default function RunLayout({
     closed: rst('closed'),
   };
 
-  const rcst = useTranslations('RunCaseStatus');
+  const rcst = await getTranslations('RunCaseStatus');
   const testRunCaseStatusMessages: TestRunCaseStatusMessages = {
     untested: rcst('untested'),
     passed: rcst('passed'),
@@ -81,7 +82,7 @@ export default function RunLayout({
     skipped: rcst('skipped'),
   };
 
-  const pt = useTranslations('Priority');
+  const pt = await getTranslations('Priority');
   const priorityMessages: PriorityMessages = {
     critical: pt('critical'),
     high: pt('high'),
@@ -89,7 +90,7 @@ export default function RunLayout({
     low: pt('low'),
   };
 
-  const tt = useTranslations('Type');
+  const tt = await getTranslations('Type');
   const testTypeMessages: TestTypeMessages = {
     other: tt('other'),
     security: tt('security'),

@@ -1,10 +1,10 @@
 import { getTranslations } from 'next-intl/server';
-import { useTranslations } from 'next-intl';
 import RunsPage from './RunsPage';
 import { LocaleCodeType } from '@/types/locale';
 import { BRAND } from '@/config/brand';
 
-export async function generateMetadata({ params: { locale } }: { params: { locale: LocaleCodeType } }) {
+export async function generateMetadata({ params }: { params: Promise<{ locale: LocaleCodeType }> }) {
+  const { locale } = await params;
   const t = await getTranslations({ locale, namespace: 'Runs' });
   return {
     title: `${t('run_list')} | ${BRAND.name}`,
@@ -12,8 +12,9 @@ export async function generateMetadata({ params: { locale } }: { params: { local
   };
 }
 
-export default function Page({ params }: { params: { projectId: string; locale: string } }) {
-  const t = useTranslations('Runs');
+export default async function Page({ params }: { params: Promise<{ projectId: string; locale: string }> }) {
+  const { projectId, locale } = await params;
+  const t = await getTranslations('Runs');
   const messages = {
     runList: t('run_list'),
     run: t('run'),
@@ -38,7 +39,7 @@ export default function Page({ params }: { params: { projectId: string; locale: 
 
   return (
     <>
-      <RunsPage projectId={params.projectId} locale={params.locale as LocaleCodeType} messages={messages} />
+      <RunsPage projectId={projectId} locale={locale as LocaleCodeType} messages={messages} />
     </>
   );
 }

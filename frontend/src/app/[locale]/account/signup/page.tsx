@@ -5,7 +5,8 @@ import { PageType } from '@/types/base';
 import { LocaleCodeType } from '@/types/locale';
 import { BRAND } from '@/config/brand';
 
-export async function generateMetadata({ params: { locale } }: { params: { locale: LocaleCodeType } }) {
+export async function generateMetadata({ params }: { params: Promise<{ locale: LocaleCodeType }> }) {
+  const { locale } = await params;
   const t = await getTranslations({ locale, namespace: 'Auth' });
   return {
     title: `${t('signup')} | ${BRAND.name}`,
@@ -14,6 +15,7 @@ export async function generateMetadata({ params: { locale } }: { params: { local
 }
 
 export default async function Page({ params }: PageType) {
+  const { locale } = await params;
   const signupOpen = await fetchSignupOpen();
   const t = await getTranslations('Auth');
   const messages = {
@@ -41,7 +43,7 @@ export default async function Page({ params }: PageType) {
       <AuthPage
         isSignup={true}
         messages={messages}
-        locale={params.locale as LocaleCodeType}
+        locale={locale as LocaleCodeType}
         ssoEnabled={false}
         signupOpen={signupOpen}
       />

@@ -1,15 +1,16 @@
-import { useTranslations } from 'next-intl';
+import { getTranslations } from 'next-intl/server';
 import Sidebar from './Sidebar';
 import { ProjectMessages } from '@/types/project';
 
-export default function SidebarLayout({
+export default async function SidebarLayout({
   children,
-  params: { locale },
+  params,
 }: {
   children: React.ReactNode;
-  params: { locale: string };
+  params: Promise<{ locale: string }>;
 }) {
-  const t = useTranslations('Project');
+  const { locale } = await params;
+  const t = await getTranslations('Project');
   const messages: ProjectMessages = {
     toggleSidebar: t('toggle_sidebar'),
     home: t('home'),

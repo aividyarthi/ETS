@@ -1,12 +1,13 @@
 'use client';
 
 import { useContext, useEffect } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { useParams, useSearchParams } from 'next/navigation';
 import { TokenContext } from '@/utils/TokenProvider';
 import { LocaleCodeType } from '@/types/locale';
 import { useRouter } from '@/src/i18n/routing';
 
-export default function SSOCallbackPage({ params: { locale } }: { params: { locale: LocaleCodeType } }) {
+export default function SSOCallbackPage() {
+  const { locale } = useParams<{ locale: LocaleCodeType }>();
   const router = useRouter();
   const searchParams = useSearchParams();
   const context = useContext(TokenContext);

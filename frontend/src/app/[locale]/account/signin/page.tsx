@@ -6,7 +6,8 @@ import { fetchSignupOpen } from '../authControl';
 import { fetchSSOEnabled } from '@/utils/ssoAvailable';
 import { BRAND } from '@/config/brand';
 
-export async function generateMetadata({ params: { locale } }: { params: { locale: LocaleCodeType } }) {
+export async function generateMetadata({ params }: { params: Promise<{ locale: LocaleCodeType }> }) {
+  const { locale } = await params;
   const t = await getTranslations({ locale, namespace: 'Auth' });
   return {
     title: `${t('signin')} | ${BRAND.name}`,
@@ -15,6 +16,7 @@ export async function generateMetadata({ params: { locale } }: { params: { local
 }
 
 export default async function Page({ params }: PageType) {
+  const { locale } = await params;
   const ssoEnabled = await fetchSSOEnabled();
   const signupOpen = await fetchSignupOpen();
   const t = await getTranslations('Auth');
@@ -43,7 +45,7 @@ export default async function Page({ params }: PageType) {
       <AuthPage
         isSignup={false}
         messages={messages}
-        locale={params.locale as LocaleCodeType}
+        locale={locale as LocaleCodeType}
         ssoEnabled={ssoEnabled}
         signupOpen={signupOpen}
       />
