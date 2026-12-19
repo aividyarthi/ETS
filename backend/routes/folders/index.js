@@ -22,6 +22,7 @@ export default function (sequelize) {
         where: {
           projectId: projectId,
         },
+        order: [['id', 'ASC']],
       });
       res.json(folders);
     } catch (error) {

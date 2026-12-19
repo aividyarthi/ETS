@@ -37,8 +37,8 @@ export default function (sequelize) {
 
         if (searchTerm.length >= 1) {
           whereClause[Op.or] = [
-            { title: { [Op.like]: `%${searchTerm}%` } },
-            { description: { [Op.like]: `%${searchTerm}%` } },
+            { title: { [Op.iLike]: `%${searchTerm}%` } },
+            { description: { [Op.iLike]: `%${searchTerm}%` } },
           ];
         }
       }

@@ -1,23 +1,27 @@
 function defineRunCase(sequelize, DataTypes) {
-  const RunCase = sequelize.define('RunCase', {
-    runId: {
-      type: DataTypes.INTEGER,
-      allowNull: false,
+  const RunCase = sequelize.define(
+    'RunCase',
+    {
+      runId: {
+        type: DataTypes.INTEGER,
+        allowNull: false,
+      },
+      caseId: {
+        type: DataTypes.INTEGER,
+        allowNull: false,
+      },
+      status: {
+        type: DataTypes.INTEGER,
+        allowNull: false,
+      },
+      assigneeUserId: {
+        type: DataTypes.INTEGER,
+        allowNull: true,
+        defaultValue: null,
+      },
     },
-    caseId: {
-      type: DataTypes.INTEGER,
-      allowNull: false,
-    },
-    status: {
-      type: DataTypes.INTEGER,
-      allowNull: false,
-    },
-    assigneeUserId: {
-      type: DataTypes.INTEGER,
-      allowNull: true,
-      defaultValue: null,
-    },
-  });
+    { tableName: 'runCases' }
+  );
 
   RunCase.associate = (models) => {
     RunCase.belongsTo(models.Run, {

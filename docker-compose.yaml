@@ -13,9 +13,31 @@ services:
       - IS_DEMO=false # set to true to seed the database
       - API_PATH=${API_PATH:-/api}
       - FRONTEND_ORIGIN=${FRONTEND_ORIGIN:-http://localhost:8000}
+      - DATABASE_URL=postgres://emts_app:${EMTS_DB_APP_PASSWORD:-emts_app_dev}@postgres:5432/emts
+      - DATABASE_OWNER_URL=postgres://emts_owner:${EMTS_DB_OWNER_PASSWORD:-emts_owner_dev}@postgres:5432/emts
+    depends_on:
+      postgres:
+        condition: service_healthy
     volumes:
-      - db-data:/app/backend/database
       - ./backend/public/uploads:/app/backend/public/uploads
 
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      - POSTGRES_DB=emts
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-postgres_dev}
+      - EMTS_DB_OWNER_PASSWORD=${EMTS_DB_OWNER_PASSWORD:-emts_owner_dev}
+      - EMTS_DB_APP_PASSWORD=${EMTS_DB_APP_PASSWORD:-emts_app_dev}
+    ports:
+      - '127.0.0.1:5432:5432'
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+      - ./backend/database/init-roles.sh:/docker-entrypoint-initdb.d/init-roles.sh:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U postgres -d emts']
+      interval: 5s
+      retries: 10
+
 volumes:
-  db-data:
+  pg-data:

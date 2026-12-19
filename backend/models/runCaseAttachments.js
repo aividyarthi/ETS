@@ -1,14 +1,18 @@
 function defineRunCaseAttachment(sequelize, DataTypes) {
-  const RunCaseAttachment = sequelize.define('RunCaseAttachment', {
-    runCaseId: {
-      type: DataTypes.INTEGER,
-      allowNull: false,
+  const RunCaseAttachment = sequelize.define(
+    'RunCaseAttachment',
+    {
+      runCaseId: {
+        type: DataTypes.INTEGER,
+        allowNull: false,
+      },
+      attachmentId: {
+        type: DataTypes.INTEGER,
+        allowNull: false,
+      },
     },
-    attachmentId: {
-      type: DataTypes.INTEGER,
-      allowNull: false,
-    },
-  });
+    { tableName: 'runCaseAttachments' }
+  );
 
   RunCaseAttachment.associate = (models) => {
     RunCaseAttachment.belongsTo(models.RunCase, {

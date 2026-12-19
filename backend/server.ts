@@ -7,7 +7,7 @@ import cors from 'cors';
 import RateLimit from 'express-rate-limit';
 import { Sequelize } from 'sequelize';
 import { RegisterRoutes } from './routes.js';
-import { FRONTEND_ORIGIN } from './config/config.js';
+import { DATABASE_URL, FRONTEND_ORIGIN } from './config/config.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -46,12 +46,11 @@ const swaggerPath = path.join(__dirname, 'public/swagger.json');
 const swaggerDocument = JSON.parse(readFileSync(swaggerPath, 'utf8'));
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument));
 
-// __dirname is backend/ in dev (tsx) and backend/dist/ in production (compiled)
-const backendDir = path.basename(__dirname) === 'dist' ? path.resolve(__dirname, '..') : __dirname;
-const databasePath = process.env.DATABASE_PATH ?? path.resolve(backendDir, 'database/database.sqlite');
-export const sequelize = new Sequelize({
-  dialect: 'sqlite',
-  storage: databasePath,
+if (!DATABASE_URL) {
+  throw new Error('DATABASE_URL is not set');
+}
+export const sequelize = new Sequelize(DATABASE_URL, {
+  dialect: 'postgres',
   logging: false,
 });
 

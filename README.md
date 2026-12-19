@@ -11,10 +11,27 @@ Clone your Emma Test Studio repository and start the containers.
 
 ```bash
 cd emma-test-studio
-docker-compose up --build
+docker compose up --build
 ```
 
 You can access the app at `http://localhost:8000`
+
+## Database
+
+Emma Test Studio uses Postgres 16, run as the `postgres` service in `docker-compose.yaml`. It uses two database roles:
+
+- `emts_owner` owns the schema. The app container runs migrations as this role at start, using `DATABASE_OWNER_URL`.
+- `emts_app` is what the server connects as, using `DATABASE_URL`. It can read and write data but cannot change the schema.
+
+On first start, `backend/database/init-roles.sh` creates both roles and the `emts` and `emts_test` databases. The compose file has development passwords. Before real use, set `POSTGRES_PASSWORD`, `EMTS_DB_OWNER_PASSWORD` and `EMTS_DB_APP_PASSWORD` (for example in a `.env` file next to `docker-compose.yaml`). To use your own Postgres server, run `init-roles.sh` once as a superuser with those variables and `POSTGRES_DB` set, then point both URLs at it.
+
+For local development without the app container:
+
+```bash
+docker compose up -d postgres
+cp backend/.env.example backend/.env   # then set SECRET_KEY
+cd backend && npm run migrate
+```
 
 ## Features
 
