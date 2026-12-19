@@ -1,4 +1,3 @@
-import path from 'path';
 import { defaultDangerKey } from '../routes/users/authSettings.js';
 
 export const FRONTEND_ORIGIN = process.env.FRONTEND_ORIGIN || 'http://localhost:8000';
@@ -8,19 +7,17 @@ export const IS_PROD = process.env.NODE_ENV === 'production';
 export const PORT = process.env.PORT || 8001;
 export const API_PATH = process.env.API_PATH || '/api';
 
-const databasePath = process.env.DATABASE_PATH ?? path.resolve(process.cwd(), 'database/database.sqlite');
+export const DATABASE_URL = process.env.DATABASE_URL;
+
+// Migrations run as the schema owner; the server connects with DATABASE_URL (app role).
+const dbConfig = {
+  url: process.env.DATABASE_OWNER_URL ?? DATABASE_URL,
+  dialect: 'postgres',
+  logging: false,
+};
 
 export default {
-  development: {
-    dialect: 'sqlite',
-    storage: databasePath,
-  },
-  test: {
-    dialect: 'sqlite',
-    storage: databasePath,
-  },
-  production: {
-    dialect: 'sqlite',
-    storage: databasePath,
-  },
+  development: dbConfig,
+  test: dbConfig,
+  production: dbConfig,
 };

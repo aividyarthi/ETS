@@ -84,6 +84,8 @@ async function startServer() {
 
 runMigrations()
   .then(() => {
+    // the server only needs the app role; keep owner credentials out of its environment
+    delete process.env.DATABASE_OWNER_URL;
     startServer();
   })
   .catch((error) => {
