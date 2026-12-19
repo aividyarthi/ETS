@@ -30,7 +30,7 @@ export default function (sequelize) {
       if (!wantOwner) {
         const members = await Member.findAll({
           where: { projectId },
-          include: [{ model: User }],
+          include: [{ model: User, attributes: ['id', 'email', 'username', 'role', 'avatarPath'] }],
         });
         return res.json(members);
       }
@@ -38,10 +38,10 @@ export default function (sequelize) {
       const [members, project] = await Promise.all([
         Member.findAll({
           where: { projectId },
-          include: [{ model: User }],
+          include: [{ model: User, attributes: ['id', 'email', 'username', 'role', 'avatarPath'] }],
         }),
         Project.findByPk(projectId, {
-          include: [{ model: User }],
+          include: [{ model: User, attributes: ['id', 'email', 'username', 'role', 'avatarPath'] }],
         }),
       ]);
 
