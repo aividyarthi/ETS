@@ -4,6 +4,11 @@ const placeholders = ['your_secret_key_here', defaultDangerKey];
 export const FRONTEND_ORIGIN = process.env.FRONTEND_ORIGIN || 'http://localhost:8000';
 // Number of reverse proxies in front of the app; 0 means none.
 export const TRUST_PROXY = Number(process.env.TRUST_PROXY ?? 0);
+
+export function trustProxyProblem(raw) {
+  if (raw === undefined || /^\d+$/.test(raw)) return null;
+  return `TRUST_PROXY must be a non-negative integer (the number of reverse proxies), got "${raw}".`;
+}
 export const SECRET_KEY = process.env.SECRET_KEY || defaultDangerKey;
 
 export function secretKeyProblem(key, isProd) {

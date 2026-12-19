@@ -8,7 +8,7 @@ import RateLimit from 'express-rate-limit';
 import helmet from 'helmet';
 import { Sequelize } from 'sequelize';
 import { RegisterRoutes } from './routes.js';
-import { DATABASE_URL, FRONTEND_ORIGIN, IS_PROD, TRUST_PROXY, secretKeyProblem } from './config/config.js';
+import { DATABASE_URL, FRONTEND_ORIGIN, IS_PROD, TRUST_PROXY, secretKeyProblem, trustProxyProblem } from './config/config.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -57,7 +57,13 @@ app.use(['/users/signin', '/users/signup'], authLimiter);
 app.use(
   '/uploads/avatars',
   express.static(path.join(__dirname, 'public/uploads/avatars'), {
-    setHeaders: (res) => res.set({ 'X-Content-Type-Options': 'nosniff', 'Content-Disposition': 'attachment' }),
+    // helmet's same-origin CORP would block <img> loads from the frontend origin in the split dev setup
+    setHeaders: (res) =>
+      res.set({
+        'X-Content-Type-Options': 'nosniff',
+        'Content-Disposition': 'attachment',
+        'Cross-Origin-Resource-Policy': 'cross-origin',
+      }),
   })
 );
 // Attachments are served only by /attachments/download, which checks login and project access.
@@ -243,7 +249,7 @@ app.use('/comments', commentsDeleteRoute(sequelize));
 import homeIndexRoute from './routes/home/index.js';
 app.use('/home', homeIndexRoute(sequelize));
 
-const keyProblem = secretKeyProblem(process.env.SECRET_KEY, IS_PROD);
+const keyProblem = secretKeyProblem(process.env.SECRET_KEY, IS_PROD) || trustProxyProblem(process.env.TRUST_PROXY);
 if (keyProblem) {
   throw new Error(keyProblem);
 }
