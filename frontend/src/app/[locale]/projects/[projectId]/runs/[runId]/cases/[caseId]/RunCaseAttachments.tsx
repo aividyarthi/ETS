@@ -140,7 +140,7 @@ export default function RunCaseAttachments({ projectId, runCaseId, messages }: P
         isDisabled={!canEdit || isSubmitting}
         attachments={attachments}
         onAttachmentDownload={(attachmentId: number, downloadFileName: string) =>
-          fetchDownloadAttachment(attachmentId, downloadFileName)
+          fetchDownloadAttachment(context.token.access_token, attachmentId, downloadFileName)
         }
         onAttachmentDelete={handleDelete}
         onFilesDrop={handleDrop}

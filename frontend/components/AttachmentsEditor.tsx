@@ -1,5 +1,4 @@
 import {
-  Image,
   Button,
   Tooltip,
   Card,
@@ -12,12 +11,10 @@ import {
 } from '@heroui/react';
 import { Trash, ArrowDownToLine, ArrowUpFromLine } from 'lucide-react';
 import { ChangeEvent, DragEvent, useState } from 'react';
+import AttachmentImage from './AttachmentImage';
 import { AttachmentType } from '@/types/case';
 import { AttachmentsEditorMessages } from '@/types/attachment';
 import { isImage } from '@/utils/isImage';
-import Config from '@/config/config';
-
-const apiServer = Config.apiServer;
 
 type Props = {
   isDisabled: boolean;
@@ -62,11 +59,7 @@ export default function AttachmentsEditor({
                 className="cursor-zoom-in transition-opacity hover:opacity-80"
                 onClick={() => setPreview(image)}
               >
-                <Image
-                  alt={image.title}
-                  src={`${apiServer}/uploads/${image.filename}`}
-                  className="object-cover h-40 w-40"
-                />
+                <AttachmentImage attachmentId={image.id} alt={image.title} className="object-cover h-40 w-40" />
               </button>
               <div className="flex items-center justify-between">
                 <p>{image.title}</p>
@@ -167,11 +160,11 @@ export default function AttachmentsEditor({
             <>
               <ModalHeader className="flex flex-col gap-1">{preview.title}</ModalHeader>
               <ModalBody className="flex items-center justify-center overflow-auto">
-                <Image
+                <AttachmentImage
+                  attachmentId={preview.id}
                   removeWrapper
                   radius="none"
                   alt={preview.title}
-                  src={`${apiServer}/uploads/${preview.filename}`}
                   className="max-h-full max-w-full object-contain"
                 />
               </ModalBody>

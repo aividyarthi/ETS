@@ -6,6 +6,7 @@ import defineFolder from '../models/folders.js';
 import defineCase from '../models/cases.js';
 import defineRun from '../models/runs.js';
 import defineRunCase from '../models/runCases.js';
+import defineCaseAttachment from '../models/caseAttachments.js';
 
 export default function verifyEditableMiddleware(sequelize) {
   /**
@@ -153,6 +154,28 @@ export default function verifyEditableMiddleware(sequelize) {
 
     const isDeveloperRet = await isDeveloper(projectId, req.userId);
     if (isDeveloperRet) {
+      next();
+      return;
+    }
+
+    return res.status(403).json({ error: 'Forbidden' });
+  }
+
+  /**
+   * Verify user is developer of the project by the case attachment's attachmentId
+   * (have to be called after verifySignedIn() middleware)
+   */
+  async function verifyProjectDeveloperFromAttachmentId(req, res, next) {
+    const attachmentId = req.params.attachmentId;
+    const CaseAttachment = defineCaseAttachment(sequelize, DataTypes);
+    const caseAttachment = await CaseAttachment.findOne({ where: { attachmentId } });
+    const testCase = caseAttachment && (await defineCase(sequelize, DataTypes).findByPk(caseAttachment.caseId));
+    const folder = testCase && (await defineFolder(sequelize, DataTypes).findByPk(testCase.folderId));
+    if (!folder) {
+      return res.status(404).send('Attachment not found');
+    }
+
+    if (await isDeveloper(folder.projectId, req.userId)) {
       next();
       return;
     }
@@ -415,6 +438,7 @@ export default function verifyEditableMiddleware(sequelize) {
     verifyProjectDeveloperFromProjectId,
     verifyProjectDeveloperFromFolderId,
     verifyProjectDeveloperFromCaseId,
+    verifyProjectDeveloperFromAttachmentId,
     verifyProjectReporterFromProjectId,
     verifyProjectReporterFromRunId,
     verifyProjectReporterFromCommentableId,
