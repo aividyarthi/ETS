@@ -3,6 +3,7 @@ import { ProjectRoleType, TokenType } from '@/types/user';
 import { roles, memberRoles } from '@/config/selection';
 import Config from '@/config/config';
 const apiServer = Config.apiServer;
+const CHANGE_PASSWORD_PATH = '/account/change-password';
 
 function tokenExists(token: TokenType) {
   if (token && token.user && token.user.username) {
@@ -185,6 +186,12 @@ function checkSignInPage(token: TokenType, pathname: string) {
       ret.redirectPath = '/account/signin';
       return ret;
     }
+  }
+
+  if (isSignedIn(token) && token.user?.mustChangePassword && pathname !== CHANGE_PASSWORD_PATH) {
+    ret.ok = false;
+    ret.reason = 'mustchangepassword';
+    ret.redirectPath = CHANGE_PASSWORD_PATH;
   }
 
   return ret;

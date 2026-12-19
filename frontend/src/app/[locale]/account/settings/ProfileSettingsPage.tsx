@@ -3,6 +3,7 @@ import { useState, useContext, useRef } from 'react';
 import { Button, Input, Card, CardHeader, CardBody, addToast, CardFooter, Select, SelectItem } from '@heroui/react';
 import { Globe } from 'lucide-react';
 import { TokenContext } from '@/utils/TokenProvider';
+import { isValidPassword } from '../validate';
 import { updateUsername, updatePassword, uploadAvatar, deleteAvatar, updateLocale } from '@/utils/usersControl';
 import { LocaleCodeType } from '@/types/locale';
 import { logError } from '@/utils/errorHandler';
@@ -114,7 +115,7 @@ export default function ProfileSettingsPage({ messages, locale: defaultLocale }:
       return;
     }
 
-    if (newPassword.length < 8) {
+    if (!isValidPassword(newPassword)) {
       addToast({
         title: 'Warning',
         color: 'warning',
@@ -134,7 +135,9 @@ export default function ProfileSettingsPage({ messages, locale: defaultLocale }:
 
     setIsUpdatingPassword(true);
     try {
-      await updatePassword(context.token.access_token, currentPassword, newPassword);
+      const newToken = await updatePassword(context.token.access_token, currentPassword, newPassword);
+      context.setToken(newToken);
+      context.storeTokenToLocalStorage(newToken);
       addToast({
         title: 'Success',
         color: 'success',

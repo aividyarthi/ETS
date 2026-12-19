@@ -1,6 +1,5 @@
 import { UserType } from '@/types/user';
 import Config from '@/config/config';
-import { roles } from '@/config/selection';
 import { logError } from '@/utils/errorHandler';
 const apiServer = Config.apiServer;
 
@@ -52,31 +51,18 @@ async function signIn(signInUser: UserType) {
   }
 }
 
-async function signInAsGuest() {
-  const guestUser = {
-    id: null,
-    email: generateRandomEmail(),
-    password: 'guestpassword',
-    username: 'Guest',
-    role: roles.findIndex((entry) => entry.uid === 'user'),
-    avatarPath: '',
-    locale: null,
-  };
-  const token = await signUp(guestUser);
-  return token;
-}
-
-function generateRandomEmail() {
-  const randomStringLength = 10;
-  const characters = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
-  let randomString = '';
-  const charactersLength = characters.length;
-
-  for (let i = 0; i < randomStringLength; i++) {
-    randomString += characters.charAt(Math.floor(Math.random() * charactersLength));
+async function fetchSignupOpen(): Promise<boolean> {
+  try {
+    const response = await fetch(`${apiServer}/users/signup-open`);
+    if (!response.ok) {
+      return false;
+    }
+    const data = await response.json();
+    return data.open === true;
+  } catch (error: unknown) {
+    logError('Error checking sign-up:', error);
+    return false;
   }
-
-  return `${randomString}@example.com`;
 }
 
-export { signUp, signIn, signInAsGuest };
+export { signUp, signIn, fetchSignupOpen };
