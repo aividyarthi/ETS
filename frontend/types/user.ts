@@ -92,6 +92,22 @@ export type AdminMessages = {
   reset: string;
   invalidPassword: string;
   passwordNotMatch: string;
+  addUser: string;
+  name: string;
+  status: string;
+  active: string;
+  deactivated: string;
+  deactivate: string;
+  reactivate: string;
+  temporaryPassword: string;
+  confirmPassword: string;
+  add: string;
+  invalidEmail: string;
+  userExists: string;
+  userAdded: string;
+  userDeactivated: string;
+  userReactivated: string;
+  actionFailed: string;
 };
 
 export type AccountDropDownMessages = {

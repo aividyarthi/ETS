@@ -37,6 +37,22 @@ export default function Page({ params }: PageType) {
     reset: t('reset'),
     invalidPassword: t('invalid_password'),
     passwordNotMatch: t('password_not_match'),
+    addUser: t('add_user'),
+    name: t('name'),
+    status: t('status'),
+    active: t('active'),
+    deactivated: t('deactivated'),
+    deactivate: t('deactivate'),
+    reactivate: t('reactivate'),
+    temporaryPassword: t('temporary_password'),
+    confirmPassword: t('confirm_password'),
+    add: t('add'),
+    invalidEmail: t('invalid_email'),
+    userExists: t('user_exists'),
+    userAdded: t('user_added'),
+    userDeactivated: t('user_deactivated'),
+    userReactivated: t('user_reactivated'),
+    actionFailed: t('action_failed'),
   };
 
   return (

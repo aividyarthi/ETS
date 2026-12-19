@@ -3,6 +3,7 @@ import { useState, useEffect, useContext } from 'react';
 import { Button, addToast } from '@heroui/react';
 import UsersTable from './UsersTable';
 import PasswordResetDialog from './PasswordResetDialog';
+import AddUserDialog from './AddUserDialog';
 import DeleteConfirmDialog from '@/components/DeleteConfirmDialog';
 import { UserType, AdminMessages } from '@/types/user';
 import { TokenContext } from '@/utils/TokenProvider';
@@ -40,6 +41,33 @@ async function fetchUsers(jwt: string) {
   } catch (error: unknown) {
     logError('Error fetching data:', error);
   }
+}
+
+async function createUser(
+  jwt: string,
+  newUser: { email: string; username: string; role: number; password: string }
+): Promise<{ user?: UserType; error?: string; status: number }> {
+  const response = await fetch(`${apiServer}/users`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jwt}` },
+    body: JSON.stringify(newUser),
+  });
+  const data = await response.json().catch(() => ({}));
+  return { ...data, status: response.status };
+}
+
+async function setUserActive(
+  jwt: string,
+  userId: number,
+  active: boolean
+): Promise<{ user?: UserType; error?: string; status: number }> {
+  const response = await fetch(`${apiServer}/users/${userId}/active`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jwt}` },
+    body: JSON.stringify({ active }),
+  });
+  const data = await response.json().catch(() => ({}));
+  return { ...data, status: response.status };
 }
 
 export default function AdminPage({ messages, locale }: Props) {
@@ -146,11 +174,54 @@ export default function AdminPage({ messages, locale }: Props) {
     }
   };
 
+  // Add user dialog state
+  const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
+
+  const onAdd = async (newUser: { email: string; username: string; role: number; password: string }) => {
+    try {
+      const data = await createUser(tokenContext.token.access_token, newUser);
+      if (data.user) {
+        const created = data.user;
+        setUsers((prev) => [...prev, created]);
+        setIsAddDialogOpen(false);
+        addToast({ title: 'Success', color: 'success', description: messages.userAdded });
+        return undefined;
+      }
+      return data.status === 409 ? messages.userExists : data.error || messages.actionFailed;
+    } catch (error: unknown) {
+      logError('Failed to add user', error);
+      return messages.actionFailed;
+    }
+  };
+
+  const handleSetActive = async (user: UserType, active: boolean) => {
+    if (!user.id) return;
+    try {
+      const data = await setUserActive(tokenContext.token.access_token, user.id, active);
+      if (data.user) {
+        setUsers((prev) => prev.map((u) => (u.id === user.id ? { ...u, isActive: active } : u)));
+        addToast({
+          title: 'Success',
+          color: 'success',
+          description: active ? messages.userReactivated : messages.userDeactivated,
+        });
+      } else {
+        addToast({ title: 'Error', color: 'danger', description: data.error || messages.actionFailed });
+      }
+    } catch (error: unknown) {
+      logError('Failed to change active state', error);
+      addToast({ title: 'Error', color: 'danger', description: messages.actionFailed });
+    }
+  };
+
   return (
     <>
       <div className="container mx-auto max-w-3xl pt-16 px-6 flex-grow">
         <div className="w-full p-3 flex items-center justify-between">
           <h3 className="font-bold">{messages.userManagement}</h3>
+          <Button color="primary" size="sm" onPress={() => setIsAddDialogOpen(true)}>
+            {messages.addUser}
+          </Button>
         </div>
 
         <UsersTable
@@ -158,6 +229,7 @@ export default function AdminPage({ messages, locale }: Props) {
           myself={myself}
           onChangeRole={handleChangeRole}
           openResetDialog={openResetDialog}
+          onSetActive={handleSetActive}
           messages={messages}
         />
         <Button className="mt-4" color="danger" variant="bordered" onPress={() => setIsConfirmDialogOpen(true)}>
@@ -172,6 +244,13 @@ export default function AdminPage({ messages, locale }: Props) {
         closeText={messages.close}
         confirmText={messages.quitConfirm}
         deleteText={messages.quit}
+      />
+
+      <AddUserDialog
+        isOpen={isAddDialogOpen}
+        onCancel={() => setIsAddDialogOpen(false)}
+        onAdd={onAdd}
+        messages={messages}
       />
 
       <PasswordResetDialog
