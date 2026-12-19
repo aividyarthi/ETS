@@ -48,6 +48,7 @@ export default function (sequelize) {
 
       const runCases = await RunCase.findAll({
         where: { runId },
+        order: [['id', 'ASC']],
         include: [
           {
             model: Case,

@@ -11,14 +11,14 @@ export default function (sequelize) {
 
   // TODO middleware to verify user permission to upload files
   router.post('/', uploadFiles, async (req, res) => {
+    const caseId = req.query.parentCaseId;
+    const files = req.files;
+    if (files.length === 0) {
+      return res.status(400).json({ error: 'No files uploaded' });
+    }
+
     const t = await sequelize.transaction();
     try {
-      const caseId = req.query.parentCaseId;
-      const files = req.files;
-      if (files.length === 0) {
-        return res.status(400).json({ error: 'No files uploaded' });
-      }
-
       const attachmentsData = files.map((file) => ({
         title: file.originalname,
         filename: file.filename,
