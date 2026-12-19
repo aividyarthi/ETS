@@ -2,9 +2,8 @@ import express from 'express';
 const router = express.Router();
 import { DataTypes } from 'sequelize';
 import bcrypt from 'bcrypt';
-import jwt from 'jsonwebtoken';
 import defineUser from '../../models/users.js';
-import { SECRET_KEY } from '../../config/config.js';
+import { issueToken } from './token.js';
 import { roles } from './authSettings.js';
 
 export default function (sequelize) {
@@ -28,13 +27,7 @@ export default function (sequelize) {
         role: initialRole,
       });
 
-      const accessToken = jwt.sign({ userId: user.id }, SECRET_KEY, {
-        expiresIn: '24h',
-      });
-      const expiresAt = Date.now() + 3600 * 1000 * 24; // expire date(ms)
-
-      user.password = undefined;
-      res.status(200).json({ access_token: accessToken, expires_at: expiresAt, user });
+      res.status(200).json(issueToken(user));
     } catch (error) {
       console.error(error);
       res.status(500).send('Sign up failed');

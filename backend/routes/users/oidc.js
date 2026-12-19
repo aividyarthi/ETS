@@ -1,10 +1,10 @@
 import express from 'express';
 import { auth } from 'express-openid-connect';
-import jwt from 'jsonwebtoken';
 import { DataTypes } from 'sequelize';
 import defineUser from '../../models/users.js';
 import { API_PATH, FRONTEND_ORIGIN, IS_PROD, PORT, SECRET_KEY } from '../../config/config.js';
 import { roles } from './authSettings.js';
+import { issueToken } from './token.js';
 
 const router = express.Router();
 
@@ -89,20 +89,8 @@ export default function (sequelize) {
         });
       }
 
-      // Generate JWT token (same as regular signin)
-      const accessToken = jwt.sign({ userId: user.id }, SECRET_KEY, {
-        expiresIn: '24h',
-      });
-      const expiresAt = Date.now() + 3600 * 1000 * 24; // expire date(ms)
-
-      user.password = undefined;
-
       // Redirect to the frontend callback page with token data
-      const tokenData = {
-        access_token: accessToken,
-        expires_at: expiresAt,
-        user,
-      };
+      const tokenData = issueToken(user);
 
       const tokenParam = encodeURIComponent(JSON.stringify(tokenData));
       res.redirect(`${FRONTEND_ORIGIN}/account/sso-callback?token=${tokenParam}`);

@@ -5,12 +5,14 @@ import { SECRET_KEY } from '../config/config.js';
 import defineUser from '../models/users.js';
 
 export default function authMiddleware(sequelize) {
+  const User = defineUser(sequelize, DataTypes);
+
   /**
    * Verify user sined in
    *
    * If verification is successful, set userId in req.userId.
    */
-  function verifySignedIn(req, res, next) {
+  async function verifySignedIn(req, res, next) {
     const authHeader = req.header('Authorization');
 
     const token = authHeader?.split(' ')?.pop(); // delete 'Bearer '
@@ -20,7 +22,12 @@ export default function authMiddleware(sequelize) {
 
     try {
       const decoded = jwt.verify(token, SECRET_KEY);
-      req.userId = decoded.userId;
+      const user = await User.findByPk(decoded.userId);
+      if (!user || !user.isActive || decoded.tokenVersion !== user.tokenVersion) {
+        return res.status(401).json({ error: 'Invalid token' });
+      }
+      req.userId = user.id;
+      req.user = user;
       next();
     } catch (error) {
       console.error('Token verification failed:', error);
@@ -33,8 +40,7 @@ export default function authMiddleware(sequelize) {
    * (have to be called after verifySignedIn() middleware)
    */
   async function verifyAdmin(req, res, next) {
-    const User = defineUser(sequelize, DataTypes);
-    const user = await User.findByPk(req.userId);
+    const user = req.user ?? (await User.findByPk(req.userId));
     if (!user) {
       return res.status(404).send('User not found');
     }
@@ -50,6 +56,7 @@ export default function authMiddleware(sequelize) {
 
   return {
     verifySignedIn,
+    verifySignedInForPasswordChange: verifySignedIn, // Task 4 makes this differ
     verifyAdmin,
   };
 }
