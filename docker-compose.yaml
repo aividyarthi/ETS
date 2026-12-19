@@ -9,10 +9,11 @@ services:
       - '8000:8000'
     environment:
       - PORT=8000
-      - SECRET_KEY=your_secret_key_here
+      - SECRET_KEY=${SECRET_KEY:?set SECRET_KEY (openssl rand -hex 32)}
       - IS_DEMO=false # set to true to seed the database
       - API_PATH=${API_PATH:-/api}
       - FRONTEND_ORIGIN=${FRONTEND_ORIGIN:-http://localhost:8000}
+      - TRUST_PROXY=${TRUST_PROXY:-0}
       - DATABASE_URL=postgres://emts_app:${EMTS_DB_APP_PASSWORD:-emts_app_dev}@postgres:5432/emts
       - DATABASE_OWNER_URL=postgres://emts_owner:${EMTS_DB_OWNER_PASSWORD:-emts_owner_dev}@postgres:5432/emts
     depends_on:

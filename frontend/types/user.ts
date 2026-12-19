@@ -9,6 +9,8 @@ export type UserType = {
   role: number;
   avatarPath: string | null;
   locale: LocaleCodeType | null;
+  isActive?: boolean;
+  mustChangePassword?: boolean;
 };
 
 export type TokenProps = {
@@ -52,7 +54,6 @@ export type AuthMessages = {
   title: string;
   linkTitle: string;
   submitTitle: string;
-  signInAsGuest: string;
   signInWithSso: string;
   or: string;
   email: string;
@@ -67,7 +68,7 @@ export type AuthMessages = {
   emailNotExist: string;
   signupError: string;
   signinError: string;
-  demoPageWarning: string;
+  signupClosed: string;
 };
 
 export type AdminMessages = {
@@ -91,6 +92,22 @@ export type AdminMessages = {
   reset: string;
   invalidPassword: string;
   passwordNotMatch: string;
+  addUser: string;
+  name: string;
+  status: string;
+  active: string;
+  deactivated: string;
+  deactivate: string;
+  reactivate: string;
+  temporaryPassword: string;
+  confirmPassword: string;
+  add: string;
+  invalidEmail: string;
+  userExists: string;
+  userAdded: string;
+  userDeactivated: string;
+  userReactivated: string;
+  actionFailed: string;
 };
 
 export type AccountDropDownMessages = {

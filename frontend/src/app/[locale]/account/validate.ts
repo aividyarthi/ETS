@@ -8,7 +8,7 @@ function isValidEmail(email: string) {
 }
 
 function isValidPassword(password: string) {
-  if (password.length > 7) {
+  if (password.length >= 12) {
     return true;
   } else {
     return false;

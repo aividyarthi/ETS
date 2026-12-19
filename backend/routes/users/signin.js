@@ -2,38 +2,32 @@ import express from 'express';
 const router = express.Router();
 import { DataTypes } from 'sequelize';
 import bcrypt from 'bcrypt';
-import jwt from 'jsonwebtoken';
 import defineUser from '../../models/users.js';
-import { defaultDangerKey } from './authSettings.js';
+import { issueToken } from './token.js';
+import { normalizeEmail } from './authSettings.js';
 
 export default function (sequelize) {
   const User = defineUser(sequelize, DataTypes);
-  const secretKey = process.env.SECRET_KEY || defaultDangerKey;
 
   router.post('/signin', async (req, res) => {
     try {
-      const { email, password } = req.body;
+      const { email, password } = req.body ?? {};
+      const fail = (reason) => {
+        console.warn('[auth] sign-in failed', { email, ip: req.ip, reason });
+        return res.status(401).json({ error: 'Authentication failed' });
+      };
+      if (typeof email !== 'string' || typeof password !== 'string') return fail('invalid_input');
       const user = await User.findOne({
         where: {
-          email: email,
+          email: normalizeEmail(email),
         },
       });
-      if (!user) {
-        return res.status(401).json({ error: 'Authentication failed' });
-      }
+      if (!user) return fail('unknown_email');
+      if (!user.isActive) return fail('inactive');
 
       const passwordMatch = await bcrypt.compare(password, user.password);
-      if (!passwordMatch) {
-        return res.status(401).json({ error: 'Authentication failed' });
-      }
-      const accessToken = jwt.sign({ userId: user.id }, secretKey, {
-        expiresIn: '24h',
-      });
-      const expiresAt = Date.now() + 3600 * 1000 * 24; // expire date(ms)
-
-      user.password = undefined;
-
-      res.status(200).json({ access_token: accessToken, expires_at: expiresAt, user });
+      if (!passwordMatch) return fail('wrong_password');
+      res.status(200).json(issueToken(user));
     } catch (error) {
       console.error(error);
       res.status(500).send('Sign up failed');

@@ -16,6 +16,7 @@ import { ProjectRoleType, TokenContextType, TokenType } from '@/types/user';
 import { TokenProps } from '@/types/user';
 import { useRouter, usePathname } from '@/src/i18n/routing';
 import { BRAND } from '@/config/brand';
+import Config from '@/config/config';
 const LOCAL_STORAGE_KEY = `${BRAND.prefix}-auth-token`;
 
 function storeTokenToLocalStorage(token: TokenType) {
@@ -90,7 +91,7 @@ const TokenProvider = ({ toastMessages, locale, children }: TokenProps) => {
   };
 
   const refreshProjectRoles = useCallback(async () => {
-    if (!hasRestoreFinished || !token?.access_token) {
+    if (!hasRestoreFinished || !token?.access_token || token.user?.mustChangePassword) {
       return;
     }
 
@@ -100,7 +101,7 @@ const TokenProvider = ({ toastMessages, locale, children }: TokenProps) => {
     } catch (error: unknown) {
       logError('Error fetching project roles', error);
     }
-  }, [hasRestoreFinished, token?.access_token]);
+  }, [hasRestoreFinished, token?.access_token, token.user?.mustChangePassword]);
 
   const tokenContext = {
     token,
@@ -159,6 +160,32 @@ const TokenProvider = ({ toastMessages, locale, children }: TokenProps) => {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname, hasRestoreFinished]);
+
+  // A 401 on an API request that carried a token means it was revoked, expired or its user is gone.
+  useEffect(() => {
+    const originalFetch = window.fetch;
+    window.fetch = async (input, init) => {
+      const response = await originalFetch(input, init);
+      if (response.status === 401) {
+        const request = input instanceof Request ? input : null;
+        const url = request ? request.url : String(input);
+        const hasAuth = new Headers(init?.headers ?? request?.headers).has('Authorization');
+        if (hasAuth && url.startsWith(Config.apiServer) && localStorage.getItem(LOCAL_STORAGE_KEY)) {
+          removeTokenFromLocalStorage();
+          setToken({ access_token: '', expires_at: 0, user: null });
+          if (toastMessages) {
+            addToast({ title: 'Error', description: toastMessages.sessionExpired, color: 'danger' });
+          }
+          router.push('/account/signin', { locale: locale });
+        }
+      }
+      return response;
+    };
+    return () => {
+      window.fetch = originalFetch;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [toastMessages, locale]);
 
   useEffect(() => {
     refreshProjectRoles();

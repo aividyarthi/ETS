@@ -5,13 +5,19 @@ import swaggerUi from 'swagger-ui-express';
 import express, { Application } from 'express';
 import cors from 'cors';
 import RateLimit from 'express-rate-limit';
+import helmet from 'helmet';
 import { Sequelize } from 'sequelize';
 import { RegisterRoutes } from './routes.js';
-import { DATABASE_URL, FRONTEND_ORIGIN } from './config/config.js';
+import { DATABASE_URL, FRONTEND_ORIGIN, IS_PROD, TRUST_PROXY, secretKeyProblem, trustProxyProblem } from './config/config.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const app: Application = express();
+
+// number of reverse proxies in front (0 = none); decides which address req.ip reports
+app.set('trust proxy', TRUST_PROXY);
+
+app.use(helmet());
 
 // enable frontend access
 const corsOptions = {
@@ -38,11 +44,26 @@ const limiter = RateLimit({
 });
 app.use(limiter);
 
+// shortcut: in-memory counter, one app instance only; use a shared store before running more than one.
+const authLimiter = RateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  skipSuccessfulRequests: true,
+  message: { error: 'Too many failed attempts, try again in 15 minutes' },
+});
+app.use(['/users/signin', '/users/signup'], authLimiter);
+
 // Avatars are public; download headers stop an uploaded HTML or SVG file from running on this origin.
 app.use(
   '/uploads/avatars',
   express.static(path.join(__dirname, 'public/uploads/avatars'), {
-    setHeaders: (res) => res.set({ 'X-Content-Type-Options': 'nosniff', 'Content-Disposition': 'attachment' }),
+    // helmet's same-origin CORP would block <img> loads from the frontend origin in the split dev setup
+    setHeaders: (res) =>
+      res.set({
+        'X-Content-Type-Options': 'nosniff',
+        'Content-Disposition': 'attachment',
+        'Cross-Origin-Resource-Policy': 'cross-origin',
+      }),
   })
 );
 // Attachments are served only by /attachments/download, which checks login and project access.
@@ -75,11 +96,17 @@ import usersAdminResetPasswordRoute from './routes/users/adminResetPassword.js';
 import usersUpdateLocaleRoute from './routes/users/updateLocale.js';
 import usersUpdateAvatarRoute from './routes/users/updateAvatar.js';
 import usersUpdateRoleRoute from './routes/users/updateRole.js';
+import usersSetActiveRoute from './routes/users/setActive.js';
+import usersCreateRoute from './routes/users/create.js';
+import signUpOpenRoute from './routes/users/signupOpen.js';
 import signUpRoute from './routes/users/signup.js';
 import signInRoute from './routes/users/signin.js';
 import oidcRoute from './routes/users/oidc.js';
 app.use('/users', oidcRoute(sequelize)); // OIDC must be before other routes
+app.use('/users', signUpOpenRoute(sequelize));
 app.use('/users', usersIndexRoute(sequelize));
+app.use('/users', usersSetActiveRoute(sequelize));
+app.use('/users', usersCreateRoute(sequelize));
 app.use('/users', usersFindRoute(sequelize));
 app.use('/users', usersSearchRoute(sequelize));
 app.use('/users', usersUpdateUsernameRoute(sequelize));
@@ -222,6 +249,10 @@ app.use('/comments', commentsDeleteRoute(sequelize));
 import homeIndexRoute from './routes/home/index.js';
 app.use('/home', homeIndexRoute(sequelize));
 
+const keyProblem = secretKeyProblem(process.env.SECRET_KEY, IS_PROD) || trustProxyProblem(process.env.TRUST_PROXY);
+if (keyProblem) {
+  throw new Error(keyProblem);
+}
 if (!process.env.SECRET_KEY) {
   console.log(
     "[Warning]: Default key is used for token generation. Please set the environment variable 'SECRET_KEY'`."

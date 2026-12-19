@@ -28,6 +28,7 @@ export default function (sequelize) {
       });
       excludeIdArray = members.map((member) => member.userId);
       excludeIdArray.push(req.userId);
+      where.isActive = true;
       where.id = { [Op.notIn]: excludeIdArray };
 
       const users = await User.findAll({

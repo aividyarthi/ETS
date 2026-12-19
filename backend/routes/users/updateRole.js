@@ -3,6 +3,7 @@ import { DataTypes } from 'sequelize';
 import defineUser from '../../models/users.js';
 import authMiddleware from '../../middleware/auth.js';
 import { roles } from './authSettings.js';
+import { publicUser } from './token.js';
 const router = express.Router();
 
 export default function (sequelize) {
@@ -35,6 +36,7 @@ export default function (sequelize) {
         const adminCount = await User.count({
           where: {
             role: adminRoleIndex,
+            isActive: true,
           },
         });
 
@@ -47,7 +49,7 @@ export default function (sequelize) {
         role: newRole,
       });
 
-      res.json({ user: targetUser });
+      res.json({ user: publicUser(targetUser) });
     } catch (error) {
       console.error(error);
       res.status(500).send('Internal Server Error');

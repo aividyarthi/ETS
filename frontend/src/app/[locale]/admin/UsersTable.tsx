@@ -12,6 +12,7 @@ import {
   Dropdown,
   DropdownMenu,
   DropdownItem,
+  Chip,
 } from '@heroui/react';
 import { ChevronDown, MoreVertical } from 'lucide-react';
 import { UserType, AdminMessages } from '@/types/user';
@@ -23,16 +24,18 @@ type Props = {
   myself: UserType | null;
   onChangeRole: (userEdit: UserType, role: number) => void;
   openResetDialog: (user: UserType) => void;
+  onSetActive: (user: UserType, active: boolean) => void;
   messages: AdminMessages;
 };
 
-export default function UsersTable({ users, myself, onChangeRole, openResetDialog, messages }: Props) {
+export default function UsersTable({ users, myself, onChangeRole, openResetDialog, onSetActive, messages }: Props) {
   const headerColumns = [
     { name: messages.avatar, uid: 'avatar', sortable: false },
     { name: messages.id, uid: 'id', sortable: true },
     { name: messages.email, uid: 'email', sortable: true },
     { name: messages.username, uid: 'username', sortable: true },
     { name: messages.role, uid: 'role', sortable: true },
+    { name: messages.status, uid: 'status', sortable: false },
     { name: '', uid: 'actions', sortable: false },
   ];
 
@@ -94,6 +97,12 @@ export default function UsersTable({ users, myself, onChangeRole, openResetDialo
           </Dropdown>
         );
 
+      case 'status':
+        return (
+          <Chip size="sm" variant="flat" color={user.isActive === false ? 'default' : 'success'}>
+            {user.isActive === false ? messages.deactivated : messages.active}
+          </Chip>
+        );
       case 'actions':
         return (
           !isMyself(myself, user) && (
@@ -106,6 +115,9 @@ export default function UsersTable({ users, myself, onChangeRole, openResetDialo
               <DropdownMenu aria-label="Static Actions">
                 <DropdownItem key="edit" onPress={() => openResetDialog(user)}>
                   {messages.resetPassword}
+                </DropdownItem>
+                <DropdownItem key="active" onPress={() => onSetActive(user, user.isActive === false)}>
+                  {user.isActive === false ? messages.reactivate : messages.deactivate}
                 </DropdownItem>
               </DropdownMenu>
             </Dropdown>

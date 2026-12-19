@@ -2,6 +2,7 @@ import { getTranslations } from 'next-intl/server';
 import AuthPage from '../authPage';
 import { PageType } from '@/types/base';
 import { LocaleCodeType } from '@/types/locale';
+import { fetchSignupOpen } from '../authControl';
 import { fetchSSOEnabled } from '@/utils/ssoAvailable';
 import { BRAND } from '@/config/brand';
 
@@ -15,12 +16,12 @@ export async function generateMetadata({ params: { locale } }: { params: { local
 
 export default async function Page({ params }: PageType) {
   const ssoEnabled = await fetchSSOEnabled();
+  const signupOpen = await fetchSignupOpen();
   const t = await getTranslations('Auth');
   const messages = {
     title: t('signin'),
     linkTitle: t('or_signup'),
     submitTitle: t('signin'),
-    signInAsGuest: t('signin_as_guest'),
     signInWithSso: t('signin_with_sso'),
     or: t('or_sso'),
     email: t('email'),
@@ -35,11 +36,17 @@ export default async function Page({ params }: PageType) {
     emailNotExist: t('email_not_exist'),
     signupError: t('signup_error'),
     signinError: t('signin_error'),
-    demoPageWarning: t('demo_page_warning'),
+    signupClosed: t('signup_closed'),
   };
   return (
     <>
-      <AuthPage isSignup={false} messages={messages} locale={params.locale as LocaleCodeType} ssoEnabled={ssoEnabled} />
+      <AuthPage
+        isSignup={false}
+        messages={messages}
+        locale={params.locale as LocaleCodeType}
+        ssoEnabled={ssoEnabled}
+        signupOpen={signupOpen}
+      />
     </>
   );
 }
