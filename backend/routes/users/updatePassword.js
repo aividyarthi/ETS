@@ -33,7 +33,7 @@ export default function (sequelize) {
       // Verify current password
       const passwordMatch = await bcrypt.compare(currentPassword, user.password);
       if (!passwordMatch) {
-        return res.status(401).send('Current password is incorrect');
+        return res.status(400).send('Current password is incorrect');
       }
 
       // Hash new password

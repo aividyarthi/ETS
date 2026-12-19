@@ -53,7 +53,7 @@ async function signIn(signInUser: UserType) {
 
 async function fetchSignupOpen(): Promise<boolean> {
   try {
-    const response = await fetch(`${apiServer}/users/signup-open`);
+    const response = await fetch(`${apiServer}/users/signup-open`, { cache: 'no-store' });
     if (!response.ok) {
       return false;
     }
