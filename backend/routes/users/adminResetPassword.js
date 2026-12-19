@@ -3,6 +3,7 @@ import bcrypt from 'bcrypt';
 import { DataTypes } from 'sequelize';
 import defineUser from '../../models/users.js';
 import authMiddleware from '../../middleware/auth.js';
+import { MIN_PASSWORD_LENGTH } from './authSettings.js';
 const router = express.Router();
 
 export default function (sequelize) {
@@ -19,8 +20,8 @@ export default function (sequelize) {
         return res.status(400).send('New password is required');
       }
 
-      if (newPassword.length < 8) {
-        return res.status(400).send('New password must be at least 8 characters');
+      if (typeof newPassword !== 'string' || newPassword.length < MIN_PASSWORD_LENGTH) {
+        return res.status(400).send(`New password must be at least ${MIN_PASSWORD_LENGTH} characters`);
       }
 
       const user = await User.findByPk(id);
@@ -29,7 +30,7 @@ export default function (sequelize) {
       }
 
       const hashedPassword = await bcrypt.hash(newPassword, 10);
-      await user.update({ password: hashedPassword });
+      await user.update({ password: hashedPassword, mustChangePassword: true, tokenVersion: user.tokenVersion + 1 });
 
       return res.json({ user: { id: user.id } });
     } catch (error) {
