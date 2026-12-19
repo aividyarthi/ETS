@@ -2,6 +2,7 @@ import express from 'express';
 const router = express.Router();
 import { DataTypes } from 'sequelize';
 import defineCase from '../../models/cases.js';
+import defineFolder from '../../models/folders.js';
 import defineStep from '../../models/steps.js';
 import defineCaseStep from '../../models/caseSteps.js';
 import authMiddleware from '../../middleware/auth.js';
@@ -11,12 +12,12 @@ export default function (sequelize) {
   const { verifySignedIn } = authMiddleware(sequelize);
   const { verifyProjectDeveloperFromProjectId } = editableMiddleware(sequelize);
   const Case = defineCase(sequelize, DataTypes);
+  const Folder = defineFolder(sequelize, DataTypes);
   const Step = defineStep(sequelize, DataTypes);
   const CaseStep = defineCaseStep(sequelize, DataTypes);
   Case.belongsToMany(Step, { through: 'caseSteps', foreignKey: 'caseId', otherKey: 'stepId' });
   Step.belongsToMany(Case, { through: 'caseSteps', foreignKey: 'stepId', otherKey: 'caseId' });
 
-  // TODO:  Implement a safer middleware to check permissions based on the actual caseId (in this case, multiples case ids)
   router.post('/clone', verifySignedIn, verifyProjectDeveloperFromProjectId, async (req, res) => {
     const { caseIds, targetFolderId } = req.body;
 
@@ -25,8 +26,14 @@ export default function (sequelize) {
     }
 
     try {
+      const folderIds = (await Folder.findAll({ where: { projectId: req.query.projectId }, attributes: ['id'] })).map(
+        (f) => f.id
+      );
+      if (!folderIds.includes(Number(targetFolderId))) {
+        return res.status(404).json({ error: 'Target folder not found' });
+      }
       const caseRecords = await Case.findAll({
-        where: { id: caseIds },
+        where: { id: caseIds, folderId: folderIds },
         include: [{ model: Step, through: { attributes: ['stepNo'] } }],
       });
 

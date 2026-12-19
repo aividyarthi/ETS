@@ -89,7 +89,7 @@ export default function (sequelize) {
       const sourceFolder = await Folder.findByPk(folderId);
       const targetFolder = await Folder.findByPk(targetFolderId);
 
-      if (!sourceFolder || !targetFolder) {
+      if (!sourceFolder || !targetFolder || targetFolder.projectId !== sourceFolder.projectId) {
         return res.status(404).send('Folder or target folder not found');
       }
 

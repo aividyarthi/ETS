@@ -12,15 +12,14 @@ export default function (sequelize) {
 
   router.put('/:runId', verifySignedIn, verifyProjectReporterFromRunId, async (req, res) => {
     const runId = req.params.runId;
-    const updateRun = req.body;
+    const { name, configurations, description, state } = req.body;
     try {
       const testrun = await Run.findByPk(runId);
       if (!testrun) {
         return res.status(404).send('Run not found');
       }
 
-      delete updateRun.Steps;
-      await testrun.update(updateRun);
+      await testrun.update({ name, configurations, description, state });
       res.json(testrun);
     } catch (error) {
       console.error(error);

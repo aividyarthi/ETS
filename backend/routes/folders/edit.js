@@ -12,16 +12,19 @@ export default function (sequelize) {
 
   router.put('/:folderId', verifySignedIn, verifyProjectDeveloperFromFolderId, async (req, res) => {
     const folderId = req.params.folderId;
-    const { name, detail, projectId, parentFolderId } = req.body;
+    const { name, detail, parentFolderId } = req.body;
     try {
       const folder = await Folder.findByPk(folderId);
       if (!folder) {
         return res.status(404).send('Folder not found');
       }
+      const parent = parentFolderId && (await Folder.findByPk(parentFolderId));
+      if (parentFolderId && parent?.projectId !== folder.projectId) {
+        return res.status(404).send('Parent folder not found');
+      }
       await folder.update({
         name,
         detail,
-        projectId,
         parentFolderId,
       });
       res.json(folder);
