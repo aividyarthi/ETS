@@ -35,6 +35,8 @@ cd backend && npm run migrate
 
 `SECRET_KEY` is required in production: at least 32 characters, generate one with `openssl rand -hex 32`. The server refuses to start without it, and `docker compose` refuses too.
 
+`TRUST_PROXY` is the number of reverse proxies in front of the app (default 0, none). Set it to 1 behind one proxy so the sign-in limit and the failed sign-in log see the real client address; with 0 behind a proxy, every client shares one limit.
+
 ## Features
 
 ### Project-Based

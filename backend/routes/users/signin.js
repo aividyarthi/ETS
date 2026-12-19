@@ -17,14 +17,15 @@ export default function (sequelize) {
           email: normalizeEmail(email),
         },
       });
-      if (!user || !user.isActive) {
+      const fail = (reason) => {
+        console.warn('[auth] sign-in failed', { email, ip: req.ip, reason });
         return res.status(401).json({ error: 'Authentication failed' });
-      }
+      };
+      if (!user) return fail('unknown_email');
+      if (!user.isActive) return fail('inactive');
 
       const passwordMatch = await bcrypt.compare(password, user.password);
-      if (!passwordMatch) {
-        return res.status(401).json({ error: 'Authentication failed' });
-      }
+      if (!passwordMatch) return fail('wrong_password');
       res.status(200).json(issueToken(user));
     } catch (error) {
       console.error(error);

@@ -5,13 +5,19 @@ import swaggerUi from 'swagger-ui-express';
 import express, { Application } from 'express';
 import cors from 'cors';
 import RateLimit from 'express-rate-limit';
+import helmet from 'helmet';
 import { Sequelize } from 'sequelize';
 import { RegisterRoutes } from './routes.js';
-import { DATABASE_URL, FRONTEND_ORIGIN, IS_PROD, secretKeyProblem } from './config/config.js';
+import { DATABASE_URL, FRONTEND_ORIGIN, IS_PROD, TRUST_PROXY, secretKeyProblem } from './config/config.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const app: Application = express();
+
+// number of reverse proxies in front (0 = none); decides which address req.ip reports
+app.set('trust proxy', TRUST_PROXY);
+
+app.use(helmet());
 
 // enable frontend access
 const corsOptions = {
@@ -37,6 +43,15 @@ const limiter = RateLimit({
   message: 'Too many requests from this IP, please try again after an hour',
 });
 app.use(limiter);
+
+// shortcut: in-memory counter, one app instance only; use a shared store before running more than one.
+const authLimiter = RateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  skipSuccessfulRequests: true,
+  message: { error: 'Too many failed attempts, try again in 15 minutes' },
+});
+app.use(['/users/signin', '/users/signup'], authLimiter);
 
 // Avatars are public; download headers stop an uploaded HTML or SVG file from running on this origin.
 app.use(
