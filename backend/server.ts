@@ -75,11 +75,15 @@ import usersAdminResetPasswordRoute from './routes/users/adminResetPassword.js';
 import usersUpdateLocaleRoute from './routes/users/updateLocale.js';
 import usersUpdateAvatarRoute from './routes/users/updateAvatar.js';
 import usersUpdateRoleRoute from './routes/users/updateRole.js';
+import usersCreateRoute from './routes/users/create.js';
+import signUpOpenRoute from './routes/users/signupOpen.js';
 import signUpRoute from './routes/users/signup.js';
 import signInRoute from './routes/users/signin.js';
 import oidcRoute from './routes/users/oidc.js';
 app.use('/users', oidcRoute(sequelize)); // OIDC must be before other routes
+app.use('/users', signUpOpenRoute(sequelize));
 app.use('/users', usersIndexRoute(sequelize));
+app.use('/users', usersCreateRoute(sequelize));
 app.use('/users', usersFindRoute(sequelize));
 app.use('/users', usersSearchRoute(sequelize));
 app.use('/users', usersUpdateUsernameRoute(sequelize));

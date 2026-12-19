@@ -4,6 +4,7 @@ import { DataTypes } from 'sequelize';
 import bcrypt from 'bcrypt';
 import defineUser from '../../models/users.js';
 import { issueToken } from './token.js';
+import { normalizeEmail } from './authSettings.js';
 
 export default function (sequelize) {
   const User = defineUser(sequelize, DataTypes);
@@ -13,7 +14,7 @@ export default function (sequelize) {
       const { email, password } = req.body;
       const user = await User.findOne({
         where: {
-          email: email,
+          email: normalizeEmail(email),
         },
       });
       if (!user) {

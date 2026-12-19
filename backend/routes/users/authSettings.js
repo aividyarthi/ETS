@@ -1,4 +1,7 @@
 const roles = [{ uid: 'administrator' }, { uid: 'user' }];
 const memberRoles = [{ uid: 'manager' }, { uid: 'developer' }, { uid: 'reporter' }];
+const MIN_PASSWORD_LENGTH = 12;
 
-export { roles, memberRoles };
+const normalizeEmail = (email) => String(email ?? '').trim().toLowerCase();
+
+export { roles, memberRoles, MIN_PASSWORD_LENGTH, normalizeEmail };
