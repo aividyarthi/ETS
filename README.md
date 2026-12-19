@@ -1,0 +1,67 @@
+<p align="center">
+  <img width="20%" src="./frontend/public/favicon/icon-192.png" alt="Emma Test Studio" />
+  <h1 align="center">Emma Test Studio</h1>
+</p>
+
+Emma Test Studio is an open source, self-hosted test case management system. We use it internally to keep test cases and manual and automated test results in one place, as evidence for SOC 2 audits. It is licensed under GPLv3.
+
+## Getting Started
+
+Clone your Emma Test Studio repository and start the containers.
+
+```bash
+cd emma-test-studio
+docker-compose up --build
+```
+
+You can access the app at `http://localhost:8000`
+
+## Features
+
+### Project-Based
+
+Manage test cases and test runs on a project-by-project basis. Our dashboard provides an at-a-glance view of the types of test cases and their progress for each project. This allows you to monitor project status in real-time and manage efficiently.
+
+![Project-Based](./frontend/public/top/light/project.png)
+
+<hr />
+
+### Test case management
+
+Create folders within projects and define test cases with ease using our modern and intuitive UI. Attaching files enables detailed explanations of test cases, making it easy to share information across the entire team.
+
+![Test Case Management](./frontend/public/top/light/case.png)
+
+<hr />
+
+### Test run management
+
+Defined test cases can be reused multiple times in test runs, enabling efficient test cycles. Additionally, you can visually monitor the status of test runs and projects.
+
+![Test Run Management](./frontend/public/top/light/run.png)
+
+<hr />
+
+### Project member management
+
+Support team development by adding or removing members from projects. You can assign roles and set permissions for each member in detail. We provide three main roles: 'Manager' who manages the entire project, 'Developer' who designs the tests, and 'Reporter' who executes the tests.
+
+![Member Management](./frontend/public/top/light/member.png)
+
+## Supported Languages
+
+Emma Test Studio currently supports the following languages:
+
+- German (de)
+- English (en)
+- Portuguese (pt-BR)
+- Chinese (zh-CN)
+- Japanese (ja)
+
+## Credit
+
+Emma Test Studio is a modified fork of [UnitTCMS](https://github.com/kimatata/unittcms) by its original authors. See [NOTICE](./NOTICE).
+
+## License
+
+GNU General Public License v3. See [LICENSE](./LICENSE).
