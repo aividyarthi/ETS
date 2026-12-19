@@ -2,6 +2,9 @@ import express from 'express';
 const router = express.Router();
 import { DataTypes } from 'sequelize';
 import defineRunCase from '../../models/runCases.js';
+import defineRun from '../../models/runs.js';
+import defineCase from '../../models/cases.js';
+import defineFolder from '../../models/folders.js';
 import authMiddleware from '../../middleware/auth.js';
 import editableMiddleware from '../../middleware/verifyEditable.js';
 
@@ -9,10 +12,22 @@ export default function (sequelize) {
   const { verifySignedIn } = authMiddleware(sequelize);
   const { verifyProjectReporterFromRunId } = editableMiddleware(sequelize);
   const RunCase = defineRunCase(sequelize, DataTypes);
+  const Run = defineRun(sequelize, DataTypes);
+  const Case = defineCase(sequelize, DataTypes);
+  const Folder = defineFolder(sequelize, DataTypes);
 
   router.post('/update', verifySignedIn, verifyProjectReporterFromRunId, async (req, res) => {
     const runId = req.query.runId;
     const runCases = req.body;
+    const changedIds = runCases.filter((rc) => rc.editState === 'changed').map((rc) => rc.id);
+    const newCaseIds = runCases.filter((rc) => rc.editState === 'new').map((rc) => rc.caseId);
+    const run = await Run.findByPk(runId);
+    const folders = await Folder.findAll({ where: { projectId: run.projectId }, attributes: ['id'] });
+    const ownedRunCases = await RunCase.count({ where: { runId, id: changedIds } });
+    const ownedCases = await Case.count({ where: { id: newCaseIds, folderId: folders.map((f) => f.id) } });
+    if (ownedRunCases !== new Set(changedIds).size || ownedCases !== new Set(newCaseIds).size) {
+      return res.status(404).send('Run case not found');
+    }
     const t = await sequelize.transaction();
 
     const createRunCase = async (runCase) => {
@@ -41,7 +56,7 @@ export default function (sequelize) {
           status: runCase.status,
         },
         {
-          where: { id: runCase.id },
+          where: { id: runCase.id, runId },
           transaction: t,
         }
       );

@@ -15,6 +15,11 @@ export default function (sequelize) {
   router.post('/update', verifySignedIn, verifyProjectDeveloperFromCaseId, async (req, res) => {
     const caseId = req.query.caseId;
     const steps = req.body;
+    const existingIds = steps.filter((s) => s.editState === 'deleted' || s.editState === 'changed').map((s) => s.id);
+    const owned = await CaseStep.count({ where: { caseId, stepId: existingIds } });
+    if (owned !== new Set(existingIds).size) {
+      return res.status(404).send('Step not found');
+    }
     const t = await sequelize.transaction();
 
     const createStep = async (step) => {
@@ -49,10 +54,13 @@ export default function (sequelize) {
     };
 
     const updateStep = async (step) => {
-      await Step.update(step, {
-        where: { id: step.id },
-        transaction: t,
-      });
+      await Step.update(
+        { step: step.step, result: step.result },
+        {
+          where: { id: step.id },
+          transaction: t,
+        }
+      );
       await CaseStep.update(
         {
           stepNo: step.caseSteps.stepNo,

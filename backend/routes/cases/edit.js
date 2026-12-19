@@ -12,18 +12,25 @@ export default function (sequelize) {
 
   router.put('/:caseId', verifySignedIn, verifyProjectDeveloperFromCaseId, async (req, res) => {
     const caseId = req.params.caseId;
-    const updateCase = req.body;
+    const { title, state, priority, type, automationStatus, description, template, preConditions, expectedResults } =
+      req.body;
     try {
       const testcase = await Case.findByPk(caseId);
       if (!testcase) {
         return res.status(404).send('Case not found');
       }
 
-      if (updateCase.Steps) {
-        delete updateCase.Steps;
-      }
-
-      await testcase.update(updateCase);
+      await testcase.update({
+        title,
+        state,
+        priority,
+        type,
+        automationStatus,
+        description,
+        template,
+        preConditions,
+        expectedResults,
+      });
       res.json(testcase);
     } catch (error) {
       console.error(error);
