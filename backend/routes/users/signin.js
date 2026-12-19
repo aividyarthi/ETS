@@ -11,16 +11,17 @@ export default function (sequelize) {
 
   router.post('/signin', async (req, res) => {
     try {
-      const { email, password } = req.body;
+      const { email, password } = req.body ?? {};
+      const fail = (reason) => {
+        console.warn('[auth] sign-in failed', { email, ip: req.ip, reason });
+        return res.status(401).json({ error: 'Authentication failed' });
+      };
+      if (typeof email !== 'string' || typeof password !== 'string') return fail('invalid_input');
       const user = await User.findOne({
         where: {
           email: normalizeEmail(email),
         },
       });
-      const fail = (reason) => {
-        console.warn('[auth] sign-in failed', { email, ip: req.ip, reason });
-        return res.status(401).json({ error: 'Authentication failed' });
-      };
       if (!user) return fail('unknown_email');
       if (!user.isActive) return fail('inactive');
 

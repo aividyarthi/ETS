@@ -9,8 +9,11 @@ Emma Test Studio is an open source, self-hosted test case management system. We 
 
 Clone your Emma Test Studio repository and start the containers.
 
+Compose needs `SECRET_KEY` for every command, even for the `postgres` service alone, so create a root `.env` first.
+
 ```bash
 cd emma-test-studio
+echo "SECRET_KEY=$(openssl rand -hex 32)" > .env
 docker compose up --build
 ```
 
@@ -27,13 +30,18 @@ On first start, `backend/database/init-roles.sh` creates both roles and the `emt
 
 For local development without the app container:
 
+Compose needs `SECRET_KEY` even to start only the postgres service, so create the root `.env` first (skip if you already did).
+
 ```bash
+echo "SECRET_KEY=$(openssl rand -hex 32)" > .env
 docker compose up -d postgres
 cp backend/.env.example backend/.env   # then set SECRET_KEY
 cd backend && npm run migrate
 ```
 
 `SECRET_KEY` is required in production: at least 32 characters, generate one with `openssl rand -hex 32`. The server refuses to start without it, and `docker compose` refuses too.
+
+Upgrade note: the email lower-casing migration (`backend/migrations/20261220000100-lowercase-user-emails.js`) fails, and the app won't start, if two existing accounts differ only by letter case or spaces. Merge or rename them first.
 
 `TRUST_PROXY` is the number of reverse proxies in front of the app (default 0, none). Set it to 1 behind one proxy so the sign-in limit and the failed sign-in log see the real client address; with 0 behind a proxy, every client shares one limit.
 
