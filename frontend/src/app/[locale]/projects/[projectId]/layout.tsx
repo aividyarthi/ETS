@@ -22,10 +22,10 @@ export default async function SidebarLayout({
 
   return (
     <>
-      <div className="flex border-t-1 dark:border-neutral-700 min-h-[calc(100vh-64px)]">
+      <div className="flex border-t dark:border-neutral-700 min-h-[calc(100vh-64px)]">
         <Sidebar messages={messages} locale={locale} />
         <div className="flex w-full">
-          <div className="flex-grow">{children}</div>
+          <div className="grow">{children}</div>
         </div>
       </div>
     </>

@@ -248,7 +248,7 @@ export default function CaseEditor({
 
   return (
     <>
-      <div className="border-b-1 dark:border-neutral-700 w-full p-3 flex items-center justify-between">
+      <div className="border-b dark:border-neutral-700 w-full p-3 flex items-center justify-between">
         <div className="flex items-center">
           <Tooltip content={messages.backToCases} placement="left">
             <Button

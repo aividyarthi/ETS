@@ -34,7 +34,7 @@ export default function LandingPage({ locale }: { locale: LocaleCodeType }) {
   ];
 
   return (
-    <section className="mx-auto max-w-screen-xl my-12">
+    <section className="mx-auto max-w-(--breakpoint-xl) my-12">
       <div className="flex flex-wrap">
         <div className="w-full md:w-7/12 order-last md:order-first p-4">
           <PaneMainTitle locale={locale} />

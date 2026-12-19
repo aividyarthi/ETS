@@ -12,7 +12,7 @@ export default function Footer({ locale }: Props) {
       <Image src="/favicon/icon-192.png" width={32} height={32} alt="Logo" />
       <div>© 2024-present UnitTCMS contributors · Emma Test Studio, GPLv3</div>
 
-      <Link href={'/health'} locale={locale} className={`${NextUiLinkClasses} !text-gray-500 hover:text-gray-700`}>
+      <Link href={'/health'} locale={locale} className={`${NextUiLinkClasses} text-gray-500! hover:text-gray-700`}>
         Status
       </Link>
     </div>

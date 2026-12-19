@@ -56,7 +56,7 @@ export default function ResizablePanes({
   return (
     <div ref={containerRef} className="flex h-full" style={{ userSelect: isDragging ? 'none' : 'auto' }}>
       <div
-        className="border-r-1 dark:border-neutral-700 overflow-auto"
+        className="border-r dark:border-neutral-700 overflow-auto"
         style={{ width: `${leftWidth}%`, minWidth: `${minLeftWidth}%` }}
       >
         {leftPane}

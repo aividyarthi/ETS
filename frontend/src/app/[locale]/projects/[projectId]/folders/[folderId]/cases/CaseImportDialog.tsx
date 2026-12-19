@@ -68,7 +68,7 @@ export default function CaseImportDialog({ isOpen, folderId, isDisabled, onImpor
         <ModalHeader className="flex flex-col gap-1">{messages.importCases}</ModalHeader>
         <ModalBody>
           <div className="flex items-center justify-center w-full">
-            <div className={`mt-1 text-neutral-500 dark:text-neutral-400 text-sm rounded`}>
+            <div className={`mt-1 text-neutral-500 dark:text-neutral-400 text-sm rounded-sm`}>
               <div>{messages.importAvailable}</div>
               <a href="/template/emts-import-template-v1.1.xlsx" download className="text-tiny underline">
                 {messages.downloadTemplate}

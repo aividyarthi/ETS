@@ -122,7 +122,7 @@ export function ProjectHome({
   }, [project, testRunCaseStatusMessages]);
 
   return (
-    <div className="container mx-auto max-w-5xl pt-6 px-6 flex-grow">
+    <div className="container mx-auto max-w-5xl pt-6 px-6 grow">
       <h1 className={title({ size: 'sm' })}>{project.name}</h1>
       <div className="mt-4">
         <Chip variant="flat" startContent={<Folder size={16} />} className="px-3">
