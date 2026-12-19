@@ -33,6 +33,8 @@ cp backend/.env.example backend/.env   # then set SECRET_KEY
 cd backend && npm run migrate
 ```
 
+`SECRET_KEY` is required in production: at least 32 characters, generate one with `openssl rand -hex 32`. The server refuses to start without it, and `docker compose` refuses too.
+
 ## Features
 
 ### Project-Based

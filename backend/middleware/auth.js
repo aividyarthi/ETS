@@ -1,6 +1,7 @@
 import jwt from 'jsonwebtoken';
 import { DataTypes } from 'sequelize';
-import { roles, defaultDangerKey } from '../routes/users/authSettings.js';
+import { roles } from '../routes/users/authSettings.js';
+import { SECRET_KEY } from '../config/config.js';
 import defineUser from '../models/users.js';
 
 export default function authMiddleware(sequelize) {
@@ -11,7 +12,6 @@ export default function authMiddleware(sequelize) {
    */
   function verifySignedIn(req, res, next) {
     const authHeader = req.header('Authorization');
-    const secretKey = process.env.SECRET_KEY || defaultDangerKey;
 
     const token = authHeader?.split(' ')?.pop(); // delete 'Bearer '
     if (!token) {
@@ -19,7 +19,7 @@ export default function authMiddleware(sequelize) {
     }
 
     try {
-      const decoded = jwt.verify(token, secretKey);
+      const decoded = jwt.verify(token, SECRET_KEY);
       req.userId = decoded.userId;
       next();
     } catch (error) {

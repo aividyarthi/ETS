@@ -4,11 +4,11 @@ import { DataTypes } from 'sequelize';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import defineUser from '../../models/users.js';
-import { roles, defaultDangerKey } from './authSettings.js';
+import { SECRET_KEY } from '../../config/config.js';
+import { roles } from './authSettings.js';
 
 export default function (sequelize) {
   const User = defineUser(sequelize, DataTypes);
-  const secretKey = process.env.SECRET_KEY || defaultDangerKey;
 
   router.post('/signup', async (req, res) => {
     try {
@@ -28,7 +28,7 @@ export default function (sequelize) {
         role: initialRole,
       });
 
-      const accessToken = jwt.sign({ userId: user.id }, secretKey, {
+      const accessToken = jwt.sign({ userId: user.id }, SECRET_KEY, {
         expiresIn: '24h',
       });
       const expiresAt = Date.now() + 3600 * 1000 * 24; // expire date(ms)

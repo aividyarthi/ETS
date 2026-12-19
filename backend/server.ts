@@ -7,7 +7,7 @@ import cors from 'cors';
 import RateLimit from 'express-rate-limit';
 import { Sequelize } from 'sequelize';
 import { RegisterRoutes } from './routes.js';
-import { DATABASE_URL, FRONTEND_ORIGIN } from './config/config.js';
+import { DATABASE_URL, FRONTEND_ORIGIN, IS_PROD, secretKeyProblem } from './config/config.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -222,6 +222,10 @@ app.use('/comments', commentsDeleteRoute(sequelize));
 import homeIndexRoute from './routes/home/index.js';
 app.use('/home', homeIndexRoute(sequelize));
 
+const keyProblem = secretKeyProblem(process.env.SECRET_KEY, IS_PROD);
+if (keyProblem) {
+  throw new Error(keyProblem);
+}
 if (!process.env.SECRET_KEY) {
   console.log(
     "[Warning]: Default key is used for token generation. Please set the environment variable 'SECRET_KEY'`."
