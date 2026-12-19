@@ -1,0 +1,22 @@
+# Local files that must not reach the image: dev settings would be baked into the frontend build.
+**/.env
+**/.env.*
+
+# Installed and built in the image itself.
+**/node_modules
+frontend/.next
+backend/dist
+
+# Local uploads (the app creates the folder; compose mounts a volume there).
+backend/public/uploads
+
+# Not needed to run the app.
+.git
+.superpowers
+docs
+e2e
+tests
+playwright-report
+test-results
+playwright-screenshots
+coverage
