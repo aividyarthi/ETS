@@ -6,11 +6,12 @@ const apiServer = Config.apiServer;
  * Downloads an attachment by id, regardless of whether it belongs to a test
  * case or to a test case within a run.
  */
-async function fetchDownloadAttachment(attachmentId: number, downloadFileName: string) {
+async function fetchDownloadAttachment(jwt: string, attachmentId: number, downloadFileName: string) {
   const fetchOptions = {
     method: 'GET',
     headers: {
       'Content-Type': 'application/json',
+      Authorization: `Bearer ${jwt}`,
     },
   };
 

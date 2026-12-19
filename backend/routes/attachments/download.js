@@ -5,14 +5,17 @@ import express from 'express';
 const router = express.Router();
 import { DataTypes } from 'sequelize';
 import defineAttachment from '../../models/attachments.js';
+import authMiddleware from '../../middleware/auth.js';
+import visibilityMiddleware from '../../middleware/verifyVisible.js';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 export default function (sequelize) {
+  const { verifySignedIn } = authMiddleware(sequelize);
+  const { verifyProjectVisibleFromAttachmentId } = visibilityMiddleware(sequelize);
   const Attachment = defineAttachment(sequelize, DataTypes);
 
-  // TODO middleware to verify user permission to get attachment
-  router.get('/download/:attachmentId', async (req, res) => {
+  router.get('/download/:attachmentId', verifySignedIn, verifyProjectVisibleFromAttachmentId, async (req, res) => {
     const attachmentId = req.params.attachmentId;
 
     try {

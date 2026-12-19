@@ -2,16 +2,17 @@ import Config from '@/config/config';
 import { logError } from '@/utils/errorHandler';
 const apiServer = Config.apiServer;
 
-async function fetchCreateAttachments(caseId: number, files: File[]) {
+async function fetchCreateAttachments(jwt: string, caseId: number, files: File[]) {
   try {
     const formData = new FormData();
     for (let i = 0; i < files.length; i++) {
       formData.append('files', files[i]);
     }
 
-    const url = `${apiServer}/attachments?parentCaseId=${caseId}`;
+    const url = `${apiServer}/attachments?caseId=${caseId}`;
     const response = await fetch(url, {
       method: 'POST',
+      headers: { Authorization: `Bearer ${jwt}` },
       body: formData,
     });
 
@@ -26,11 +27,12 @@ async function fetchCreateAttachments(caseId: number, files: File[]) {
   }
 }
 
-async function fetchDeleteAttachment(attachmentId: number) {
+async function fetchDeleteAttachment(jwt: string, attachmentId: number) {
   const fetchOptions = {
     method: 'DELETE',
     headers: {
       'Content-Type': 'application/json',
+      Authorization: `Bearer ${jwt}`,
     },
   };
 

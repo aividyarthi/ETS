@@ -5,6 +5,8 @@ import defineFolder from '../models/folders.js';
 import defineCase from '../models/cases.js';
 import defineRun from '../models/runs.js';
 import defineRunCase from '../models/runCases.js';
+import defineCaseAttachment from '../models/caseAttachments.js';
+import defineRunCaseAttachment from '../models/runCaseAttachments.js';
 
 export default function verifyVisibleMiddleware(sequelize) {
   /**
@@ -196,6 +198,40 @@ export default function verifyVisibleMiddleware(sequelize) {
     return res.status(403).json({ error: 'Forbidden' });
   }
 
+  /**
+   * Verify user can read project by attachmentId (a case or a run case attachment)
+   * (have to be called after verifySignedIn() middleware)
+   */
+  async function verifyProjectVisibleFromAttachmentId(req, res, next) {
+    const attachmentId = req.params.attachmentId;
+    let projectId = null;
+
+    const caseAttachment = await defineCaseAttachment(sequelize, DataTypes).findOne({ where: { attachmentId } });
+    if (caseAttachment) {
+      const testCase = await defineCase(sequelize, DataTypes).findByPk(caseAttachment.caseId);
+      const folder = testCase && (await defineFolder(sequelize, DataTypes).findByPk(testCase.folderId));
+      projectId = folder && folder.projectId;
+    } else {
+      const runCaseAttachment = await defineRunCaseAttachment(sequelize, DataTypes).findOne({
+        where: { attachmentId },
+      });
+      const runCase =
+        runCaseAttachment && (await defineRunCase(sequelize, DataTypes).findByPk(runCaseAttachment.runCaseId));
+      const run = runCase && (await defineRun(sequelize, DataTypes).findByPk(runCase.runId));
+      projectId = run && run.projectId;
+    }
+    if (!projectId) {
+      return res.status(404).send('Attachment not found');
+    }
+
+    if (await isVisible(projectId, req.userId)) {
+      next();
+      return;
+    }
+
+    return res.status(403).json({ error: 'Forbidden' });
+  }
+
   async function isVisible(projectId, userId) {
     const Project = defineProject(sequelize, DataTypes);
     const Member = defineMember(sequelize, DataTypes);
@@ -239,5 +275,6 @@ export default function verifyVisibleMiddleware(sequelize) {
     verifyProjectVisibleFromRunId,
     verifyProjectVisibleFromCommentableId,
     verifyProjectVisibleFromRunCaseId,
+    verifyProjectVisibleFromAttachmentId,
   };
 }
