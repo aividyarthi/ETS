@@ -38,7 +38,15 @@ const limiter = RateLimit({
 });
 app.use(limiter);
 
-// Specify the directory to serve static files
+// Avatars are public; download headers stop an uploaded HTML or SVG file from running on this origin.
+app.use(
+  '/uploads/avatars',
+  express.static(path.join(__dirname, 'public/uploads/avatars'), {
+    setHeaders: (res) => res.set({ 'X-Content-Type-Options': 'nosniff', 'Content-Disposition': 'attachment' }),
+  })
+);
+// Attachments are served only by /attachments/download, which checks login and project access.
+app.use('/uploads', (_req, res) => res.status(404).end());
 app.use(express.static(path.join(__dirname, 'public')));
 
 // Swagger UI

@@ -3,10 +3,10 @@ import Config from '@/config/config';
 const apiServer = Config.apiServer;
 
 /**
- * Downloads an attachment by id, regardless of whether it belongs to a test
- * case or to a test case within a run.
+ * Fetches an attachment's contents by id, whether it belongs to a test case
+ * or to a test case within a run.
  */
-async function fetchDownloadAttachment(jwt: string, attachmentId: number, downloadFileName: string) {
+async function fetchAttachmentBlob(jwt: string, attachmentId: number): Promise<Blob> {
   const fetchOptions = {
     method: 'GET',
     headers: {
@@ -16,14 +16,16 @@ async function fetchDownloadAttachment(jwt: string, attachmentId: number, downlo
   };
 
   const url = `${apiServer}/attachments/download/${attachmentId}`;
+  const response = await fetch(url, fetchOptions);
+  if (!response.ok) {
+    throw new Error(`HTTP error! Status: ${response.status}`);
+  }
+  return response.blob();
+}
 
+async function fetchDownloadAttachment(jwt: string, attachmentId: number, downloadFileName: string) {
   try {
-    const response = await fetch(url, fetchOptions);
-    if (!response.ok) {
-      throw new Error(`HTTP error! Status: ${response.status}`);
-    }
-
-    const blob = await response.blob();
+    const blob = await fetchAttachmentBlob(jwt, attachmentId);
     const downloadUrl = window.URL.createObjectURL(blob);
 
     const link = document.createElement('a');
@@ -38,4 +40,4 @@ async function fetchDownloadAttachment(jwt: string, attachmentId: number, downlo
   }
 }
 
-export { fetchDownloadAttachment };
+export { fetchAttachmentBlob, fetchDownloadAttachment };
