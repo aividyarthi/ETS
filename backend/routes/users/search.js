@@ -18,7 +18,7 @@ export default function (sequelize) {
       }
 
       let where = {
-        [Op.or]: [{ email: { [Op.like]: `%${search}%` } }, { username: { [Op.like]: `%${search}%` } }],
+        [Op.or]: [{ email: { [Op.iLike]: `%${search}%` } }, { username: { [Op.iLike]: `%${search}%` } }],
       };
 
       let excludeIdArray = [];

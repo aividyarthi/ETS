@@ -27,7 +27,7 @@ export default function (sequelize) {
 
       // Counts test case status belonging to the run
       const statusCounts = await RunCase.findAll({
-        attributes: ['status', [literal('COUNT(*)'), 'count']],
+        attributes: ['status', [literal('COUNT(*)::int'), 'count']],
         where: {
           runId: run.id,
         },

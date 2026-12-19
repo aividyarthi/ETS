@@ -57,8 +57,8 @@ export default function (sequelize) {
 
           if (searchTerm.length >= 1) {
             caseWhereClause[Op.or] = [
-              { title: { [Op.like]: `%${searchTerm}%` } },
-              { description: { [Op.like]: `%${searchTerm}%` } },
+              { title: { [Op.iLike]: `%${searchTerm}%` } },
+              { description: { [Op.iLike]: `%${searchTerm}%` } },
             ];
           }
         }
@@ -130,9 +130,9 @@ export default function (sequelize) {
                 'assigneeUserId',
                 [
                   sequelize.literal(
-                    '(SELECT COUNT(*) FROM `comments` WHERE `comments`.`commentableType` = ' +
+                    '(SELECT COUNT(*)::int FROM "comments" WHERE "comments"."commentableType" = ' +
                       sequelize.escape('RunCase') +
-                      ' AND `comments`.`commentableId` = `RunCases`.`id`)'
+                      ' AND "comments"."commentableId" = "RunCases"."id")'
                   ),
                   'commentCount',
                 ],
