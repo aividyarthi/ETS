@@ -18,7 +18,8 @@ export default function (sequelize) {
       const { username, role, password } = req.body;
       if (
         !email ||
-        !username ||
+        typeof username !== 'string' ||
+        !username.trim() ||
         typeof password !== 'string' ||
         password.length < MIN_PASSWORD_LENGTH ||
         !Number.isInteger(role) ||
@@ -26,18 +27,19 @@ export default function (sequelize) {
       ) {
         return res.status(400).json({ error: 'Invalid user details' });
       }
-      if (await User.findOne({ where: { email } })) {
-        return res.status(409).json({ error: 'Email already exists' });
-      }
       const user = await User.create({
         email,
-        username,
+        username: username.trim(),
         role,
         password: await bcrypt.hash(password, 10),
         mustChangePassword: true,
       });
       res.status(200).json({ user: publicUser(user) });
     } catch (error) {
+      // The unique index on email is the duplicate check, so two requests at once can't both pass it.
+      if (error.name === 'SequelizeUniqueConstraintError') {
+        return res.status(409).json({ error: 'Email already exists' });
+      }
       console.error(error);
       res.status(500).send('Internal Server Error');
     }
