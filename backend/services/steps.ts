@@ -1,9 +1,10 @@
 import { HttpError } from '../http/errors.js';
+import type { Id } from '../http/types.js';
 import { CaseStep, Step } from '../models/index.js';
 import type { WriteContext } from './context.js';
 
 export interface StepChange {
-  id?: number | null;
+  id?: Id | null;
   step?: string;
   result?: string;
   editState: 'new' | 'changed' | 'deleted' | 'notChanged';
