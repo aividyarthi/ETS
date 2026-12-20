@@ -15,6 +15,7 @@ export interface RunCaseRow {
   assigneeUserId: number | null;
   createdAt: Date;
   updatedAt: Date;
+  deletedAt: Date | null;
 }
 
 /** Both unknown, so any wrong shape gets the hand-written 400. */

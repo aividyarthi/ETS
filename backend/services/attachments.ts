@@ -3,6 +3,7 @@ import path from 'path';
 import { uploadDir } from '../config/upload.js';
 import { HttpError } from '../http/errors.js';
 import { Attachment, CaseAttachment, RunCaseAttachment } from '../models/index.js';
+import { liveCase } from './cases.js';
 import type { WriteContext } from './context.js';
 
 export type UploadedFile = Pick<Express.Multer.File, 'originalname' | 'filename'>;
@@ -20,6 +21,7 @@ export async function createCaseAttachments(
   caseId: number,
   files: UploadedFile[]
 ): Promise<Attachment[]> {
+  await liveCase(ctx, caseId);
   const attachments = await createAttachments(ctx, files);
   await CaseAttachment.bulkCreate(
     attachments.map((attachment) => ({ caseId, attachmentId: attachment.id })),

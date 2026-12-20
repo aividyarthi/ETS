@@ -1,6 +1,7 @@
 import express, { type Request, type Response } from 'express';
 import { requireAccess, signedIn } from '../../auth/express.js';
 import { uploadFiles } from '../../config/upload.js';
+import { HttpError, sendHttpError } from '../../http/errors.js';
 import type { Attachment } from '../../models/index.js';
 import { inWrite, type WriteContext } from '../../services/context.js';
 import { createCaseAttachments, removeUploadedFile, type UploadedFile } from '../../services/attachments.js';
@@ -15,8 +16,10 @@ export const saveUploads = (idName: 'caseId' | 'runCaseId', create: Create) => a
     // the access check already refused a missing, repeated or non-numeric ID
     return res.json(await inWrite(req, (ctx) => create(ctx, Number(req.query[idName]), files)));
   } catch (error) {
-    console.error(error);
     files.forEach((file) => removeUploadedFile(file.filename));
+    // e.g. a 404 for a deleted case
+    if (error instanceof HttpError) return sendHttpError(res, error);
+    console.error(error);
     return res.status(500).json({ error: 'Internal server error' });
   }
 };

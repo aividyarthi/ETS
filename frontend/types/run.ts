@@ -55,6 +55,8 @@ type RunsMessages = {
 
 type RunMessages = {
   backToRuns: string;
+  caseDeleted: string;
+  deletedFolders: string;
   updating: string;
   update: string;
   updatedTestRun: string;
@@ -102,6 +104,7 @@ type RunMessages = {
 };
 
 type RunDetailMessages = {
+  caseDeleted: string;
   title: string;
   description: string;
   priority: string;

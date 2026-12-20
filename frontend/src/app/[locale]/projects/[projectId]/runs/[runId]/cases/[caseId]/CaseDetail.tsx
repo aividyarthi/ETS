@@ -36,6 +36,11 @@ export default function CaseDetail({
         >
           #{testCase.id} {testCase.title}
         </Link>
+        {testCase.deletedAt && (
+          <Chip size="sm" color="default" className="ms-2">
+            {messages.caseDeleted}
+          </Chip>
+        )}
       </div>
 
       <div className="mb-4">

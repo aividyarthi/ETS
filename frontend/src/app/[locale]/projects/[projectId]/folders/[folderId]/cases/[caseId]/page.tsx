@@ -17,6 +17,7 @@ export default async function Page({
   const t = await getTranslations('Case');
   const messages = {
     backToCases: t('back_to_cases'),
+    caseDeleted: t('case_deleted'),
     updating: t('updating'),
     update: t('update'),
     updatedTestCase: t('updated_test_case'),

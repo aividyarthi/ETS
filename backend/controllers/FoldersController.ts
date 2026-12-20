@@ -29,6 +29,7 @@ export interface FolderRow {
   projectId: number;
   createdAt: Date;
   updatedAt: Date;
+  deletedAt: Date | null;
 }
 
 interface CreateFolderBody {

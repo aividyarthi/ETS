@@ -282,6 +282,7 @@
   },
   "Case": {
     "back_to_cases": "Retour aux cas de test",
+    "case_deleted": "Case deleted",
     "updating": "Mise à jour…",
     "update": "Mettre à jour",
     "updated_test_case": "Cas de test mis à jour",
@@ -345,6 +346,7 @@
   },
   "Run": {
     "back_to_runs": "Retour aux campagnes",
+    "deleted_folders": "Deleted folders",
     "updating": "Mise à jour…",
     "update": "Mettre à jour",
     "updated_test_run": "Campagne mise à jour",

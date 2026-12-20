@@ -16,15 +16,23 @@ type Props = {
   onChange: (tags: Tag[]) => void;
   messages: CaseMessages;
   maxTags?: number;
+  isDisabled?: boolean;
 };
 
-export default function CaseTagsEditor({ projectId, selectedTags, onChange, messages, maxTags = 5 }: Props) {
+export default function CaseTagsEditor({
+  projectId,
+  selectedTags,
+  onChange,
+  messages,
+  maxTags = 5,
+  isDisabled = false,
+}: Props) {
   const tokenContext = useContext(TokenContext);
   const [tags, setTags] = useState<Tag[]>([]);
   const [inputValue, setInputValue] = useState('');
   const autocompleteRef = useRef<HTMLInputElement | null>(null);
 
-  const isProjectDeveloper = tokenContext.isProjectDeveloper(Number(projectId));
+  const isProjectDeveloper = tokenContext.isProjectDeveloper(Number(projectId)) && !isDisabled;
 
   useEffect(() => {
     const fetchDataEffect = async () => {
@@ -120,7 +128,7 @@ export default function CaseTagsEditor({ projectId, selectedTags, onChange, mess
         inputValue={inputValue}
         label={messages.tags}
         placeholder={selectedTags.length >= maxTags ? messages.maxTagsLimit : messages.searchOrCreateTag}
-        isDisabled={selectedTags.length >= maxTags}
+        isDisabled={isDisabled || selectedTags.length >= maxTags}
         onInputChange={setInputValue}
         ref={autocompleteRef}
         onOpenChange={(isOpen) => !isOpen && setInputValue('')}

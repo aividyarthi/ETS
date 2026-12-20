@@ -13,6 +13,7 @@ interface RunCaseAttachmentRow {
   filename: string;
   createdAt: Date;
   updatedAt: Date;
+  deletedAt: Date | null;
   runCaseAttachments: { runCaseId: number; attachmentId: number; createdAt: Date; updatedAt: Date };
 }
 

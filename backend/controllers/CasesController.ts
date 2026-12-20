@@ -38,6 +38,7 @@ interface CaseRow {
   folderId: number;
   createdAt: Date;
   updatedAt: Date;
+  deletedAt: Date | null;
 }
 
 interface TagRef {
@@ -265,7 +266,9 @@ export class CasesController extends Controller {
   @Security('jwt', ['visible:caseId'])
   public async showCase(@Path() caseId: Id): Promise<CaseDetail | null> {
     return guard(INTERNAL, async () => {
+      // paranoid: false: a deleted case is still shown (with deletedAt) for the runs that contain it
       const testcase = await Case.findByPk(caseId, {
+        paranoid: false,
         include: [
           // `as` keeps the legacy join keys (the string through-models were named caseSteps / caseAttachments)
           { model: Step, through: { as: 'caseSteps', attributes: ['stepNo'] } },

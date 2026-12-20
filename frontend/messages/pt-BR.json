@@ -282,6 +282,7 @@
   },
   "Case": {
     "back_to_cases": "Voltar para os casos de teste",
+    "case_deleted": "Case deleted",
     "updating": "Atualizando...",
     "update": "Atualizar",
     "updated_test_case": "Caso de teste atualizado",
@@ -345,6 +346,7 @@
   },
   "Run": {
     "back_to_runs": "Voltar para as execuções de teste",
+    "deleted_folders": "Deleted folders",
     "updating": "Atualizando...",
     "update": "Atualizar",
     "updated_test_run": "Execução de teste atualizada",
