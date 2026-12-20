@@ -17,7 +17,9 @@ const app: Application = express();
 // number of reverse proxies in front (0 = none); decides which address req.ip reports
 app.set('trust proxy', TRUST_PROXY);
 
-app.use(helmet());
+// upgrade-insecure-requests breaks Swagger UI (/api-docs, the only HTML served here) on a plain-HTTP host;
+// behind TLS its same-origin assets are https anyway.
+app.use(helmet({ contentSecurityPolicy: { directives: { upgradeInsecureRequests: null } } }));
 
 // enable frontend access
 const corsOptions = {
