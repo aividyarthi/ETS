@@ -10,7 +10,7 @@ export interface WriteContext {
 
 const requestInfo = (req?: express.Request) => (req ? { ip: req.ip, userAgent: req.get('user-agent') } : undefined);
 
-export function inWrite<T>(req: express.Request, fn: (ctx: WriteContext) => Promise<T>): Promise<T> {
+export async function inWrite<T>(req: express.Request, fn: (ctx: WriteContext) => Promise<T>): Promise<T> {
   const user = req.user;
   if (!user) throw new Error('inWrite requires an authenticated request');
   return sequelize.transaction((transaction) =>
