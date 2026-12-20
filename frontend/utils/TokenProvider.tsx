@@ -171,8 +171,15 @@ const TokenProvider = ({ toastMessages, locale, children }: TokenProps) => {
       if (response.status === 401) {
         const request = input instanceof Request ? input : null;
         const url = request ? request.url : String(input);
-        const hasAuth = new Headers(init?.headers ?? request?.headers).has('Authorization');
-        if (hasAuth && url.startsWith(Config.apiServer) && localStorage.getItem(LOCAL_STORAGE_KEY)) {
+        const auth = new Headers(init?.headers ?? request?.headers).get('Authorization');
+        const stored = localStorage.getItem(LOCAL_STORAGE_KEY);
+        // only end the session if the 401 was for the token we hold now, not one replaced while this request was out
+        if (
+          auth &&
+          url.startsWith(Config.apiServer) &&
+          stored &&
+          auth === `Bearer ${JSON.parse(stored).access_token}`
+        ) {
           removeTokenFromLocalStorage();
           setToken({ access_token: '', expires_at: 0, user: null });
           if (toastMessages) {
