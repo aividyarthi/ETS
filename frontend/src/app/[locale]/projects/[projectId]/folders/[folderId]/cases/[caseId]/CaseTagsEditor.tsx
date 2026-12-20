@@ -28,6 +28,8 @@ export default function CaseTagsEditor({ projectId, selectedTags, onChange, mess
 
   useEffect(() => {
     const fetchDataEffect = async () => {
+      // The saved login loads after first render; fetching before that is a guaranteed 401.
+      if (!tokenContext.token.access_token) return;
       try {
         const tagsResponse = (await fetchTags(tokenContext.token.access_token, projectId)) || [];
         setTags(tagsResponse);
