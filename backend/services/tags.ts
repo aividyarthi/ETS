@@ -1,6 +1,8 @@
 import { Op, UniqueConstraintError } from 'sequelize';
 import { HttpError } from '../http/errors.js';
 import { Case, CaseTag, Tags } from '../models/index.js';
+import { canonicalJson, record, recordChanges, snapshot } from './audit.js';
+import { folderProjectId } from './cases.js';
 import type { WriteContext } from './context.js';
 
 const notUnique = () => new HttpError(409, { error: 'Tag name must be unique' });
@@ -9,12 +11,15 @@ const notFound = () => new HttpError(404, { error: 'Tag not found' });
 export async function createTag(ctx: WriteContext, projectId: number, name: string): Promise<Tags> {
   const { transaction } = ctx;
   if (await Tags.findOne({ where: { name, projectId }, transaction })) throw notUnique();
+  let tag: Tags;
   try {
-    return await Tags.create({ name, projectId }, { transaction });
+    tag = await Tags.create({ name, projectId }, { transaction });
   } catch (err) {
     if (err instanceof UniqueConstraintError) throw notUnique();
     throw err;
   }
+  await record(ctx, { action: 'tag.create', entityType: 'tag', entityId: tag.id, projectId, after: snapshot(tag) });
+  return tag;
 }
 
 export async function updateTag(ctx: WriteContext, projectId: number, tagId: number, name: string): Promise<Tags> {
@@ -25,22 +30,39 @@ export async function updateTag(ctx: WriteContext, projectId: number, tagId: num
     transaction,
   });
   if (sameName) throw notUnique();
+  const old = await Tags.findOne({ where: { id: tagId, projectId }, transaction });
   const [updated] = await Tags.update({ name }, { where: { id: tagId, projectId }, transaction });
   if (updated === 0) throw notFound();
   const tag = await Tags.findOne({ where: { id: tagId, projectId }, transaction });
   if (!tag) throw new HttpError(404, { error: 'Tag not found after update' });
+  const entry = { action: 'tag.update', entityType: 'tag', entityId: tagId, projectId };
+  await recordChanges(ctx, entry, snapshot(old as Tags), snapshot(tag));
   return tag;
 }
 
 export async function deleteTag(ctx: WriteContext, projectId: number, tagId: number): Promise<void> {
-  const deleted = await Tags.destroy({ where: { id: tagId, projectId }, transaction: ctx.transaction });
-  if (!deleted) throw notFound();
+  const { transaction } = ctx;
+  const tag = await Tags.findOne({ where: { id: tagId, projectId }, transaction });
+  if (!tag) throw notFound();
+  // the database drops the tag's caseTags rows with it; the event keeps which cases lost it
+  const caseIds = (await CaseTag.findAll({ where: { tagId }, order: [['caseId', 'ASC']], transaction })).map((ct) => ct.caseId);
+  await tag.destroy({ transaction });
+  const entry = { action: 'tag.delete', entityType: 'tag', entityId: tagId, projectId };
+  await record(ctx, { ...entry, before: { ...snapshot(tag), caseIds } });
 }
+
+const tagList = async (ctx: WriteContext, caseId: number) => {
+  const tagIds = (await CaseTag.findAll({ where: { caseId }, transaction: ctx.transaction })).map((ct) => ct.tagId);
+  const tags = await Tags.findAll({ where: { id: tagIds }, attributes: ['id', 'name'], order: [['id', 'ASC']], transaction: ctx.transaction });
+  return tags.map(({ id, name }) => ({ id, name }));
+};
 
 /** Makes the case's tags exactly tagIds; unknown tag IDs are skipped. */
 export async function updateCaseTags(ctx: WriteContext, caseId: number, tagIds: number[]): Promise<void> {
   const { transaction } = ctx;
-  if (!(await Case.findByPk(caseId, { transaction }))) throw new HttpError(404, { error: 'Case not found' });
+  const testcase = await Case.findByPk(caseId, { transaction });
+  if (!testcase) throw new HttpError(404, { error: 'Case not found' });
+  const before = await tagList(ctx, caseId);
   const current = (await CaseTag.findAll({ where: { caseId }, transaction })).map((ct) => ct.tagId);
   const toAdd = tagIds.filter((id) => !current.includes(id));
   const toRemove = current.filter((id) => !tagIds.includes(id));
@@ -52,4 +74,10 @@ export async function updateCaseTags(ctx: WriteContext, caseId: number, tagIds: 
     );
   }
   if (toRemove.length > 0) await CaseTag.destroy({ where: { caseId, tagId: toRemove }, transaction });
+  const after = await tagList(ctx, caseId);
+  if (canonicalJson(before) !== canonicalJson(after)) {
+    const projectId = await folderProjectId(ctx, testcase.folderId);
+    const entry = { action: 'case.tags_update', entityType: 'case', entityId: caseId, projectId };
+    await record(ctx, { ...entry, before: { tags: before }, after: { tags: after } });
+  }
 }

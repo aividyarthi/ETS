@@ -36,8 +36,9 @@ export function changes(
 ): { before: Record<string, unknown>; after: Record<string, unknown> } | null {
   const b = before as Record<string, unknown>;
   const a = after as Record<string, unknown>;
+  // updatedAt moves on every save; it is not a change anyone made
   const keys = [...new Set([...Object.keys(b), ...Object.keys(a)])].filter(
-    (k) => canonicalJson(b[k]) !== canonicalJson(a[k])
+    (k) => k !== 'updatedAt' && canonicalJson(b[k]) !== canonicalJson(a[k])
   );
   if (!keys.length) return null;
   return {
@@ -106,6 +107,17 @@ export async function record(ctx: WriteContext, entry: AuditEntry): Promise<void
     userAgent: ctx.request?.userAgent ?? null,
   };
   await AuditEvent.create({ ...event, prevHash, hash: eventHash(hashedFields(event), prevHash) }, { transaction });
+}
+
+/** Records an update with only the changed keys; nothing when nothing changed. */
+export async function recordChanges(
+  ctx: WriteContext,
+  entry: Omit<AuditEntry, 'before' | 'after'>,
+  before: object,
+  after: object
+): Promise<void> {
+  const diff = changes(before, after);
+  if (diff) await record(ctx, { ...entry, ...diff });
 }
 
 /** Own short transaction, for events with no data change (sign-in). */

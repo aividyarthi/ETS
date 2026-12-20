@@ -2,6 +2,7 @@ import { Op, type Includeable, type InferAttributes, type InferCreationAttribute
 import { sequelize } from '../db.js';
 import { HttpError } from '../http/errors.js';
 import { Case, CaseStep, Folder, RunCase, Step, Tags } from '../models/index.js';
+import { record, recordChanges, snapshot } from './audit.js';
 import type { WriteContext } from './context.js';
 
 export type CaseWithSteps = Case & { Steps?: (Step & { CaseStep: { stepNo: number } })[] };
@@ -142,8 +143,19 @@ const withSteps = (ctx: WriteContext, where: WhereOptions<Case>) =>
     transaction: ctx.transaction,
   }) as Promise<CaseWithSteps[]>;
 
+/** The folder's project, for a case event (a deleted folder still has one). */
+export async function folderProjectId(ctx: WriteContext, folderId: number): Promise<number | null> {
+  const folder = await Folder.findByPk(folderId, { paranoid: false, transaction: ctx.transaction });
+  return folder?.projectId ?? null;
+}
+
 /** Copy the cases, with their steps, into the target folder. */
-export async function copyCases(ctx: WriteContext, sources: CaseWithSteps[], targetFolderId: number): Promise<void> {
+export async function copyCases(
+  ctx: WriteContext,
+  sources: CaseWithSteps[],
+  targetFolderId: number,
+  projectId: number
+): Promise<void> {
   const { transaction } = ctx;
   for (const source of sources) {
     const { Steps, ...fields } = source.get({ plain: true }) as CaseWithSteps;
@@ -151,6 +163,8 @@ export async function copyCases(ctx: WriteContext, sources: CaseWithSteps[], tar
       { ...fields, id: undefined, createdAt: undefined, updatedAt: undefined, folderId: targetFolderId },
       { transaction }
     );
+    const entry = { action: 'case.clone', entityType: 'case', entityId: newCase.id, projectId };
+    await record(ctx, { ...entry, after: { ...snapshot(newCase), sourceCaseId: source.id } });
     if (!Steps?.length) continue;
     const newSteps = await Step.bulkCreate(
       Steps.map((s) => ({ step: s.step, result: s.result })),
@@ -163,14 +177,17 @@ export async function copyCases(ctx: WriteContext, sources: CaseWithSteps[], tar
   }
 }
 
-export const copyFolderCases = async (ctx: WriteContext, folderId: number, targetFolderId: number) =>
-  copyCases(ctx, await withSteps(ctx, { folderId }), targetFolderId);
+export const copyFolderCases = async (ctx: WriteContext, folderId: number, targetFolderId: number, projectId: number) =>
+  copyCases(ctx, await withSteps(ctx, { folderId }), targetFolderId, projectId);
 
 export async function createCase(ctx: WriteContext, folderId: number, fields: CaseFields): Promise<Case> {
   // cast: the controller has refused null/undefined required fields
-  return Case.create({ ...pick(fields), folderId } as InferCreationAttributes<Case>, {
+  const testcase = await Case.create({ ...pick(fields), folderId } as InferCreationAttributes<Case>, {
     transaction: ctx.transaction,
   });
+  const projectId = await folderProjectId(ctx, folderId);
+  await record(ctx, { action: 'case.create', entityType: 'case', entityId: testcase.id, projectId, after: snapshot(testcase) });
+  return testcase;
 }
 
 /** The case, or a 404 when it is missing or deleted: writes go through here. */
@@ -184,8 +201,11 @@ export async function updateCase(ctx: WriteContext, caseId: number, fields: Case
   const { transaction } = ctx;
   const testcase = await Case.findByPk(caseId, { transaction });
   if (!testcase) throw new HttpError(404, 'Case not found');
+  const before = snapshot(testcase);
   // cast: legacy passes null through to the DB (500 on a NOT NULL column), not a 400
   await testcase.update(pick(fields) as Partial<InferAttributes<Case>>, { transaction });
+  const projectId = await folderProjectId(ctx, testcase.folderId);
+  await recordChanges(ctx, { action: 'case.update', entityType: 'case', entityId: caseId, projectId }, before, snapshot(testcase));
   return testcase;
 }
 
@@ -194,8 +214,13 @@ const projectFolderIds = async (ctx: WriteContext, projectId: number) =>
 
 /** Delete the listed cases that belong to the project; others are ignored. */
 export async function deleteCases(ctx: WriteContext, projectId: number, caseIds: unknown[]): Promise<void> {
+  const { transaction } = ctx;
   const folderId = await projectFolderIds(ctx, projectId);
-  await Case.destroy({ where: { id: caseIds as number[], folderId }, transaction: ctx.transaction });
+  const cases = await Case.findAll({ where: { id: caseIds as number[], folderId }, order: [['id', 'ASC']], transaction });
+  await Case.destroy({ where: { id: cases.map((c) => c.id) }, transaction });
+  for (const c of cases) {
+    await record(ctx, { action: 'case.delete', entityType: 'case', entityId: c.id, projectId, before: snapshot(c) });
+  }
 }
 
 // The target folder and every case must be in the query project (PR #3).
@@ -213,9 +238,13 @@ export async function moveCases(
 ): Promise<void> {
   const { transaction } = ctx;
   const folderId = await sameProject(ctx, projectId, targetFolderId);
-  const found = await Case.count({ where: { id: caseIds, folderId }, transaction });
-  if (found !== caseIds.length) throw new HttpError(404, { error: 'Some cases not found' });
+  const cases = await Case.findAll({ where: { id: caseIds, folderId }, order: [['id', 'ASC']], transaction });
+  if (cases.length !== caseIds.length) throw new HttpError(404, { error: 'Some cases not found' });
   await Case.update({ folderId: targetFolderId }, { where: { id: caseIds, folderId }, transaction });
+  for (const c of cases.filter((x) => x.folderId !== targetFolderId)) {
+    const entry = { action: 'case.move', entityType: 'case', entityId: c.id, projectId };
+    await record(ctx, { ...entry, before: { folderId: c.folderId }, after: { folderId: targetFolderId } });
+  }
 }
 
 export async function cloneCases(
@@ -227,7 +256,7 @@ export async function cloneCases(
   const folderId = await sameProject(ctx, projectId, targetFolderId);
   const sources = await withSteps(ctx, { id: caseIds, folderId });
   if (sources.length !== caseIds.length) throw new HttpError(404, { error: 'Some cases not found' });
-  await copyCases(ctx, sources, targetFolderId);
+  await copyCases(ctx, sources, targetFolderId, projectId);
 }
 
 export async function importCases(ctx: WriteContext, folderId: number, rows: ImportedCase[]): Promise<Case[]> {
@@ -241,6 +270,11 @@ export async function importCases(ctx: WriteContext, folderId: number, rows: Imp
       const newStep = await Step.create({ step, result }, { transaction });
       await CaseStep.create({ caseId: created[i].id, stepId: newStep.id, stepNo: n + 1 }, { transaction });
     }
+  }
+  const projectId = await folderProjectId(ctx, folderId);
+  for (const [i, row] of rows.entries()) {
+    const entry = { action: 'case.import', entityType: 'case', entityId: created[i].id, projectId };
+    await record(ctx, { ...entry, after: { ...snapshot(created[i]), steps: row.steps } });
   }
   return created;
 }

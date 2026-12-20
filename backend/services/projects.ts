@@ -1,5 +1,6 @@
 import { HttpError } from '../http/errors.js';
 import { Project } from '../models/index.js';
+import { record, recordChanges, snapshot } from './audit.js';
 import type { WriteContext } from './context.js';
 
 export interface ProjectFields {
@@ -11,10 +12,13 @@ export interface ProjectFields {
 // name and isPublic are cast: legacy passes a missing or null value through to the DB (500), not a 400
 export async function createProject(ctx: WriteContext, userId: number, body: ProjectFields): Promise<Project> {
   const { name, detail, isPublic } = body;
-  return Project.create(
+  const project = await Project.create(
     { name: name as string, detail: detail ?? null, isPublic: isPublic as boolean, userId },
     { transaction: ctx.transaction }
   );
+  const id = project.id;
+  await record(ctx, { action: 'project.create', entityType: 'project', entityId: id, projectId: id, after: snapshot(project) });
+  return project;
 }
 
 export async function updateProject(ctx: WriteContext, projectId: number, body: ProjectFields): Promise<Project> {
@@ -22,7 +26,10 @@ export async function updateProject(ctx: WriteContext, projectId: number, body: 
   const project = await Project.findByPk(projectId, { transaction });
   if (!project) throw new HttpError(404, 'Project not found');
   const { name, detail, isPublic } = body;
+  const before = snapshot(project);
   await project.update({ name: name as string, detail, isPublic: isPublic as boolean }, { transaction });
+  const entry = { action: 'project.update', entityType: 'project', entityId: projectId, projectId };
+  await recordChanges(ctx, entry, before, snapshot(project));
   return project;
 }
 
@@ -32,4 +39,6 @@ export async function deleteProject(ctx: WriteContext, projectId: number): Promi
   if (!project) throw new HttpError(404, 'Project not found');
   // only the project is marked: everything under it is reached through the project's access check, which now 404s
   await project.destroy({ transaction });
+  const entry = { action: 'project.delete', entityType: 'project', entityId: projectId, projectId };
+  await record(ctx, { ...entry, before: snapshot(project) });
 }
