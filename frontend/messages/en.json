@@ -235,7 +235,8 @@
     "please_enter": "Please enter folder name",
     "delete": "Delete",
     "are_you_sure": "Are you sure you want to delete the folder?",
-    "no_folders_found": "No folders found"
+    "no_folders_found": "No folders found",
+    "all_test_cases": "All test cases"
   },
   "Cases": {
     "test_case_list": "Test Case List",
@@ -279,7 +280,14 @@
     "or_drag_and_drop": " or drag and drop",
     "max_file_size": "Max. file size",
     "cases_imported": "Test cases imported",
-    "create_more": "Create more"
+    "create_more": "Create more",
+    "owner": "Owner",
+    "last_result": "Last result",
+    "last_run": "Last run",
+    "not_run": "Not run",
+    "columns": "Columns",
+    "group_by_folder": "Group by folder",
+    "folder": "Folder"
   },
   "Case": {
     "back_to_cases": "Back to test cases",
@@ -322,7 +330,15 @@
     "error_creating_tag": "Error creating tag",
     "error_updating_test_case": "Error updating test case",
     "search_or_create_tag": "Search or create tag",
-    "no_tags_selected": "No tags selected"
+    "no_tags_selected": "No tags selected",
+    "owner": "Owner",
+    "no_owner": "No owner",
+    "details": "Details",
+    "previous": "Previous case",
+    "next": "Next case",
+    "position": "{index} of {count}",
+    "expand": "Full width",
+    "collapse": "Show table"
   },
   "Runs": {
     "run_list": "Test Run List",

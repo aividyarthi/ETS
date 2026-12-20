@@ -7,6 +7,10 @@ type Props = {
   minLeftWidth?: number;
   minRightWidth?: number;
   defaultLeftWidth?: number;
+  /** Keeps the left pane mounted but out of view. */
+  isLeftHidden?: boolean;
+  /** No right pane: the left pane takes the full width. */
+  isRightHidden?: boolean;
 };
 
 export default function ResizablePanes({
@@ -15,6 +19,8 @@ export default function ResizablePanes({
   minLeftWidth = 40,
   minRightWidth = 15,
   defaultLeftWidth = 70,
+  isLeftHidden = false,
+  isRightHidden = false,
 }: Props) {
   const [leftWidth, setLeftWidth] = useState(defaultLeftWidth); // default 70%
   const [isDragging, setIsDragging] = useState(false);
@@ -56,22 +62,28 @@ export default function ResizablePanes({
   return (
     <div ref={containerRef} className="flex h-full" style={{ userSelect: isDragging ? 'none' : 'auto' }}>
       <div
-        className="border-r dark:border-neutral-700 overflow-auto"
-        style={{ width: `${leftWidth}%`, minWidth: `${minLeftWidth}%` }}
+        className={`border-r dark:border-neutral-700 overflow-auto ${isLeftHidden ? 'hidden' : ''}`}
+        style={isRightHidden ? { width: '100%' } : { width: `${leftWidth}%`, minWidth: `${minLeftWidth}%` }}
       >
         {leftPane}
       </div>
 
-      <div
-        className="w-1 cursor-col-resize hover:bg-primary/50 active:bg-primary transition-colors"
-        role="separator"
-        onMouseDown={handleMouseDown}
-        style={{ flexShrink: 0 }}
-      />
+      {!isRightHidden && (
+        <>
+          {!isLeftHidden && (
+            <div
+              className="w-1 cursor-col-resize hover:bg-primary/50 active:bg-primary transition-colors"
+              role="separator"
+              onMouseDown={handleMouseDown}
+              style={{ flexShrink: 0 }}
+            />
+          )}
 
-      <div className="flex-1 overflow-auto" style={{ minWidth: `${minRightWidth}%` }}>
-        {rightPane}
-      </div>
+          <div className="flex-1 overflow-auto" style={{ minWidth: `${minRightWidth}%` }}>
+            {rightPane}
+          </div>
+        </>
+      )}
     </div>
   );
 }

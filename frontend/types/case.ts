@@ -10,6 +10,8 @@ type CaseType = {
   preConditions: string;
   expectedResults: string;
   folderId: number;
+  ownerUserId?: number | null;
+  updatedAt?: string;
   deletedAt?: string | null;
   Steps?: StepType[];
   RunCases?: RunCaseType[];
@@ -19,6 +21,15 @@ type CaseType = {
     name: string;
   }[];
 };
+
+/** A row of GET /cases/tree. */
+type CaseTableRowType = CaseType & {
+  owner: { id: number; username: string; avatarPath: string | null } | null;
+  folderPath: string[];
+  lastResult: { status: number; runId: number; runName: string; runCreatedAt: string } | null;
+};
+
+type CaseTableFilters = { search?: string; priority?: number[]; type?: number[]; tag?: number[] };
 
 type CaseStepType = {
   createdAt?: Date;
@@ -119,6 +130,13 @@ type CasesMessages = {
   maxFileSize: string;
   casesImported: string;
   createMore: string;
+  owner: string;
+  lastResult: string;
+  lastRun: string;
+  notRun: string;
+  columns: string;
+  groupByFolder: string;
+  folder: string;
 };
 
 type CaseMessages = {
@@ -163,6 +181,23 @@ type CaseMessages = {
   errorUpdatingTestCase: string;
   searchOrCreateTag: string;
   noTagsSelected: string;
+  owner: string;
+  noOwner: string;
+  details: string;
+  previous: string;
+  next: string;
+  position: string;
+  expand: string;
+  collapse: string;
 };
 
-export type { CaseType, StepType, AttachmentType, RunCaseAttachmentType, CasesMessages, CaseMessages };
+export type {
+  CaseType,
+  CaseTableRowType,
+  CaseTableFilters,
+  StepType,
+  AttachmentType,
+  RunCaseAttachmentType,
+  CasesMessages,
+  CaseMessages,
+};

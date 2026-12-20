@@ -235,7 +235,8 @@
     "please_enter": "フォルダー名を入力してください",
     "delete": "削除",
     "are_you_sure": "フォルダーを削除してもよろしいですか?",
-    "no_folders_found": "フォルダーがありません"
+    "no_folders_found": "フォルダーがありません",
+    "all_test_cases": "All test cases"
   },
   "Cases": {
     "test_case_list": "テストケース一覧",
@@ -279,7 +280,14 @@
     "or_drag_and_drop": "またはドラッグアンドドロップ",
     "max_file_size": "最大ファイルサイズ",
     "cases_imported": "テストケースがインポートされました",
-    "create_more": "さらに作成"
+    "create_more": "さらに作成",
+    "owner": "Owner",
+    "last_result": "Last result",
+    "last_run": "Last run",
+    "not_run": "Not run",
+    "columns": "Columns",
+    "group_by_folder": "Group by folder",
+    "folder": "Folder"
   },
   "Case": {
     "back_to_cases": "テストケース一覧に戻る",
@@ -322,7 +330,15 @@
     "error_creating_tag": "タグの作成中にエラーが発生しました",
     "error_updating_test_case": "テストケースの更新中にエラーが発生しました",
     "search_or_create_tag": "タグを検索または作成",
-    "no_tags_selected": "タグが選択されていません"
+    "no_tags_selected": "タグが選択されていません",
+    "owner": "Owner",
+    "no_owner": "No owner",
+    "details": "Details",
+    "previous": "Previous case",
+    "next": "Next case",
+    "position": "{index} of {count}",
+    "expand": "Full width",
+    "collapse": "Show table"
   },
   "Runs": {
     "run_list": "テストラン一覧",

@@ -1,5 +1,6 @@
 import { HttpError } from '../http/errors.js';
-import { Case, Folder, Member, Project, Run, RunCase } from '../models/index.js';
+import { Case, Folder, Run, RunCase } from '../models/index.js';
+import { isProjectPerson } from './people.js';
 import { record, snapshot } from './audit.js';
 import type { WriteContext } from './context.js';
 
@@ -89,9 +90,7 @@ export async function assignRunCases(
   const projectId = run.projectId;
 
   if (assigneeUserId !== null) {
-    const member = await Member.findOne({ where: { userId: assigneeUserId, projectId }, transaction });
-    const project = await Project.findByPk(projectId, { transaction });
-    if (!member && project?.userId !== assigneeUserId) {
+    if (!(await isProjectPerson(ctx, projectId, assigneeUserId))) {
       throw new HttpError(400, { error: 'assigneeUserId is not a member of this project' });
     }
   }

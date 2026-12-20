@@ -2,7 +2,7 @@ import { getFilenameFromContentDisposition } from '@/utils/request';
 import { logError } from '@/utils/errorHandler';
 import Config from '@/config/config';
 const apiServer = Config.apiServer;
-import { CaseType } from '@/types/case';
+import { CaseType, CaseTableFilters, CaseTableRowType } from '@/types/case';
 
 async function fetchCase(jwt: string, caseId: number) {
   const url = `${apiServer}/cases/${caseId}`;
@@ -21,6 +21,26 @@ async function fetchCase(jwt: string, caseId: number) {
 
   const data = await response.json();
   return data;
+}
+
+/** The case table: a folder with its subfolders, or the whole project when folderId is null. */
+async function fetchCaseTable(
+  jwt: string,
+  projectId: string,
+  folderId: string | null,
+  filters: CaseTableFilters
+): Promise<{ cases: CaseTableRowType[]; total: number }> {
+  const params = new URLSearchParams({ projectId });
+  if (folderId !== null) params.set('folderId', folderId);
+  if (filters.search) params.set('search', filters.search);
+  for (const key of ['priority', 'type', 'tag'] as const) {
+    if (filters[key]?.length) params.set(key, filters[key].join(','));
+  }
+  const response = await fetch(`${apiServer}/cases/tree?${params}`, {
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jwt}` },
+  });
+  if (!response.ok) throw new Error(`HTTP error! Status: ${response.status}`);
+  return response.json();
 }
 
 async function fetchCases(
@@ -228,4 +248,14 @@ async function importCases(jwt: string, folderId: number, file: File) {
   return data;
 }
 
-export { fetchCase, fetchCases, updateCase, createCase, deleteCases, cloneCases, exportCases, importCases };
+export {
+  fetchCase,
+  fetchCaseTable,
+  fetchCases,
+  updateCase,
+  createCase,
+  deleteCases,
+  cloneCases,
+  exportCases,
+  importCases,
+};

@@ -36,6 +36,7 @@ interface CaseRow {
   preConditions: string | null;
   expectedResults: string | null;
   folderId: number;
+  ownerUserId: number | null;
   createdAt: Date;
   updatedAt: Date;
   deletedAt: Date | null;
@@ -48,6 +49,13 @@ interface TagRef {
 
 export interface CaseWithTags extends CaseRow {
   Tags: TagRef[];
+}
+
+/** A row of the case table: folder names from the root, and the newest non-untested result in a live run. */
+export interface CaseTableRow extends CaseWithTags {
+  owner: { id: number; username: string; avatarPath: string | null } | null;
+  folderPath: string[];
+  lastResult: { status: number; runId: number; runName: string; runCreatedAt: Date } | null;
 }
 
 interface RunCaseSummary {
@@ -183,6 +191,24 @@ export class CasesController extends Controller {
     return guard(INTERNAL, async () => {
       const cases = await service.listProjectCases(projectId, runId, { status, tag, search, assigneeUserId });
       return cases as unknown as ProjectCase[];
+    });
+  }
+
+  /** The project's cases, or a folder's with its subfolders; owner is a CSV of user ids where `null` is no owner. */
+  @Get('tree')
+  @Security('jwt', ['visible:projectId'])
+  public async listCaseTable(
+    @Query() projectId: Id,
+    @Query() folderId?: Id,
+    @Query() search?: string,
+    @Query() priority?: string,
+    @Query() type?: string,
+    @Query() tag?: string,
+    @Query() owner?: string
+  ): Promise<{ cases: CaseTableRow[]; total: number }> {
+    return guard(INTERNAL, async () => {
+      const result = await service.listCaseTable(projectId, folderId ?? null, { search, priority, type, tag, owner });
+      return result as unknown as { cases: CaseTableRow[]; total: number };
     });
   }
 

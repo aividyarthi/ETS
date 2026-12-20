@@ -235,7 +235,8 @@
     "please_enter": "请输入文件夹名称",
     "delete": "删除",
     "are_you_sure": "您确定要删除该文件夹吗？",
-    "no_folders_found": "未找到文件夹"
+    "no_folders_found": "未找到文件夹",
+    "all_test_cases": "All test cases"
   },
   "Cases": {
     "test_case_list": "测试用例列表",
@@ -279,7 +280,14 @@
     "or_drag_and_drop": " 或拖拽文件到此处",
     "max_file_size": "最大文件大小",
     "cases_imported": "测试用例已导入",
-    "create_more": "继续创建"
+    "create_more": "继续创建",
+    "owner": "Owner",
+    "last_result": "Last result",
+    "last_run": "Last run",
+    "not_run": "Not run",
+    "columns": "Columns",
+    "group_by_folder": "Group by folder",
+    "folder": "Folder"
   },
   "Case": {
     "back_to_cases": "返回测试用例列表",
@@ -322,7 +330,15 @@
     "error_creating_tag": "创建标签失败",
     "error_updating_test_case": "更新测试用例失败",
     "search_or_create_tag": "搜索或创建标签",
-    "no_tags_selected": "未选择标签"
+    "no_tags_selected": "未选择标签",
+    "owner": "Owner",
+    "no_owner": "No owner",
+    "details": "Details",
+    "previous": "Previous case",
+    "next": "Next case",
+    "position": "{index} of {count}",
+    "expand": "Full width",
+    "collapse": "Show table"
   },
   "Runs": {
     "run_list": "测试运行列表",

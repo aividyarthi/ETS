@@ -1,0 +1,339 @@
+'use client';
+import { ReactNode, useEffect, useMemo, useState } from 'react';
+import {
+  Button,
+  Card,
+  CardBody,
+  Checkbox,
+  Chip,
+  ChipProps,
+  Dropdown,
+  DropdownItem,
+  DropdownMenu,
+  DropdownTrigger,
+  SortDescriptor,
+} from '@heroui/react';
+import { ChevronDown, ChevronRight, ChevronUp, MoreVertical } from 'lucide-react';
+import { table } from '@heroui/theme';
+import { Link, NextUiLinkClasses } from '@/src/i18n/routing';
+import { CaseTableRowType, CasesMessages } from '@/types/case';
+import { PriorityMessages } from '@/types/priority';
+import { TestTypeMessages } from '@/types/testType';
+import { TestRunCaseStatusMessages } from '@/types/status';
+import TestCasePriority from '@/components/TestCasePriority';
+import UserAvatar from '@/components/UserAvatar';
+import { testRunCaseStatus, testTypes } from '@/config/selection';
+import { highlightSearchTerm } from '@/utils/highlightSearchTerm';
+import { onMoveEvent } from '@/utils/testCaseMoveEvent';
+
+export type ExtraColumn = { key: string; label: string; render: (row: CaseTableRowType) => ReactNode };
+
+/** Columns the picker can hide (ID and Title always show). */
+export const PICKABLE_COLUMNS = ['owner', 'priority', 'type', 'tags', 'lastResult', 'lastRun'] as const;
+
+const SEP = ' › ';
+const pathKey = (row: CaseTableRowType) => row.folderPath.join(SEP);
+
+type Group = { key: string; rows: CaseTableRowType[] };
+
+/** Rows sorted by the column, then (when grouping) gathered under their folder path, groups by path. */
+export function orderRows(rows: CaseTableRowType[], groupByFolder: boolean, sort: SortDescriptor): Group[] {
+  const column = sort.column as keyof CaseTableRowType;
+  const sorted = [...rows].sort((a, b) => {
+    const x = a[column] as string | number;
+    const y = b[column] as string | number;
+    const cmp = x < y ? -1 : x > y ? 1 : a.id - b.id;
+    return sort.direction === 'descending' ? -cmp : cmp;
+  });
+  if (!groupByFolder) return [{ key: '', rows: sorted }];
+  const groups = new Map<string, CaseTableRowType[]>();
+  for (const row of sorted) groups.set(pathKey(row), [...(groups.get(pathKey(row)) ?? []), row]);
+  return Array.from(groups.entries())
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([key, groupRows]) => ({ key, rows: groupRows }));
+}
+
+type Props = {
+  projectId: string;
+  rows: CaseTableRowType[];
+  groupByFolder: boolean;
+  hiddenColumns: string[];
+  selectedKeys: Set<number>;
+  onSelectionChange: (keys: Set<number>) => void;
+  activeCaseId: number | null;
+  onOpen: (caseId: number) => void;
+  /** The ids in the order shown, for the panel's previous/next. */
+  onOrderChange?: (ids: number[]) => void;
+  onDeleteCase?: (caseId: number) => void;
+  isDisabled: boolean;
+  searchTerm?: string;
+  extraColumns?: ExtraColumn[];
+  messages: CasesMessages;
+  priorityMessages: PriorityMessages;
+  testTypeMessages: TestTypeMessages;
+  runCaseStatusMessages: TestRunCaseStatusMessages;
+  locale: string;
+};
+
+export default function CaseTable({
+  projectId,
+  rows,
+  groupByFolder,
+  hiddenColumns,
+  selectedKeys,
+  onSelectionChange,
+  activeCaseId,
+  onOpen,
+  onOrderChange,
+  onDeleteCase,
+  isDisabled,
+  searchTerm = '',
+  extraColumns = [],
+  messages,
+  priorityMessages,
+  testTypeMessages,
+  runCaseStatusMessages,
+  locale,
+}: Props) {
+  const classes = table();
+  const thClassNames = 'bg-transparent text-default-500 border-b border-divider';
+  const tdClassNames = 'py-1!';
+  const [sort, setSort] = useState<SortDescriptor>({ column: 'id', direction: 'ascending' });
+  const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
+
+  const groups = useMemo(() => orderRows(rows, groupByFolder, sort), [rows, groupByFolder, sort]);
+  const orderedIds = useMemo(() => groups.flatMap((g) => g.rows.map((r) => r.id)), [groups]);
+  useEffect(() => onOrderChange?.(orderedIds), [orderedIds, onOrderChange]);
+
+  const columns = [
+    { uid: 'id', name: messages.id, sortable: true },
+    { uid: 'title', name: messages.title, sortable: true },
+    ...(!groupByFolder ? [{ uid: 'folder', name: messages.folder, sortable: false }] : []),
+    { uid: 'owner', name: messages.owner, sortable: false },
+    { uid: 'priority', name: messages.priority, sortable: true },
+    { uid: 'type', name: messages.type, sortable: true },
+    { uid: 'tags', name: messages.tags, sortable: false },
+    { uid: 'lastResult', name: messages.lastResult, sortable: false },
+    { uid: 'lastRun', name: messages.lastRun, sortable: false },
+    ...extraColumns.map((c) => ({ uid: c.key, name: c.label, sortable: false })),
+    ...(onDeleteCase ? [{ uid: 'actions', name: messages.actions, sortable: false }] : []),
+  ].filter((c) => !hiddenColumns.includes(c.uid));
+
+  const renderCell = (row: CaseTableRowType, uid: string): ReactNode => {
+    switch (uid) {
+      case 'id':
+        return row.id;
+      case 'title':
+        return (
+          <Link
+            href={`/projects/${projectId}/folders/${row.folderId}/cases/${row.id}`}
+            locale={locale}
+            className={NextUiLinkClasses}
+            draggable="false"
+            onClick={(e) => {
+              e.preventDefault();
+              onOpen(row.id);
+            }}
+          >
+            {highlightSearchTerm({ text: row.title, searchTerm })}
+          </Link>
+        );
+      case 'folder':
+        return <span className="text-default-500">{row.folderPath.join(SEP)}</span>;
+      case 'owner':
+        return row.owner ? (
+          <span className="flex items-center gap-2">
+            <UserAvatar size={20} username={row.owner.username} avatarPath={row.owner.avatarPath} />
+            {row.owner.username}
+          </span>
+        ) : null;
+      case 'priority':
+        return <TestCasePriority priorityValue={row.priority} priorityMessages={priorityMessages} />;
+      case 'type':
+        return testTypeMessages[testTypes[row.type]?.uid] ?? row.type;
+      case 'tags':
+        return (
+          <div className="flex flex-wrap gap-1">
+            {row.Tags?.map((tag) => (
+              <Chip size="sm" key={tag.id}>
+                {tag.name}
+              </Chip>
+            ))}
+          </div>
+        );
+      case 'lastResult': {
+        const status = row.lastResult && testRunCaseStatus[row.lastResult.status];
+        return status ? (
+          <Chip size="sm" variant="flat" color={status.color as ChipProps['color']}>
+            {runCaseStatusMessages[status.uid]}
+          </Chip>
+        ) : (
+          <span className="text-default-400">{messages.notRun}</span>
+        );
+      }
+      case 'lastRun':
+        return row.lastResult ? (
+          <Link
+            href={`/projects/${projectId}/runs/${row.lastResult.runId}`}
+            locale={locale}
+            className={NextUiLinkClasses}
+          >
+            {row.lastResult.runName}
+          </Link>
+        ) : null;
+      case 'actions':
+        return (
+          <Dropdown>
+            <DropdownTrigger>
+              <Button isIconOnly radius="full" size="sm" variant="light" aria-label={messages.actions}>
+                <MoreVertical size={16} />
+              </Button>
+            </DropdownTrigger>
+            <DropdownMenu aria-label="test case actions">
+              <DropdownItem
+                key="delete-case"
+                className="text-danger"
+                isDisabled={isDisabled}
+                onPress={() => onDeleteCase?.(row.id)}
+              >
+                {messages.deleteCase}
+              </DropdownItem>
+            </DropdownMenu>
+          </Dropdown>
+        );
+      default:
+        return extraColumns.find((c) => c.key === uid)?.render(row) ?? null;
+    }
+  };
+
+  const toggleRow = (id: number) => {
+    const next = new Set(selectedKeys);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    onSelectionChange(next);
+  };
+  const allSelected = rows.length > 0 && rows.every((r) => selectedKeys.has(r.id));
+  const toggleAll = () => onSelectionChange(allSelected ? new Set() : new Set(rows.map((r) => r.id)));
+
+  const handleSort = (uid: string) =>
+    setSort((prev) => ({
+      column: uid,
+      direction: prev.column === uid && prev.direction === 'ascending' ? 'descending' : 'ascending',
+    }));
+
+  const toggleGroup = (key: string) =>
+    setCollapsed((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+
+  // drag rows onto a folder in the tree (FoldersPane emits the move event)
+  const [dragCount, setDragCount] = useState<number | null>(null);
+  const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
+  const handleDragStart = (e: React.DragEvent, id: number) => {
+    e.stopPropagation();
+    const ids = selectedKeys.has(id) && selectedKeys.size > 1 ? Array.from(selectedKeys) : [id];
+    setDragCount(ids.length);
+    e.dataTransfer.setData('application/json', JSON.stringify(ids));
+    const img = new window.Image();
+    img.src = 'data:image/svg+xml;base64,';
+    e.dataTransfer.setDragImage(img, 0, 0);
+  };
+  useEffect(() => onMoveEvent(() => setDragCount(null)), []);
+
+  return (
+    <>
+      <table className={classes.table()}>
+        <thead className={classes.thead()}>
+          <tr className={classes.tr()}>
+            <th className={`${classes.th()} ${thClassNames}`}>
+              <Checkbox aria-label="select all" isSelected={allSelected} onChange={toggleAll} />
+            </th>
+            {columns.map((column) => (
+              <th
+                key={column.uid}
+                className={`${classes.th()} ${thClassNames}`}
+                onClick={() => column.sortable && handleSort(column.uid)}
+                style={{ cursor: column.sortable ? 'pointer' : 'default' }}
+              >
+                <div className="flex items-center gap-1">
+                  {column.name}
+                  {column.sortable &&
+                    sort.column === column.uid &&
+                    (sort.direction === 'ascending' ? <ChevronUp size={14} /> : <ChevronDown size={14} />)}
+                </div>
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody className={classes.tbody()}>
+          {groups.map((group) => (
+            <GroupRows key={group.key}>
+              {groupByFolder && (
+                <tr className="bg-default-50 dark:bg-default-100/30" data-testid="folder-group">
+                  <td colSpan={columns.length + 1} className="py-1 px-2">
+                    <button
+                      type="button"
+                      className="flex items-center gap-1 text-sm font-semibold"
+                      onClick={() => toggleGroup(group.key)}
+                    >
+                      {collapsed.has(group.key) ? <ChevronRight size={16} /> : <ChevronDown size={16} />}
+                      {group.key}
+                      <span className="text-default-400 font-normal">({group.rows.length})</span>
+                    </button>
+                  </td>
+                </tr>
+              )}
+              {!collapsed.has(group.key) &&
+                group.rows.map((row) => (
+                  <tr
+                    key={row.id}
+                    draggable
+                    data-active={row.id === activeCaseId}
+                    className={`${classes.tr()} cursor-pointer data-[active=true]:bg-primary-50 dark:data-[active=true]:bg-primary-50/20`}
+                    onDragStart={(e) => handleDragStart(e, row.id)}
+                    onDrag={(e) => setMousePos({ x: e.clientX, y: e.clientY })}
+                    onDragEnd={() => setDragCount(null)}
+                    style={{ opacity: dragCount ? 0.5 : 1 }}
+                  >
+                    <td className={`${classes.td()} ${tdClassNames}`}>
+                      <Checkbox
+                        aria-label={`select ${row.id}`}
+                        isSelected={selectedKeys.has(row.id)}
+                        onChange={() => toggleRow(row.id)}
+                      />
+                    </td>
+                    {columns.map((column) => (
+                      <td key={column.uid} className={`${classes.td()} ${tdClassNames}`}>
+                        {renderCell(row, column.uid)}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+            </GroupRows>
+          ))}
+        </tbody>
+      </table>
+
+      {rows.length === 0 && (
+        <div className="flex justify-center items-center w-full h-48 text-neutral-500">
+          <div>{messages.noCasesFound}</div>
+        </div>
+      )}
+
+      {dragCount !== null && (
+        <Card className="fixed" style={{ left: mousePos.x, top: mousePos.y, pointerEvents: 'none' }}>
+          <CardBody>
+            <p>
+              {dragCount} {messages.casesSelected}
+            </p>
+          </CardBody>
+        </Card>
+      )}
+    </>
+  );
+}
+
+const GroupRows = ({ children }: { children: ReactNode }) => <>{children}</>;

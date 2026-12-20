@@ -86,6 +86,7 @@ export default function FolderItem({
       toggleButton={toggleButton}
       icon={<Folder size={20} color="#F7C24E" fill="#F7C24E" className="shrink-0" />}
       label={node.data.name}
+      count={node.data.caseCount}
       actions={actions}
     />
   );

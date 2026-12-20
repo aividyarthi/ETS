@@ -9,12 +9,11 @@ export default async function Page({
 }: {
   params: Promise<{
     projectId: string;
-    folderId: string;
     caseId: string;
     locale: string;
   }>;
 }) {
-  const { projectId, folderId, caseId, locale } = await params;
+  const { projectId, caseId, locale } = await params;
   const t = await getTranslations('Case');
   const messages = {
     backToCases: t('back_to_cases'),
@@ -58,6 +57,14 @@ export default async function Page({
     errorUpdatingTestCase: t('error_updating_test_case'),
     searchOrCreateTag: t('search_or_create_tag'),
     noTagsSelected: t('no_tags_selected'),
+    owner: t('owner'),
+    noOwner: t('no_owner'),
+    details: t('details'),
+    previous: t('previous'),
+    next: t('next'),
+    position: t.raw('position'),
+    expand: t('expand'),
+    collapse: t('collapse'),
   };
 
   const tt = await getTranslations('Type');
@@ -88,7 +95,6 @@ export default async function Page({
   return (
     <CaseEditor
       projectId={projectId}
-      folderId={folderId}
       caseId={caseId}
       messages={messages}
       testTypeMessages={testTypeMessages}

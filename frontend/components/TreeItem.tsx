@@ -8,6 +8,7 @@ interface TreeItemProps {
   toggleButton?: ReactNode;
   icon: ReactNode;
   label: string;
+  count?: number;
   actions?: ReactNode;
   className?: string;
 }
@@ -19,6 +20,7 @@ export default function TreeItem({
   toggleButton,
   icon,
   label,
+  count,
   actions,
   className,
 }: TreeItemProps) {
@@ -39,6 +41,7 @@ export default function TreeItem({
         {toggleButton || <div className="ml-2" />}
         {icon}
         <span className="truncate ml-1.5">{label}</span>
+        {count !== undefined && <span className="ml-1.5 text-xs text-neutral-500">{count}</span>}
         {actions && <div className="ml-auto flex items-center">{actions}</div>}
       </div>
     </div>
