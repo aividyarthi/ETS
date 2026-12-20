@@ -80,40 +80,14 @@ app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument));
 
 export { sequelize };
 
+// "/users": OIDC's middleware must run ahead of the users routes; avatar is a multer upload router.
+import oidcRoute from './routes/users/oidc.js';
+import avatarRoute from './routes/users/avatar.js';
+app.use('/users', oidcRoute);
+app.use('/users', avatarRoute);
+
 // Register TSOA-generated routes (TypeScript controllers)
 RegisterRoutes(app);
-
-// "users"
-import usersIndexRoute from './routes/users/index.js';
-import usersFindRoute from './routes/users/find.js';
-import usersSearchRoute from './routes/users/search.js';
-import usersUpdateUsernameRoute from './routes/users/updateUsername.js';
-import usersUpdatePasswordRoute from './routes/users/updatePassword.js';
-import usersAdminResetPasswordRoute from './routes/users/adminResetPassword.js';
-import usersUpdateLocaleRoute from './routes/users/updateLocale.js';
-import usersUpdateAvatarRoute from './routes/users/updateAvatar.js';
-import usersUpdateRoleRoute from './routes/users/updateRole.js';
-import usersSetActiveRoute from './routes/users/setActive.js';
-import usersCreateRoute from './routes/users/create.js';
-import signUpOpenRoute from './routes/users/signupOpen.js';
-import signUpRoute from './routes/users/signup.js';
-import signInRoute from './routes/users/signin.js';
-import oidcRoute from './routes/users/oidc.js';
-app.use('/users', oidcRoute(sequelize)); // OIDC must be before other routes
-app.use('/users', signUpOpenRoute(sequelize));
-app.use('/users', usersIndexRoute(sequelize));
-app.use('/users', usersSetActiveRoute(sequelize));
-app.use('/users', usersCreateRoute(sequelize));
-app.use('/users', usersFindRoute(sequelize));
-app.use('/users', usersSearchRoute(sequelize));
-app.use('/users', usersUpdateUsernameRoute(sequelize));
-app.use('/users', usersUpdatePasswordRoute(sequelize));
-app.use('/users', usersAdminResetPasswordRoute(sequelize));
-app.use('/users', usersUpdateLocaleRoute(sequelize));
-app.use('/users', usersUpdateAvatarRoute(sequelize));
-app.use('/users', usersUpdateRoleRoute(sequelize));
-app.use('/users', signUpRoute(sequelize));
-app.use('/users', signInRoute(sequelize));
 
 // "/cases"
 import casesImportRoute from './routes/cases/import.js';

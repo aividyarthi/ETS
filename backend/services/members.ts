@@ -1,6 +1,6 @@
 import { HttpError } from '../http/errors.js';
 import { Member, Run, RunCase } from '../models/index.js';
-import { memberRoles } from '../routes/users/authSettings.js';
+import { memberRoles } from '../auth/settings.js';
 import type { WriteContext } from './context.js';
 
 const roleIndex = (uid: string) => memberRoles.findIndex((entry) => entry.uid === uid);
