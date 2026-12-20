@@ -86,7 +86,8 @@
   },
   "Toast": {
     "need_signed_in": "Du musst dich anmelden",
-    "session_expired": "Sitzung abgelaufen"
+    "session_expired": "Sitzung abgelaufen",
+    "action_failed": "Die Aktion ist fehlgeschlagen"
   },
   "Auth": {
     "account": "Konto",

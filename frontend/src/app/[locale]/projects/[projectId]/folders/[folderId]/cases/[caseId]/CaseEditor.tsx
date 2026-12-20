@@ -164,7 +164,14 @@ export default function CaseEditor({
   };
 
   const handleFetchCreateAttachments = async (caseId: number, files: File[]) => {
-    const newAttachments = await fetchCreateAttachments(tokenContext.token.access_token, caseId, files);
+    let newAttachments;
+    try {
+      newAttachments = await fetchCreateAttachments(tokenContext.token.access_token, caseId, files);
+    } catch (error: unknown) {
+      logError('Error uploading attachments', error);
+      addToast({ title: 'Error', color: 'danger', description: tokenContext.toastMessages.actionFailed });
+      return;
+    }
 
     if (newAttachments) {
       const newAttachmentsWithJoinTable = [];

@@ -56,16 +56,12 @@ async function updateUserRole(jwt: string, userId: number, newRole: number) {
 
   const url = `${apiServer}/users/${userId}/role`;
 
-  try {
-    const response = await fetch(url, fetchOptions);
-    if (!response.ok) {
-      throw new Error(`HTTP error! Status: ${response.status}`);
-    }
-    const data = await response.json();
-    return data;
-  } catch (error: unknown) {
-    logError('Error fetching data:', error);
+  const response = await fetch(url, fetchOptions);
+  if (!response.ok) {
+    throw new Error(`HTTP error! Status: ${response.status}`);
   }
+  const data = await response.json();
+  return data;
 }
 
 async function updateUsername(jwt: string, username: string) {

@@ -86,7 +86,8 @@
   },
   "Toast": {
     "need_signed_in": "您需要先登录",
-    "session_expired": "会话已过期"
+    "session_expired": "会话已过期",
+    "action_failed": "操作失败"
   },
   "Auth": {
     "account": "账户",

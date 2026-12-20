@@ -31,32 +31,27 @@ export async function createRunCaseAttachments(
   runCaseId: number,
   files: File[]
 ): Promise<AttachmentType[] | null> {
-  try {
-    const formData = new FormData();
-    for (let i = 0; i < files.length; i++) {
-      formData.append('files', files[i]);
-    }
-
-    // Content-Type is intentionally omitted so the browser sets the multipart boundary
-    const url = `${apiServer}/runcaseattachments?runCaseId=${runCaseId}`;
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${jwt}`,
-      },
-      body: formData,
-    });
-
-    if (!response.ok) {
-      throw new Error(`HTTP error! Status: ${response.status}`);
-    }
-
-    const data = await response.json();
-    return data || null;
-  } catch (error: unknown) {
-    logError('Error uploading run case attachments', error);
-    return null;
+  const formData = new FormData();
+  for (let i = 0; i < files.length; i++) {
+    formData.append('files', files[i]);
   }
+
+  // Content-Type is intentionally omitted so the browser sets the multipart boundary
+  const url = `${apiServer}/runcaseattachments?runCaseId=${runCaseId}`;
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${jwt}`,
+    },
+    body: formData,
+  });
+
+  if (!response.ok) {
+    throw new Error(`HTTP error! Status: ${response.status}`);
+  }
+
+  const data = await response.json();
+  return data || null;
 }
 
 export async function deleteRunCaseAttachment(jwt: string, runCaseId: number, attachmentId: number): Promise<void> {

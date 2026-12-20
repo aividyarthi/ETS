@@ -38,18 +38,27 @@ export default function MembersPage({ projectId, messages }: Props) {
     fetchDataEffect();
   }, [context, projectId]);
 
+  const showActionFailed = (what: string, error: unknown) => {
+    logError(what, error);
+    addToast({ title: 'Error', color: 'danger', description: context.toastMessages.actionFailed });
+  };
+
   const handleAddMember = async (userAdded: UserType) => {
     if (userAdded.id) {
-      const newMember = await addMember(context.token.access_token, userAdded.id, Number(projectId));
-      newMember.User = userAdded;
-      const updateMembers = [...members];
-      updateMembers.push(newMember);
-      setMembers(updateMembers);
-      addToast({
-        title: 'Success',
-        color: 'success',
-        description: messages.memberAdded,
-      });
+      try {
+        const newMember = await addMember(context.token.access_token, userAdded.id, Number(projectId));
+        newMember.User = userAdded;
+        const updateMembers = [...members];
+        updateMembers.push(newMember);
+        setMembers(updateMembers);
+        addToast({
+          title: 'Success',
+          color: 'success',
+          description: messages.memberAdded,
+        });
+      } catch (error: unknown) {
+        showActionFailed('Error adding member', error);
+      }
     }
 
     setIsDialogOpen(false);
@@ -70,20 +79,29 @@ export default function MembersPage({ projectId, messages }: Props) {
 
   const onConfirm = async () => {
     if (deleteMemberId) {
-      await deleteMember(context.token.access_token, deleteMemberId, Number(projectId));
-      setMembers(members.filter((member) => member.User.id !== deleteMemberId));
       closeDeleteConfirmDialog();
-      addToast({
-        title: 'Success',
-        color: 'success',
-        description: messages.memberDeleted,
-      });
+      try {
+        await deleteMember(context.token.access_token, deleteMemberId, Number(projectId));
+        setMembers(members.filter((member) => member.User.id !== deleteMemberId));
+        addToast({
+          title: 'Success',
+          color: 'success',
+          description: messages.memberDeleted,
+        });
+      } catch (error: unknown) {
+        showActionFailed('Error deleting member', error);
+      }
     }
   };
 
   const handleChangeRole = async (userEdit: UserType, role: number) => {
     if (userEdit.id) {
-      await updateMember(context.token.access_token, userEdit.id, Number(projectId), role);
+      try {
+        await updateMember(context.token.access_token, userEdit.id, Number(projectId), role);
+      } catch (error: unknown) {
+        showActionFailed('Error changing member role', error);
+        return;
+      }
       addToast({
         title: 'Success',
         color: 'success',

@@ -129,6 +129,15 @@ export default function RunEditor({
     setRunStatusCounts(statusCounts);
   };
 
+  const handleExport = async (type: string) => {
+    try {
+      await exportRun(tokenContext.token.access_token, Number(testRun.id), type);
+    } catch (error: unknown) {
+      logError('Error exporting run', error);
+      addToast({ title: 'Error', color: 'danger', description: tokenContext.toastMessages.actionFailed });
+    }
+  };
+
   const initTestCases = async (search?: string, status?: string[], tag?: string[], assignee?: string) => {
     const casesData = await fetchProjectCases(
       tokenContext.token.access_token,
@@ -395,25 +404,13 @@ export default function RunEditor({
               </Button>
             </DropdownTrigger>
             <DropdownMenu disallowEmptySelection aria-label="Export options">
-              <DropdownItem
-                key="xml"
-                startContent={<FileCode size={16} />}
-                onPress={() => exportRun(tokenContext.token.access_token, Number(testRun.id), 'xml')}
-              >
+              <DropdownItem key="xml" startContent={<FileCode size={16} />} onPress={() => handleExport('xml')}>
                 xml
               </DropdownItem>
-              <DropdownItem
-                key="json"
-                startContent={<FileJson size={16} />}
-                onPress={() => exportRun(tokenContext.token.access_token, Number(testRun.id), 'json')}
-              >
+              <DropdownItem key="json" startContent={<FileJson size={16} />} onPress={() => handleExport('json')}>
                 json
               </DropdownItem>
-              <DropdownItem
-                key="csv"
-                startContent={<FileSpreadsheet size={16} />}
-                onPress={() => exportRun(tokenContext.token.access_token, Number(testRun.id), 'csv')}
-              >
+              <DropdownItem key="csv" startContent={<FileSpreadsheet size={16} />} onPress={() => handleExport('csv')}>
                 csv
               </DropdownItem>
             </DropdownMenu>

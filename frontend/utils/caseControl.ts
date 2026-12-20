@@ -98,16 +98,12 @@ async function createCase(jwt: string, folderId: string, title: string, descript
 
   const url = `${apiServer}/cases?folderId=${folderId}`;
 
-  try {
-    const response = await fetch(url, fetchOptions);
-    if (!response.ok) {
-      throw new Error(`HTTP error! Status: ${response.status}`);
-    }
-    const data = await response.json();
-    return data;
-  } catch (error: unknown) {
-    logError('Error creating case', error);
+  const response = await fetch(url, fetchOptions);
+  if (!response.ok) {
+    throw new Error(`HTTP error! Status: ${response.status}`);
   }
+  const data = await response.json();
+  return data;
 }
 
 async function updateCase(jwt: string, updateCaseData: CaseType) {
@@ -121,16 +117,12 @@ async function updateCase(jwt: string, updateCaseData: CaseType) {
   };
 
   const url = `${apiServer}/cases/${updateCaseData.id}`;
-  try {
-    const response = await fetch(url, fetchOptions);
-    if (!response.ok) {
-      throw new Error(`HTTP error! Status: ${response.status}`);
-    }
-    const data = await response.json();
-    return data;
-  } catch (error: unknown) {
-    logError('Error updating project', error);
+  const response = await fetch(url, fetchOptions);
+  if (!response.ok) {
+    throw new Error(`HTTP error! Status: ${response.status}`);
   }
+  const data = await response.json();
+  return data;
 }
 
 export async function moveCases(jwt: string, moveCaseIds: number[], targetFolderId: number, projectId: number) {
@@ -143,16 +135,12 @@ export async function moveCases(jwt: string, moveCaseIds: number[], targetFolder
     body: JSON.stringify({ caseIds: moveCaseIds, targetFolderId }),
   };
   const url = `${apiServer}/cases/move?projectId=${projectId}`;
-  try {
-    const response = await fetch(url, fetchOptions);
-    if (!response.ok) {
-      throw new Error(`HTTP error! Status: ${response.status}`);
-    }
-    const data = await response.json();
-    return data;
-  } catch (error: unknown) {
-    logError('Error updating project', error);
+  const response = await fetch(url, fetchOptions);
+  if (!response.ok) {
+    throw new Error(`HTTP error! Status: ${response.status}`);
   }
+  const data = await response.json();
+  return data;
 }
 
 async function deleteCases(jwt: string, deleteCaseIds: number[], projectId: number) {
@@ -167,13 +155,9 @@ async function deleteCases(jwt: string, deleteCaseIds: number[], projectId: numb
 
   const url = `${apiServer}/cases/bulkdelete?projectId=${projectId}`;
 
-  try {
-    const response = await fetch(url, fetchOptions);
-    if (!response.ok) {
-      throw new Error(`HTTP error! Status: ${response.status}`);
-    }
-  } catch (error: unknown) {
-    logError('Error deleting cases', error);
+  const response = await fetch(url, fetchOptions);
+  if (!response.ok) {
+    throw new Error(`HTTP error! Status: ${response.status}`);
   }
 }
 
@@ -187,16 +171,12 @@ async function cloneCases(jwt: string, moveCaseIds: number[], targetFolderId: nu
     body: JSON.stringify({ caseIds: moveCaseIds, targetFolderId }),
   };
   const url = `${apiServer}/cases/clone?projectId=${projectId}`;
-  try {
-    const response = await fetch(url, fetchOptions);
-    if (!response.ok) {
-      throw new Error(`HTTP error! Status: ${response.status}`);
-    }
-    const data = await response.json();
-    return data;
-  } catch (error: unknown) {
-    logError('Error cloning project', error);
+  const response = await fetch(url, fetchOptions);
+  if (!response.ok) {
+    throw new Error(`HTTP error! Status: ${response.status}`);
   }
+  const data = await response.json();
+  return data;
 }
 
 async function exportCases(jwt: string, folderId: number, type: string) {
@@ -206,33 +186,29 @@ async function exportCases(jwt: string, folderId: number, type: string) {
   }
   const url = `${apiServer}/cases/download?folderId=${folderId}&type=${type}`;
 
-  try {
-    const response = await fetch(url, {
-      method: 'GET',
-      headers: {
-        Authorization: `Bearer ${jwt}`,
-      },
-    });
+  const response = await fetch(url, {
+    method: 'GET',
+    headers: {
+      Authorization: `Bearer ${jwt}`,
+    },
+  });
 
-    if (!response.ok) {
-      throw new Error(`HTTP error! Status: ${response.status}`);
-    }
-
-    const disposition = response.headers.get('content-disposition');
-    const filename = getFilenameFromContentDisposition(disposition) ?? `cases.${type}`;
-
-    const blob = await response.blob();
-    const objectUrl = window.URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = objectUrl;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    window.URL.revokeObjectURL(objectUrl);
-  } catch (error: unknown) {
-    logError('Error fetching data', error);
+  if (!response.ok) {
+    throw new Error(`HTTP error! Status: ${response.status}`);
   }
+
+  const disposition = response.headers.get('content-disposition');
+  const filename = getFilenameFromContentDisposition(disposition) ?? `cases.${type}`;
+
+  const blob = await response.blob();
+  const objectUrl = window.URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = objectUrl;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  window.URL.revokeObjectURL(objectUrl);
 }
 
 async function importCases(jwt: string, folderId: number, file: File) {
@@ -240,20 +216,16 @@ async function importCases(jwt: string, folderId: number, file: File) {
   const formData = new FormData();
   formData.append('file', file);
 
-  try {
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${jwt}`,
-      },
-      body: formData,
-    });
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${jwt}`,
+    },
+    body: formData,
+  });
 
-    const data = await response.json();
-    return data;
-  } catch (error: unknown) {
-    logError('Error importing data', error);
-  }
+  const data = await response.json();
+  return data;
 }
 
 export { fetchCase, fetchCases, updateCase, createCase, deleteCases, cloneCases, exportCases, importCases };

@@ -47,17 +47,12 @@ export async function createComment(
   };
 
   const url = `${apiServer}/comments/?commentableType=${commentableType}&commentableId=${commentableId}`;
-  try {
-    const response = await fetch(url, fetchOptions);
-    if (!response.ok) {
-      throw new Error(`HTTP error! Status: ${response.status}`);
-    }
-    const data = await response.json();
-    return data || null;
-  } catch (error: unknown) {
-    logError('Error creating comments:', error);
-    return null;
+  const response = await fetch(url, fetchOptions);
+  if (!response.ok) {
+    throw new Error(`HTTP error! Status: ${response.status}`);
   }
+  const data = await response.json();
+  return data || null;
 }
 
 export async function updateComment(jwt: string, commentId: number, content: string): Promise<CommentType | null> {
@@ -71,18 +66,13 @@ export async function updateComment(jwt: string, commentId: number, content: str
   };
 
   const url = `${apiServer}/comments/${commentId}`;
-  try {
-    const response = await fetch(url, fetchOptions);
+  const response = await fetch(url, fetchOptions);
 
-    if (!response.ok) {
-      throw new Error(`HTTP error! Status: ${response.status}`);
-    }
-    const data = await response.json();
-    return data || null;
-  } catch (error: unknown) {
-    logError('Error updating comments:', error);
-    return null;
+  if (!response.ok) {
+    throw new Error(`HTTP error! Status: ${response.status}`);
   }
+  const data = await response.json();
+  return data || null;
 }
 
 export async function deleteComment(jwt: string, commentId: number): Promise<void> {
@@ -95,16 +85,11 @@ export async function deleteComment(jwt: string, commentId: number): Promise<voi
   };
 
   const url = `${apiServer}/comments/${commentId}`;
-  try {
-    const response = await fetch(url, fetchOptions);
+  const response = await fetch(url, fetchOptions);
 
-    if (!response.ok) {
-      throw new Error(`HTTP error! Status: ${response.status}`);
-    }
-    await response.json();
-    return;
-  } catch (error: unknown) {
-    logError('Error deleting comments:', error);
-    return;
+  if (!response.ok) {
+    throw new Error(`HTTP error! Status: ${response.status}`);
   }
+  await response.json();
+  return;
 }
