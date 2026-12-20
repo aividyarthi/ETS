@@ -115,18 +115,6 @@ app.use('/users', usersUpdateRoleRoute(sequelize));
 app.use('/users', signUpRoute(sequelize));
 app.use('/users', signInRoute(sequelize));
 
-// "/projects"
-import projectsIndexRoute from './routes/projects/index.js';
-import projectsShowRoute from './routes/projects/show.js';
-import projectsNewRoute from './routes/projects/new.js';
-import projectsEditRoute from './routes/projects/edit.js';
-import projectsDeleteRoute from './routes/projects/delete.js';
-app.use('/projects', projectsIndexRoute(sequelize));
-app.use('/projects', projectsShowRoute(sequelize));
-app.use('/projects', projectsNewRoute(sequelize));
-app.use('/projects', projectsEditRoute(sequelize));
-app.use('/projects', projectsDeleteRoute(sequelize));
-
 // "/cases"
 import casesDownloadRoute from './routes/cases/download.js';
 import casesMoveRoute from './routes/cases/move.js';
