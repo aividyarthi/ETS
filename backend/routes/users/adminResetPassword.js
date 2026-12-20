@@ -24,15 +24,17 @@ export default function (sequelize) {
         return res.status(400).send(`New password must be at least ${MIN_PASSWORD_LENGTH} characters`);
       }
 
-      const user = await User.findByPk(id);
-      if (!user) {
+      const hashedPassword = await bcrypt.hash(newPassword, 10);
+      // Bumped in SQL so concurrent changes each end the sessions before them.
+      const [count] = await User.update(
+        { password: hashedPassword, mustChangePassword: true, tokenVersion: sequelize.literal('token_version + 1') },
+        { where: { id } }
+      );
+      if (count === 0) {
         return res.status(404).send('User not found');
       }
 
-      const hashedPassword = await bcrypt.hash(newPassword, 10);
-      await user.update({ password: hashedPassword, mustChangePassword: true, tokenVersion: user.tokenVersion + 1 });
-
-      return res.json({ user: { id: user.id } });
+      return res.json({ user: { id: Number(id) } });
     } catch (error) {
       console.error(error);
       return res.status(500).send('Internal Server Error');

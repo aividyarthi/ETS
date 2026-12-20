@@ -38,13 +38,17 @@ export default function (sequelize) {
 
       // Hash new password
       const hashedPassword = await bcrypt.hash(newPassword, 10);
-      await user.update({
-        password: hashedPassword,
-        mustChangePassword: false,
-        tokenVersion: user.tokenVersion + 1, // ends other sessions
-      });
+      // Bumped in SQL (ends other sessions), and only if the password is still the one checked above:
+      // a reset that lands meanwhile wins.
+      const [count, [updated]] = await User.update(
+        { password: hashedPassword, mustChangePassword: false, tokenVersion: sequelize.literal('token_version + 1') },
+        { where: { id: user.id, password: user.password }, returning: true }
+      );
+      if (count === 0) {
+        return res.status(400).send('Current password is incorrect');
+      }
 
-      res.json(issueToken(user));
+      res.json(issueToken(updated));
     } catch (error) {
       console.error(error);
       res.status(500).send('Internal Server Error');
