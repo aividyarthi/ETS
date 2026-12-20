@@ -2,7 +2,7 @@ import fs from 'fs';
 import bcrypt from 'bcrypt';
 
 export async function up(queryInterface) {
-  const hashedPassword = await bcrypt.hash('password', 10);
+  const hashedPassword = await bcrypt.hash('password1234', 10);
 
   // Add projects table records
   await queryInterface.bulkInsert('users', [
