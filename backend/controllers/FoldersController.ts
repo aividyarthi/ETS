@@ -16,7 +16,6 @@ import {
 } from '@tsoa/runtime';
 import { HttpError, guard } from '../http/errors.js';
 import type { Id } from '../http/types.js';
-import { Folder } from '../models/index.js';
 import { inWrite } from '../services/context.js';
 import * as service from '../services/folders.js';
 
@@ -30,6 +29,11 @@ export interface FolderRow {
   createdAt: Date;
   updatedAt: Date;
   deletedAt: Date | null;
+}
+
+/** A folder of the list, with its own live cases counted (not its subfolders'). */
+export interface FolderWithCount extends FolderRow {
+  caseCount: number;
 }
 
 interface CreateFolderBody {
@@ -51,10 +55,10 @@ const INTERNAL = 'Internal Server Error';
 export class FoldersController extends Controller {
   @Get()
   @Security('jwt', ['visible:projectId'])
-  public async listFolders(@Query() projectId?: Id): Promise<FolderRow[]> {
+  public async listFolders(@Query() projectId?: Id): Promise<FolderWithCount[]> {
     return guard(INTERNAL, async () => {
       if (projectId === undefined) throw new HttpError(400, { error: 'projectId is required' });
-      return Folder.findAll({ where: { projectId }, order: [['id', 'ASC']] });
+      return service.listFoldersWithCounts(projectId);
     });
   }
 

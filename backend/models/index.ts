@@ -67,6 +67,7 @@ export class Case extends Model<InferAttributes<Case>, InferCreationAttributes<C
   declare preConditions: string | null;
   declare expectedResults: string | null;
   declare folderId: number;
+  declare ownerUserId: CreationOptional<number | null>;
   declare createdAt: CreationOptional<Date>;
   declare updatedAt: CreationOptional<Date>;
   declare deletedAt: CreationOptional<Date | null>;
@@ -225,6 +226,7 @@ init(Folder, 'Folder', 'folders', { name: str(), detail: str(true), parentFolder
 init(Case, 'Case', 'cases', {
   title: str(), state: int(), priority: int(), type: int(), automationStatus: int(),
   description: str(true), template: int(), preConditions: str(true), expectedResults: str(true), folderId: int(),
+  ownerUserId: int(true),
 }, paranoid);
 init(Step, 'Step', 'steps', { step: str(), result: str() });
 init(CaseStep, 'CaseStep', 'caseSteps', { ...id, caseId: int(), stepId: int(), stepNo: int() });
@@ -281,6 +283,7 @@ Folder.belongsTo(Project, { foreignKey: 'projectId', onDelete: cascade });
 Folder.hasMany(Case, { foreignKey: 'folderId' });
 
 Case.belongsTo(Folder, { foreignKey: 'folderId', onDelete: cascade });
+Case.belongsTo(User, { as: 'owner', foreignKey: 'ownerUserId', onDelete: 'SET NULL' });
 Case.hasMany(RunCase, { foreignKey: 'caseId' });
 Case.belongsToMany(Step, { through: CaseStep, foreignKey: 'caseId', otherKey: 'stepId' });
 Step.belongsToMany(Case, { through: CaseStep, foreignKey: 'stepId', otherKey: 'caseId' });

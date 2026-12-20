@@ -1,8 +1,17 @@
-import { Op, type Includeable, type InferAttributes, type InferCreationAttributes, type WhereOptions } from 'sequelize';
+import {
+  Op,
+  QueryTypes,
+  type Includeable,
+  type InferAttributes,
+  type InferCreationAttributes,
+  type WhereOptions,
+} from 'sequelize';
 import { sequelize } from '../db.js';
 import { HttpError } from '../http/errors.js';
 import { Case, CaseStep, Folder, RunCase, Step, Tags } from '../models/index.js';
 import { record, recordChanges, snapshot } from './audit.js';
+import { descendantFolderIds } from './folders.js';
+import { isProjectPerson } from './people.js';
 import type { WriteContext } from './context.js';
 
 export type CaseWithSteps = Case & { Steps?: (Step & { CaseStep: { stepNo: number } })[] };
@@ -18,11 +27,15 @@ export interface CaseFields {
   template?: number | null;
   preConditions?: string | null;
   expectedResults?: string | null;
+  ownerUserId?: number | null;
 }
 
 /** One case of an Excel import with its steps in order. */
 export interface ImportedCase {
-  fields: Omit<InferCreationAttributes<Case>, 'id' | 'folderId' | 'createdAt' | 'updatedAt' | 'deletedAt'>;
+  fields: Omit<
+    InferCreationAttributes<Case>,
+    'id' | 'folderId' | 'ownerUserId' | 'createdAt' | 'updatedAt' | 'deletedAt'
+  >;
   steps: { step: string; result: string }[];
 }
 
@@ -36,6 +49,7 @@ const pick = ({
   template,
   preConditions,
   expectedResults,
+  ownerUserId,
 }: CaseFields) => ({
   title,
   state,
@@ -46,6 +60,7 @@ const pick = ({
   template,
   preConditions,
   expectedResults,
+  ownerUserId,
 });
 
 // Comma-separated integers; junk entries are dropped, as before.
@@ -136,6 +151,106 @@ export function listProjectCases(
   });
 }
 
+/** Raw query-string filters of the case table. */
+export interface CaseTableFilters {
+  search?: string;
+  priority?: string;
+  type?: string;
+  tag?: string;
+  owner?: string;
+}
+
+export interface LastResult {
+  status: number;
+  runId: number;
+  runName: string;
+  runCreatedAt: Date;
+}
+
+// CSV of user ids; `null` means cases with no owner.
+function ownerWhere(csv: string | undefined): WhereOptions<Case> {
+  if (!csv) return {};
+  const values = ids(csv);
+  const nobody = csv.split(',').some((v) => v.trim() === 'null');
+  const either: WhereOptions<Case>[] = [];
+  if (values.length > 0) either.push({ ownerUserId: { [Op.in]: values } });
+  if (nobody) either.push({ ownerUserId: { [Op.is]: null } });
+  return either.length > 0 ? { [Op.or]: either } : {};
+}
+
+/** Folder names from the root down to the folder; stops on a parentFolderId cycle. */
+function folderPath(byId: Map<number, Folder>, folderId: number): string[] {
+  const path: string[] = [];
+  const seen = new Set<number>();
+  for (let f = byId.get(folderId); f && !seen.has(f.id); f = byId.get(f.parentFolderId ?? -1)) {
+    seen.add(f.id);
+    path.unshift(f.name);
+  }
+  return path;
+}
+
+/** Each case's status in the newest live run where it has a result other than untested. */
+async function lastResults(caseIds: number[]): Promise<Map<number, LastResult>> {
+  if (caseIds.length === 0) return new Map();
+  const rows = await sequelize.query<LastResult & { caseId: number }>(
+    `SELECT DISTINCT ON (rc."caseId") rc."caseId", rc.status, r.id AS "runId", r.name AS "runName", r."createdAt" AS "runCreatedAt"
+     FROM "runCases" rc JOIN runs r ON r.id = rc."runId"
+     WHERE rc."caseId" IN (:caseIds) AND rc.status <> 0 AND rc."deletedAt" IS NULL AND r."deletedAt" IS NULL
+     ORDER BY rc."caseId", r."createdAt" DESC, r.id DESC`,
+    { replacements: { caseIds }, type: QueryTypes.SELECT }
+  );
+  return new Map(rows.map(({ caseId, ...last }) => [caseId, last]));
+}
+
+const TABLE_CAP = 2000;
+
+/** The project's (or a folder subtree's) live cases with folder path and last result, ordered by id. */
+export async function listCaseTable(
+  projectId: number,
+  folderId: number | null,
+  filters: CaseTableFilters
+): Promise<{
+  cases: (Record<string, unknown> & { lastResult: LastResult | null; folderPath: string[] })[];
+  total: number;
+}> {
+  const folders = await Folder.findAll({ where: { projectId }, attributes: ['id', 'name', 'parentFolderId'] });
+  if (folderId !== null && !folders.some((f) => f.id === folderId))
+    throw new HttpError(404, { error: 'Folder not found' });
+  const folderIds = folderId === null ? folders.map((f) => f.id) : descendantFolderIds(folders, [folderId]);
+  const priority = inList(filters.priority);
+  const type = inList(filters.type);
+  const all = await Case.findAll({
+    where: {
+      [Op.and]: [
+        { folderId: folderIds },
+        searchWhere(filters.search),
+        ownerWhere(filters.owner),
+        priority ? { priority } : {},
+        type ? { type } : {},
+      ],
+    },
+    include: [tagInclude(filters.tag)],
+    order: [['id', 'ASC']],
+  });
+  // shortcut: no paging, 2000-row cap; page when a project passes ~2000 cases
+  const page = all.slice(0, TABLE_CAP);
+  const byId = new Map(folders.map((f) => [f.id, f]));
+  const last = await lastResults(page.map((c) => c.id));
+  const cases = page.map((c) => ({
+    ...(c.get({ plain: true }) as Record<string, unknown>),
+    folderPath: folderPath(byId, c.folderId),
+    lastResult: last.get(c.id) ?? null,
+  }));
+  return { cases, total: all.length };
+}
+
+async function checkOwner(ctx: WriteContext, projectId: number | null, ownerUserId: number | null | undefined) {
+  if (typeof ownerUserId !== 'number') return;
+  if (projectId === null || !(await isProjectPerson(ctx, projectId, ownerUserId))) {
+    throw new HttpError(400, { error: 'ownerUserId is not a member of this project' });
+  }
+}
+
 const withSteps = (ctx: WriteContext, where: WhereOptions<Case>) =>
   Case.findAll({
     where,
@@ -181,12 +296,20 @@ export const copyFolderCases = async (ctx: WriteContext, folderId: number, targe
   copyCases(ctx, await withSteps(ctx, { folderId }), targetFolderId, projectId);
 
 export async function createCase(ctx: WriteContext, folderId: number, fields: CaseFields): Promise<Case> {
+  const projectId = await folderProjectId(ctx, folderId);
+  const ownerUserId = fields.ownerUserId === undefined ? ctx.actor.id : fields.ownerUserId;
+  await checkOwner(ctx, projectId, ownerUserId);
   // cast: the controller has refused null/undefined required fields
-  const testcase = await Case.create({ ...pick(fields), folderId } as InferCreationAttributes<Case>, {
+  const testcase = await Case.create({ ...pick(fields), ownerUserId, folderId } as InferCreationAttributes<Case>, {
     transaction: ctx.transaction,
   });
-  const projectId = await folderProjectId(ctx, folderId);
-  await record(ctx, { action: 'case.create', entityType: 'case', entityId: testcase.id, projectId, after: snapshot(testcase) });
+  await record(ctx, {
+    action: 'case.create',
+    entityType: 'case',
+    entityId: testcase.id,
+    projectId,
+    after: snapshot(testcase),
+  });
   return testcase;
 }
 
@@ -202,10 +325,16 @@ export async function updateCase(ctx: WriteContext, caseId: number, fields: Case
   const testcase = await Case.findByPk(caseId, { transaction });
   if (!testcase) throw new HttpError(404, 'Case not found');
   const before = snapshot(testcase);
+  const projectId = await folderProjectId(ctx, testcase.folderId);
+  await checkOwner(ctx, projectId, fields.ownerUserId);
   // cast: legacy passes null through to the DB (500 on a NOT NULL column), not a 400
   await testcase.update(pick(fields) as Partial<InferAttributes<Case>>, { transaction });
-  const projectId = await folderProjectId(ctx, testcase.folderId);
-  await recordChanges(ctx, { action: 'case.update', entityType: 'case', entityId: caseId, projectId }, before, snapshot(testcase));
+  await recordChanges(
+    ctx,
+    { action: 'case.update', entityType: 'case', entityId: caseId, projectId },
+    before,
+    snapshot(testcase)
+  );
   return testcase;
 }
 
@@ -216,7 +345,11 @@ const projectFolderIds = async (ctx: WriteContext, projectId: number) =>
 export async function deleteCases(ctx: WriteContext, projectId: number, caseIds: unknown[]): Promise<void> {
   const { transaction } = ctx;
   const folderId = await projectFolderIds(ctx, projectId);
-  const cases = await Case.findAll({ where: { id: caseIds as number[], folderId }, order: [['id', 'ASC']], transaction });
+  const cases = await Case.findAll({
+    where: { id: caseIds as number[], folderId },
+    order: [['id', 'ASC']],
+    transaction,
+  });
   await Case.destroy({ where: { id: cases.map((c) => c.id) }, transaction });
   for (const c of cases) {
     await record(ctx, { action: 'case.delete', entityType: 'case', entityId: c.id, projectId, before: snapshot(c) });
@@ -262,7 +395,7 @@ export async function cloneCases(
 export async function importCases(ctx: WriteContext, folderId: number, rows: ImportedCase[]): Promise<Case[]> {
   const { transaction } = ctx;
   const created = await Case.bulkCreate(
-    rows.map((r) => ({ ...r.fields, folderId })),
+    rows.map((r) => ({ ...r.fields, folderId, ownerUserId: ctx.actor.id })),
     { transaction }
   );
   for (const [i, row] of rows.entries()) {

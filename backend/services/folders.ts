@@ -4,6 +4,36 @@ import { copyFolderCases } from './cases.js';
 import { record, recordChanges, snapshot } from './audit.js';
 import type { WriteContext } from './context.js';
 
+/** The roots plus every descendant folder, each once; a cycle in parentFolderId cannot loop. */
+export function descendantFolderIds(
+  folders: { id: number; parentFolderId: number | null }[],
+  rootIds: number[]
+): number[] {
+  const seen = new Set<number>(rootIds);
+  const queue = [...seen];
+  while (queue.length > 0) {
+    const parent = queue.shift();
+    for (const f of folders) {
+      if (f.parentFolderId === parent && !seen.has(f.id)) {
+        seen.add(f.id);
+        queue.push(f.id);
+      }
+    }
+  }
+  return [...seen];
+}
+
+/** The project's folders by id, each with its own live case count. */
+export async function listFoldersWithCounts(projectId: number) {
+  const folders = await Folder.findAll({ where: { projectId }, order: [['id', 'ASC']] });
+  const counts = (await Case.count({
+    where: { folderId: folders.map((f) => f.id) },
+    group: ['folderId'],
+  })) as unknown as { folderId: number; count: number }[];
+  const byFolder = new Map(counts.map((c) => [c.folderId, Number(c.count)]));
+  return folders.map((f) => ({ ...f.get({ plain: true }), caseCount: byFolder.get(f.id) ?? 0 }));
+}
+
 // the parent must be in the folder's own project (PR #3), or clone and delete reach into the other project
 async function checkParent(ctx: WriteContext, parentFolderId: number | null | undefined, projectId: number) {
   const parent = parentFolderId ? await Folder.findByPk(parentFolderId, { transaction: ctx.transaction }) : null;
@@ -71,7 +101,13 @@ export async function deleteFolder(
   await Folder.destroy({ where: { id: folderIds }, transaction });
   const { projectId } = folder;
   for (const f of folders) {
-    await record(ctx, { action: 'folder.delete', entityType: 'folder', entityId: f.id, projectId, before: snapshot(f) });
+    await record(ctx, {
+      action: 'folder.delete',
+      entityType: 'folder',
+      entityId: f.id,
+      projectId,
+      before: snapshot(f),
+    });
   }
   for (const c of cases) {
     const entry = { action: 'case.delete', entityType: 'case', entityId: c.id, projectId };
