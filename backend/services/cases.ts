@@ -326,7 +326,8 @@ export async function updateCase(ctx: WriteContext, caseId: number, fields: Case
   if (!testcase) throw new HttpError(404, 'Case not found');
   const before = snapshot(testcase);
   const projectId = await folderProjectId(ctx, testcase.folderId);
-  await checkOwner(ctx, projectId, fields.ownerUserId);
+  // only a new owner is checked: a case whose owner has left the project can still be saved
+  if (fields.ownerUserId !== testcase.ownerUserId) await checkOwner(ctx, projectId, fields.ownerUserId);
   // cast: legacy passes null through to the DB (500 on a NOT NULL column), not a 400
   await testcase.update(pick(fields) as Partial<InferAttributes<Case>>, { transaction });
   await recordChanges(
