@@ -3,12 +3,13 @@ import type { Transaction } from 'sequelize';
 import { sequelize } from '../db.js';
 
 export interface WriteContext {
-  actor: { type: 'user' | 'system'; id: number | null; label: string };
+  actor: { type: 'user' | 'api_key' | 'system'; id: number | null; label: string };
   transaction: Transaction;
-  request?: { ip?: string; userAgent?: string };
+  request?: { ip?: string; userAgent?: string; requestId?: string };
 }
 
-const requestInfo = (req?: express.Request) => (req ? { ip: req.ip, userAgent: req.get('user-agent') } : undefined);
+export const requestInfo = (req?: express.Request) =>
+  req ? { ip: req.ip, userAgent: req.get('user-agent'), requestId: req.requestId } : undefined;
 
 export async function inWrite<T>(req: express.Request, fn: (ctx: WriteContext) => Promise<T>): Promise<T> {
   const user = req.user;

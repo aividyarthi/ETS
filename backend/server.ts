@@ -1,6 +1,7 @@
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { readFileSync } from 'fs';
+import { randomUUID } from 'crypto';
 import swaggerUi from 'swagger-ui-express';
 import express, { Application } from 'express';
 import cors from 'cors';
@@ -17,6 +18,13 @@ const app: Application = express();
 
 // number of reverse proxies in front (0 = none); decides which address req.ip reports
 app.set('trust proxy', TRUST_PROXY);
+
+// one id per request, on the response and on every audit event the request writes
+app.use((req, res, next) => {
+  req.requestId = randomUUID();
+  res.setHeader('X-Request-Id', req.requestId);
+  next();
+});
 
 // upgrade-insecure-requests breaks Swagger UI (/api-docs, the only HTML served here) on a plain-HTTP host;
 // behind TLS its same-origin assets are https anyway.

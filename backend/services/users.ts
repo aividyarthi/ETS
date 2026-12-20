@@ -2,10 +2,23 @@ import { sequelize } from '../db.js';
 import { HttpError } from '../http/errors.js';
 import { User } from '../models/index.js';
 import { roles } from '../auth/settings.js';
+import { record, recordChanges, snapshot } from './audit.js';
 import type { WriteContext } from './context.js';
 
 const roleIndex = (uid: string) => roles.findIndex((entry) => entry.uid === uid);
 const bumpTokenVersion = () => sequelize.literal('token_version + 1');
+// User events have no project. snapshot() leaves out the password hash and tokenVersion.
+const userEvent = (ctx: WriteContext, action: string, id: number, before: object | null = null, after: object | null = null) =>
+  record(ctx, {
+    action, entityType: 'user', entityId: id, projectId: null,
+    before: before as Record<string, unknown> | null, after: after as Record<string, unknown> | null,
+  });
+const created = async (ctx: WriteContext, user: User) => {
+  await userEvent(ctx, 'user.create', user.id, null, snapshot(user));
+  return user;
+};
+const userChange = (ctx: WriteContext, id: number, before: object, after: object) =>
+  recordChanges(ctx, { action: 'user.update', entityType: 'user', entityId: id, projectId: null }, before, after);
 
 /** Only the first user signs up, as administrator; null once any user exists. */
 export async function createFirstAdmin(
@@ -19,10 +32,11 @@ export async function createFirstAdmin(
   await sequelize.query('SELECT pg_advisory_xact_lock(7301)', { transaction });
   if ((await User.count({ transaction })) > 0) return null;
   // username is not checked here (legacy): a missing one fails the NOT NULL column
-  return User.create(
+  const user = await User.create(
     { email, password: passwordHash, username: username as string, role: roleIndex('administrator') },
     { transaction }
   );
+  return created(ctx, user);
 }
 
 /** Admin-created account with a temporary password the user must change at first sign-in. */
@@ -31,7 +45,7 @@ export async function createUser(
   fields: { email: string; username: string; role: number; passwordHash: string }
 ): Promise<User> {
   try {
-    return await User.create(
+    const user = await User.create(
       {
         email: fields.email,
         username: fields.username,
@@ -41,6 +55,7 @@ export async function createUser(
       },
       { transaction: ctx.transaction }
     );
+    return await created(ctx, user);
   } catch (error) {
     // The unique index on email is the duplicate check, so two requests at once can't both pass it.
     if (error instanceof Error && error.name === 'SequelizeUniqueConstraintError') {
@@ -55,19 +70,25 @@ export async function createSsoUser(ctx: WriteContext, email: string, username: 
   const { transaction } = ctx;
   const role = (await User.count({ transaction })) > 0 ? roleIndex('user') : roleIndex('administrator');
   // shortcut: a random non-bcrypt string (legacy), so password sign-in never matches; SSO users have no password
-  return User.create({ email, password: Math.random().toString(36), username, role }, { transaction });
+  return created(ctx, await User.create({ email, password: Math.random().toString(36), username, role }, { transaction }));
 }
 
 export async function updateUsername(ctx: WriteContext, user: User, username: string): Promise<void> {
+  const before = { username: user.username };
   await user.update({ username }, { transaction: ctx.transaction });
+  await userChange(ctx, user.id, before, { username: user.username });
 }
 
 export async function updateLocale(ctx: WriteContext, user: User, locale: string): Promise<void> {
+  const before = { locale: user.locale };
   await user.update({ locale }, { transaction: ctx.transaction });
+  await userChange(ctx, user.id, before, { locale: user.locale });
 }
 
 export async function setAvatar(ctx: WriteContext, user: User, avatarPath: string | null): Promise<void> {
+  const before = { avatarPath: user.avatarPath };
   await user.update({ avatarPath }, { transaction: ctx.transaction });
+  await userChange(ctx, user.id, before, { avatarPath: user.avatarPath });
 }
 
 /**
@@ -79,7 +100,9 @@ export async function changeOwnPassword(ctx: WriteContext, user: User, passwordH
     { password: passwordHash, mustChangePassword: false, tokenVersion: bumpTokenVersion() },
     { where: { id: user.id, password: user.password }, returning: true, transaction: ctx.transaction }
   );
-  return count === 0 ? null : rows[0];
+  if (count === 0) return null;
+  await userEvent(ctx, 'user.password_change', user.id);
+  return rows[0];
 }
 
 /** Admin reset: forces a change and ends the user's sessions. False when the user does not exist. */
@@ -88,6 +111,7 @@ export async function resetPassword(ctx: WriteContext, id: number, passwordHash:
     { password: passwordHash, mustChangePassword: true, tokenVersion: bumpTokenVersion() },
     { where: { id }, transaction: ctx.transaction }
   );
+  if (count > 0) await userEvent(ctx, 'user.password_reset', id);
   return count > 0;
 }
 
@@ -113,7 +137,10 @@ export async function setRole(ctx: WriteContext, actorId: number, userId: number
   if (newRole === roleIndex('user') && admins.length <= 1 && admins.some((a) => a.id === target.id)) {
     throw new HttpError(400, 'At least one administrator is required.');
   }
+  const before = { role: target.role };
   await target.update({ role: newRole }, { transaction });
+  const entry = { action: 'user.role_change', entityType: 'user', entityId: userId, projectId: null };
+  await recordChanges(ctx, entry, before, { role: target.role });
   return target;
 }
 
@@ -126,9 +153,13 @@ export async function setActive(ctx: WriteContext, actorId: number, id: number, 
   if (!active && admins.length <= 1 && admins.some((a) => a.id === id)) {
     throw new HttpError(400, { error: 'At least one administrator is required.' });
   }
+  const wasActive = user.isActive;
   // Bumping tokenVersion kills tokens issued before the change, even after reactivation.
   await user.update(active ? { isActive: true } : { isActive: false, tokenVersion: user.tokenVersion + 1 }, {
     transaction,
   });
+  if (wasActive !== active) {
+    await userEvent(ctx, active ? 'user.activate' : 'user.deactivate', id, { isActive: wasActive }, { isActive: active });
+  }
   return user;
 }

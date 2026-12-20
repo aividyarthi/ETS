@@ -9,6 +9,7 @@ declare global {
     interface Request {
       user?: User;
       userId?: number;
+      requestId?: string;
     }
   }
 }

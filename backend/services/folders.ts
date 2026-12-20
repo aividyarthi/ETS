@@ -1,6 +1,7 @@
 import { HttpError } from '../http/errors.js';
 import { Case, Folder } from '../models/index.js';
 import { copyFolderCases } from './cases.js';
+import { record, recordChanges, snapshot } from './audit.js';
 import type { WriteContext } from './context.js';
 
 // the parent must be in the folder's own project (PR #3), or clone and delete reach into the other project
@@ -17,10 +18,13 @@ export async function createFolder(
   parentFolderId: number | null | undefined
 ): Promise<Folder> {
   await checkParent(ctx, parentFolderId, projectId);
-  return Folder.create(
+  const folder = await Folder.create(
     { name, detail: detail ?? null, projectId, parentFolderId: parentFolderId ?? null },
     { transaction: ctx.transaction }
   );
+  const entry = { action: 'folder.create', entityType: 'folder', entityId: folder.id, projectId };
+  await record(ctx, { ...entry, after: snapshot(folder) });
+  return folder;
 }
 
 export async function updateFolder(
@@ -33,8 +37,11 @@ export async function updateFolder(
   if (!folder) throw new HttpError(404, 'Folder not found');
   const { name, detail, parentFolderId } = body;
   await checkParent(ctx, parentFolderId, folder.projectId);
+  const before = snapshot(folder);
   // name is cast: legacy passes a missing or null name through to the DB (500), not a 400
   await folder.update({ name: name as string, detail, parentFolderId }, { transaction });
+  const entry = { action: 'folder.update', entityType: 'folder', entityId: folderId, projectId: folder.projectId };
+  await recordChanges(ctx, entry, before, snapshot(folder));
   return folder;
 }
 
@@ -56,9 +63,20 @@ export async function deleteFolder(
     level = children.map((c) => c.id).filter((id) => !folderIds.includes(id));
     folderIds.push(...level);
   }
-  const caseIds = (await Case.findAll({ attributes: ['id'], where: { folderId: folderIds }, transaction })).map((c) => c.id);
+  const order: [string, string][] = [['id', 'ASC']];
+  const folders = await Folder.findAll({ where: { id: folderIds }, order, transaction });
+  const cases = await Case.findAll({ where: { folderId: folderIds }, order, transaction });
+  const caseIds = cases.map((c) => c.id);
   await Case.destroy({ where: { id: caseIds }, transaction });
   await Folder.destroy({ where: { id: folderIds }, transaction });
+  const { projectId } = folder;
+  for (const f of folders) {
+    await record(ctx, { action: 'folder.delete', entityType: 'folder', entityId: f.id, projectId, before: snapshot(f) });
+  }
+  for (const c of cases) {
+    const entry = { action: 'case.delete', entityType: 'case', entityId: c.id, projectId };
+    await record(ctx, { ...entry, before: snapshot(c), after: { reason: 'folder deleted' } });
+  }
   return { folderIds, caseIds };
 }
 
@@ -77,7 +95,9 @@ async function cloneFolderRecursive(
     { transaction }
   );
   created.add(copy.id);
-  await copyFolderCases(ctx, source.id, copy.id);
+  const entry = { action: 'folder.clone', entityType: 'folder', entityId: copy.id, projectId: copy.projectId };
+  await record(ctx, { ...entry, after: { ...snapshot(copy), sourceFolderId: source.id } });
+  await copyFolderCases(ctx, source.id, copy.id, copy.projectId);
   // projectId: a child left in another project by the old POST hole is not copied
   const children = await Folder.findAll({
     where: { parentFolderId: source.id, projectId: source.projectId },
