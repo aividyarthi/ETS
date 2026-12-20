@@ -16,6 +16,11 @@
         "type": "apiKey",
         "name": "Authorization",
         "in": "header"
+      },
+      "jwtAllowPasswordChange": {
+        "type": "apiKey",
+        "name": "Authorization",
+        "in": "header"
       }
     },
     "name": "Emma Test Studio API",
@@ -29,6 +34,7 @@
     "routesDir": ".",
     "middleware": "express",
     "basePath": "/",
-    "esm": true
+    "esm": true,
+    "authenticationModule": "./authentication.ts"
   }
 }
