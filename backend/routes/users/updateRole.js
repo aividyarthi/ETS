@@ -23,33 +23,34 @@ export default function (sequelize) {
     }
 
     try {
-      const targetUser = await User.findByPk(userId);
-      if (!targetUser) {
-        return res.status(404).send('User not found');
-      }
-
       const adminRoleIndex = roles.findIndex((entry) => entry.uid === 'administrator');
       const userRoleIndex = roles.findIndex((entry) => entry.uid === 'user');
 
-      // At least one administrator is required.
-      if (newRole === userRoleIndex) {
-        const adminCount = await User.count({
-          where: {
-            role: adminRoleIndex,
-            isActive: true,
-          },
+      const [status, body] = await sequelize.transaction(async (transaction) => {
+        // Locks the active admins in id order: a concurrent admin change waits here, then sees this one's result.
+        const admins = await User.findAll({
+          where: { role: adminRoleIndex, isActive: true },
+          order: [['id', 'ASC']],
+          lock: transaction.LOCK.UPDATE,
+          transaction,
         });
-
-        if (adminCount <= 1) {
-          return res.status(400).send('At least one administrator is required.');
+        if (!admins.some((a) => a.id === req.userId)) {
+          return [403, 'Forbidden'];
         }
-      }
+        const targetUser = await User.findByPk(userId, { lock: transaction.LOCK.UPDATE, transaction });
+        if (!targetUser) {
+          return [404, 'User not found'];
+        }
 
-      await targetUser.update({
-        role: newRole,
+        // At least one administrator is required.
+        if (newRole === userRoleIndex && admins.length <= 1 && admins.some((a) => a.id === targetUser.id)) {
+          return [400, 'At least one administrator is required.'];
+        }
+
+        await targetUser.update({ role: newRole }, { transaction });
+        return [200, { user: publicUser(targetUser) }];
       });
-
-      res.json({ user: publicUser(targetUser) });
+      res.status(status).send(body);
     } catch (error) {
       console.error(error);
       res.status(500).send('Internal Server Error');
