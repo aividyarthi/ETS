@@ -12,6 +12,7 @@ import {
   Dropdown,
   DropdownMenu,
   DropdownItem,
+  Chip,
 } from '@heroui/react';
 import { ChevronDown } from 'lucide-react';
 import { MemberType, UserType } from '@/types/user';
@@ -60,7 +61,16 @@ export default function MembersTable({ members, isDisabled, onChangeRole, onDele
       case 'email':
         return member.User.email;
       case 'username':
-        return member.User.username;
+        return (
+          <>
+            {member.User.username}
+            {member.User.isActive === false && (
+              <Chip size="sm" variant="flat" className="ms-2">
+                {messages.deactivated}
+              </Chip>
+            )}
+          </>
+        );
       case 'role':
         return (
           <Dropdown>

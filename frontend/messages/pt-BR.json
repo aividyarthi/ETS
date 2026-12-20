@@ -442,7 +442,8 @@
     "are_you_sure": "Tem certeza de que deseja excluir o membro?",
     "member_added": "Membro adicionado",
     "role_changed": "Função do membro alterada",
-    "member_deleted": "Membro excluído"
+    "member_deleted": "Membro excluído",
+    "deactivated": "Desativado"
   },
   "Settings": {
     "project_management": "Gerenciamento de Projetos",
