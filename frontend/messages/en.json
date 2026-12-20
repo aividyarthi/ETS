@@ -188,7 +188,8 @@
     "user_deactivated": "User deactivated",
     "user_reactivated": "User reactivated",
     "action_failed": "The action failed",
-    "password_reset": "Password has been reset"
+    "password_reset": "Password has been reset",
+    "audit_log": "Audit Log"
   },
   "Projects": {
     "project_list": "Project List",
@@ -548,5 +549,24 @@
         "sign_in_failed": "Sign-in failed"
       }
     }
+  },
+  "AuditLog": {
+    "audit_log": "Audit Log",
+    "from": "From",
+    "to": "To",
+    "project": "Project",
+    "actor": "Actor",
+    "action": "Action",
+    "action_placeholder": "e.g. case.",
+    "time": "Time",
+    "entity": "Entity",
+    "request_id": "Request ID",
+    "changes": "Changes",
+    "no_events": "No events found",
+    "export_csv": "Export CSV",
+    "verify_chain": "Verify chain",
+    "chain_intact": "Chain intact ({count} events)",
+    "chain_broken": "Chain broken at event #{id}",
+    "action_failed": "The action failed"
   }
 }

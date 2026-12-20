@@ -13,6 +13,17 @@ type AuditEventType = {
   requestId: string | null;
 };
 
+/** The Audit Log page's filters as the form holds them: dates are YYYY-MM-DD, ids are strings, blanks mean all. */
+type AuditFilters = {
+  from?: string;
+  to?: string;
+  projectId?: string;
+  actorId?: string;
+  action?: string;
+};
+
+type AuditPage = { events: AuditEventType[]; total: number; page: number; pageSize: number };
+
 type HistoryEntityType = 'case' | 'run' | 'run_case';
 
 type HistoryMessages = {
@@ -24,4 +35,28 @@ type HistoryMessages = {
   actions: Record<string, Record<string, string>>;
 };
 
-export type { AuditEventType, HistoryEntityType, HistoryMessages };
+export type { AuditEventType, AuditFilters, AuditPage, HistoryEntityType, HistoryMessages };
+
+type AuditLogMessages = {
+  auditLog: string;
+  from: string;
+  to: string;
+  project: string;
+  actor: string;
+  action: string;
+  actionPlaceholder: string;
+  time: string;
+  entity: string;
+  requestId: string;
+  changes: string;
+  noEvents: string;
+  exportCsv: string;
+  verifyChain: string;
+  /** contains {count} */
+  chainIntact: string;
+  /** contains {id} */
+  chainBroken: string;
+  actionFailed: string;
+};
+
+export type { AuditLogMessages };

@@ -3,7 +3,7 @@
 import { useContext, useEffect, useState } from 'react';
 import { Button, Spinner, addToast } from '@heroui/react';
 import { TokenContext } from '@/utils/TokenProvider';
-import { fetchHistory } from '@/utils/auditControl';
+import { changedFields, fetchHistory, showValue } from '@/utils/auditControl';
 import { logError } from '@/utils/errorHandler';
 import type { AuditEventType, HistoryEntityType, HistoryMessages } from '@/types/audit';
 
@@ -14,9 +14,6 @@ type Props = {
   entityId?: number;
   messages: HistoryMessages;
 };
-
-const show = (value: unknown) =>
-  value === null || value === undefined ? '—' : typeof value === 'object' ? JSON.stringify(value) : String(value);
 
 function ChangedField({
   field,
@@ -30,7 +27,7 @@ function ChangedField({
   messages: HistoryMessages;
 }) {
   const [expanded, setExpanded] = useState(false);
-  const [from, to] = [show(before), show(after)];
+  const [from, to] = [showValue(before), showValue(after)];
   const long = from.length > MAX_LENGTH || to.length > MAX_LENGTH;
   const cut = (text: string) => (!expanded && text.length > MAX_LENGTH ? `${text.slice(0, MAX_LENGTH)}…` : text);
   return (
@@ -82,20 +79,11 @@ export default function History({ entityType, entityId, messages }: Props) {
             {new Date(event.occurredAt).toLocaleString()} · {event.actorLabel}
           </div>
           <div className="font-medium">{label(event.action, messages)}</div>
-          {/* creates and deletes carry a whole snapshot; only updates list fields */}
-          {event.before && event.after && (
-            <ul className="text-sm text-default-600">
-              {Object.keys(event.before).map((field) => (
-                <ChangedField
-                  key={field}
-                  field={field}
-                  before={event.before?.[field]}
-                  after={event.after?.[field]}
-                  messages={messages}
-                />
-              ))}
-            </ul>
-          )}
+          <ul className="text-sm text-default-600">
+            {changedFields(event).map(([field, before, after]) => (
+              <ChangedField key={field} field={field} before={before} after={after} messages={messages} />
+            ))}
+          </ul>
         </li>
       ))}
     </ul>

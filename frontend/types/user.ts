@@ -110,6 +110,7 @@ export type AdminMessages = {
   userReactivated: string;
   actionFailed: string;
   passwordReset: string;
+  auditLog: string;
 };
 
 export type AccountDropDownMessages = {
