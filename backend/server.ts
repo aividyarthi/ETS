@@ -161,10 +161,6 @@ app.use('/cases', casesDeleteRoute(sequelize));
 app.use('/cases', casesCloneRoute(sequelize));
 app.use('/cases', casesImportRoute(sequelize));
 
-// "/steps"
-import stepsEditRoute from './routes/steps/edit.js';
-app.use('/steps', stepsEditRoute(sequelize));
-
 // "/attachments"
 import attachmentsNewRoute from './routes/attachments/new.js';
 import attachmentsDeleteRoute from './routes/attachments/delete.js';
@@ -215,20 +211,6 @@ app.use('/members', membersNewRoute(sequelize));
 app.use('/members', membersEditRoute(sequelize));
 app.use('/members', membersDeleteRoute(sequelize));
 app.use('/members', membersCheckRoute(sequelize));
-
-// "/comments"
-import commentsIndexRoute from './routes/comments/index.js';
-import commentsNewRoute from './routes/comments/new.js';
-import commentsEditRoute from './routes/comments/edit.js';
-import commentsDeleteRoute from './routes/comments/delete.js';
-app.use('/comments', commentsIndexRoute(sequelize));
-app.use('/comments', commentsNewRoute(sequelize));
-app.use('/comments', commentsEditRoute(sequelize));
-app.use('/comments', commentsDeleteRoute(sequelize));
-
-// "/home"
-import homeIndexRoute from './routes/home/index.js';
-app.use('/home', homeIndexRoute(sequelize));
 
 const keyProblem = secretKeyProblem(process.env.SECRET_KEY, IS_PROD) || trustProxyProblem(process.env.TRUST_PROXY);
 if (keyProblem) {
