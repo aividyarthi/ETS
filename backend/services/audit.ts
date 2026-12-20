@@ -1,0 +1,118 @@
+import { createHash } from 'crypto';
+import type express from 'express';
+import { QueryTypes } from 'sequelize';
+import { sequelize } from '../db.js';
+import { AuditEvent } from '../models/index.js';
+import { requestInfo, type WriteContext } from './context.js';
+
+export interface AuditEntry {
+  action: string;
+  entityType: string;
+  entityId: number | null;
+  projectId: number | null;
+  before?: Record<string, unknown> | null;
+  after?: Record<string, unknown> | null;
+}
+
+export const SECRET_FIELDS = ['password', 'tokenVersion'];
+export const GENESIS_HASH = '0'.repeat(64);
+const CHAIN_LOCK = 727001;
+
+// Plain JSON: dates become ISO strings and undefined keys go, so the hash sees what jsonb gives back.
+const plain = (value: unknown) => (value == null ? null : (JSON.parse(JSON.stringify(value)) as Record<string, unknown>));
+
+/** Plain JSON-safe copy of a model or object: dates to ISO strings, SECRET_FIELDS removed. */
+export function snapshot(value: object): Record<string, unknown> {
+  const data = 'get' in value && typeof value.get === 'function' ? value.get({ plain: true }) : value;
+  const copy = plain(data) ?? {};
+  for (const key of SECRET_FIELDS) delete copy[key];
+  return copy;
+}
+
+/** Changed keys only, or null when nothing changed. */
+export function changes(
+  before: object,
+  after: object
+): { before: Record<string, unknown>; after: Record<string, unknown> } | null {
+  const b = before as Record<string, unknown>;
+  const a = after as Record<string, unknown>;
+  const keys = [...new Set([...Object.keys(b), ...Object.keys(a)])].filter(
+    (k) => canonicalJson(b[k]) !== canonicalJson(a[k])
+  );
+  if (!keys.length) return null;
+  return {
+    before: Object.fromEntries(keys.map((k) => [k, b[k] ?? null])),
+    after: Object.fromEntries(keys.map((k) => [k, a[k] ?? null])),
+  };
+}
+
+/** Sorted keys, no whitespace: the same value always gives the same text, whatever jsonb did to key order. */
+export function canonicalJson(v: unknown): string {
+  if (v === null || typeof v !== 'object') return JSON.stringify(v ?? null);
+  if (Array.isArray(v)) return `[${v.map(canonicalJson).join(',')}]`;
+  const o = v as Record<string, unknown>;
+  return `{${Object.keys(o)
+    .filter((k) => o[k] !== undefined)
+    .sort()
+    .map((k) => `${JSON.stringify(k)}:${canonicalJson(o[k])}`)
+    .join(',')}}`;
+}
+
+export const eventHash = (fields: Record<string, unknown>, prevHash: string) =>
+  createHash('sha256').update(canonicalJson(fields) + prevHash).digest('hex');
+
+/** The hashed fields of an event, in the shape both record and verify build them. */
+export function hashedFields(e: {
+  occurredAt: Date;
+  actorType: string;
+  actorId: number | null;
+  actorLabel: string;
+  action: string;
+  entityType: string;
+  entityId: number | null;
+  projectId: number | null;
+  before: Record<string, unknown> | null;
+  after: Record<string, unknown> | null;
+  requestId: string | null;
+  ip: string | null;
+  userAgent: string | null;
+}): Record<string, unknown> {
+  return { ...e, occurredAt: e.occurredAt.toISOString() };
+}
+
+/** Appends one event to the chain inside the caller's transaction: it commits or rolls back with the change. */
+export async function record(ctx: WriteContext, entry: AuditEntry): Promise<void> {
+  const { transaction } = ctx;
+  // shortcut: one global lock serializes every write transaction from here to commit; fine at team scale, revisit if write latency shows up
+  await sequelize.query('SELECT pg_advisory_xact_lock(:key)', { replacements: { key: CHAIN_LOCK }, transaction });
+  const [last] = await sequelize.query<{ hash: string }>('SELECT hash FROM "auditEvents" ORDER BY id DESC LIMIT 1', {
+    type: QueryTypes.SELECT,
+    transaction,
+  });
+  const prevHash = last?.hash ?? GENESIS_HASH;
+  const event = {
+    occurredAt: new Date(),
+    actorType: ctx.actor.type,
+    actorId: ctx.actor.id,
+    actorLabel: ctx.actor.label,
+    action: entry.action,
+    entityType: entry.entityType,
+    entityId: entry.entityId,
+    projectId: entry.projectId,
+    before: plain(entry.before),
+    after: plain(entry.after),
+    requestId: ctx.request?.requestId ?? null,
+    ip: ctx.request?.ip ?? null,
+    userAgent: ctx.request?.userAgent ?? null,
+  };
+  await AuditEvent.create({ ...event, prevHash, hash: eventHash(hashedFields(event), prevHash) }, { transaction });
+}
+
+/** Own short transaction, for events with no data change (sign-in). */
+export async function recordStandalone(
+  req: express.Request | undefined,
+  actor: WriteContext['actor'],
+  entry: AuditEntry
+): Promise<void> {
+  await sequelize.transaction((transaction) => record({ actor, transaction, request: requestInfo(req) }, entry));
+}

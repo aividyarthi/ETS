@@ -176,6 +176,26 @@ export class RunCaseAttachment extends Model<
   declare updatedAt: CreationOptional<Date>;
 }
 
+// Append-only (the app role cannot UPDATE or DELETE it); written only by services/audit.ts.
+export class AuditEvent extends Model<InferAttributes<AuditEvent>, InferCreationAttributes<AuditEvent>> {
+  declare id: CreationOptional<string>; // BIGINT comes back as a string
+  declare occurredAt: Date;
+  declare actorType: string;
+  declare actorId: number | null;
+  declare actorLabel: string;
+  declare action: string;
+  declare entityType: string;
+  declare entityId: number | null;
+  declare projectId: number | null;
+  declare before: Record<string, unknown> | null;
+  declare after: Record<string, unknown> | null;
+  declare requestId: string | null;
+  declare ip: string | null;
+  declare userAgent: string | null;
+  declare prevHash: string;
+  declare hash: string;
+}
+
 // id, createdAt and updatedAt are added by Sequelize. modelName is the name legacy sequelize.define() uses (CaseTag keeps 'caseTags'); the table names are fixed.
 // paranoid: destroy() sets deletedAt and default queries hide the row, so evidence is never removed.
 function init(
@@ -223,6 +243,28 @@ init(RunCase, 'RunCase', 'runCases', {
   runId: int(), caseId: int(), status: int(), assigneeUserId: { type: INTEGER, allowNull: true, defaultValue: null },
 }, paranoid);
 init(RunCaseAttachment, 'RunCaseAttachment', 'runCaseAttachments', { ...id, runCaseId: int(), attachmentId: int() });
+
+AuditEvent.init(
+  {
+    id: { type: DataTypes.BIGINT, autoIncrement: true, primaryKey: true },
+    occurredAt: { type: DataTypes.DATE, allowNull: false },
+    actorType: { type: TEXT, allowNull: false },
+    actorId: int(true),
+    actorLabel: { type: TEXT, allowNull: false },
+    action: { type: TEXT, allowNull: false },
+    entityType: { type: TEXT, allowNull: false },
+    entityId: int(true),
+    projectId: int(true),
+    before: { type: DataTypes.JSONB, allowNull: true },
+    after: { type: DataTypes.JSONB, allowNull: true },
+    requestId: { type: TEXT, allowNull: true },
+    ip: { type: TEXT, allowNull: true },
+    userAgent: { type: TEXT, allowNull: true },
+    prevHash: { type: TEXT, allowNull: false },
+    hash: { type: TEXT, allowNull: false },
+  },
+  { sequelize, modelName: 'AuditEvent', tableName: 'auditEvents', timestamps: false }
+);
 
 // Associations: union of models/*.js `associate` and the ones routes/**/*.js add per request.
 const cascade = 'CASCADE';
