@@ -8,24 +8,20 @@ const apiServer = Config.apiServer;
 async function fetchProjects(jwt: string) {
   const url = `${apiServer}/projects`;
 
-  try {
-    const response = await fetch(url, {
-      method: 'GET',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${jwt}`,
-      },
-    });
+  // Throws on failure: the caller keeps its empty list (a 401 is redirected by TokenProvider).
+  const response = await fetch(url, {
+    method: 'GET',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${jwt}`,
+    },
+  });
 
-    if (!response.ok) {
-      throw new Error(`HTTP error! Status: ${response.status}`);
-    }
-
-    const data = await response.json();
-    return data;
-  } catch (error: unknown) {
-    logError('Error fetching data:', error);
+  if (!response.ok) {
+    throw new Error(`HTTP error! Status: ${response.status}`);
   }
+
+  return response.json();
 }
 
 /**
