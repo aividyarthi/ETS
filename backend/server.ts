@@ -176,18 +176,6 @@ app.use('/runcaseattachments', runCaseAttachmentsIndexRoute(sequelize));
 app.use('/runcaseattachments', runCaseAttachmentsNewRoute(sequelize));
 app.use('/runcaseattachments', runCaseAttachmentsDeleteRoute(sequelize));
 
-// "/members"
-import membersIndexRoute from './routes/members/index.js';
-import membersNewRoute from './routes/members/new.js';
-import membersEditRoute from './routes/members/edit.js';
-import membersDeleteRoute from './routes/members/delete.js';
-import membersCheckRoute from './routes/members/check.js';
-app.use('/members', membersIndexRoute(sequelize));
-app.use('/members', membersNewRoute(sequelize));
-app.use('/members', membersEditRoute(sequelize));
-app.use('/members', membersDeleteRoute(sequelize));
-app.use('/members', membersCheckRoute(sequelize));
-
 const keyProblem = secretKeyProblem(process.env.SECRET_KEY, IS_PROD) || trustProxyProblem(process.env.TRUST_PROXY);
 if (keyProblem) {
   throw new Error(keyProblem);
