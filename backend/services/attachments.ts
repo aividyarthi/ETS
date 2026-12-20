@@ -3,6 +3,7 @@ import path from 'path';
 import { uploadDir } from '../config/upload.js';
 import { HttpError } from '../http/errors.js';
 import { Attachment, CaseAttachment, RunCaseAttachment } from '../models/index.js';
+import { liveCase } from './cases.js';
 import type { WriteContext } from './context.js';
 
 export type UploadedFile = Pick<Express.Multer.File, 'originalname' | 'filename'>;
@@ -20,6 +21,7 @@ export async function createCaseAttachments(
   caseId: number,
   files: UploadedFile[]
 ): Promise<Attachment[]> {
+  await liveCase(ctx, caseId);
   const attachments = await createAttachments(ctx, files);
   await CaseAttachment.bulkCreate(
     attachments.map((attachment) => ({ caseId, attachmentId: attachment.id })),
@@ -41,32 +43,32 @@ export async function createRunCaseAttachments(
   return attachments;
 }
 
-/** Deletes the attachment row (the database drops its case link); returns the file name to remove after commit. */
-export async function deleteCaseAttachment(ctx: WriteContext, attachmentId: number): Promise<string> {
+/** Marks the attachment deleted; its link row and file stay, so the evidence survives. */
+export async function deleteCaseAttachment(ctx: WriteContext, attachmentId: number): Promise<void> {
   const { transaction } = ctx;
   const attachment = await Attachment.findByPk(attachmentId, { transaction });
   if (!attachment) throw notFound();
+  // a deleted case's attachments are evidence too: its writes answer 404
+  const link = await CaseAttachment.findOne({ where: { attachmentId }, transaction });
+  if (link) await liveCase(ctx, link.caseId);
   await attachment.destroy({ transaction });
-  return attachment.filename;
 }
 
-/** Only an attachment of this run case may go; returns the file name to remove after commit. */
+/** Only an attachment of this run case may go; it is marked deleted, its link row and file stay. */
 export async function deleteRunCaseAttachment(
   ctx: WriteContext,
   runCaseId: number,
   attachmentId: number
-): Promise<string> {
+): Promise<void> {
   const { transaction } = ctx;
   const link = await RunCaseAttachment.findOne({ where: { runCaseId, attachmentId }, transaction });
   if (!link) throw notFound();
   const attachment = await Attachment.findByPk(attachmentId, { transaction });
   if (!attachment) throw notFound();
-  await link.destroy({ transaction });
   await attachment.destroy({ transaction });
-  return attachment.filename;
 }
 
-/** Fire and forget: a file that cannot be removed is logged, not an error. */
+/** Fire and forget: a file that cannot be removed is logged, not an error. Only for failed uploads now. */
 export function removeUploadedFile(filename: string): void {
   fs.unlink(path.join(uploadDir, filename), (err) => {
     if (err) console.error('Error deleting file:', err);

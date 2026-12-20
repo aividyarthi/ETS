@@ -21,7 +21,7 @@ export interface CaseFields {
 
 /** One case of an Excel import with its steps in order. */
 export interface ImportedCase {
-  fields: Omit<InferCreationAttributes<Case>, 'id' | 'folderId' | 'createdAt' | 'updatedAt'>;
+  fields: Omit<InferCreationAttributes<Case>, 'id' | 'folderId' | 'createdAt' | 'updatedAt' | 'deletedAt'>;
   steps: { step: string; result: string }[];
 }
 
@@ -105,10 +105,12 @@ export function listProjectCases(
       throw new HttpError(400, { error: 'assigneeUserId must be a positive integer or "null"' });
     } else assignee = { assigneeUserId: id };
   }
+  // a deleted case stays listed only when it is in this run, so the run's results never change after the fact
   return Case.findAll({
-    where,
+    paranoid: false,
+    where: { [Op.and]: [where, { [Op.or]: [{ deletedAt: null }, { '$RunCases.id$': { [Op.ne]: null } }] }] },
     include: [
-      { model: Folder, where: { projectId }, attributes: [] },
+      { model: Folder, where: { projectId }, attributes: [], paranoid: false },
       {
         model: RunCase,
         attributes: [
@@ -169,6 +171,13 @@ export async function createCase(ctx: WriteContext, folderId: number, fields: Ca
   return Case.create({ ...pick(fields), folderId } as InferCreationAttributes<Case>, {
     transaction: ctx.transaction,
   });
+}
+
+/** The case, or a 404 when it is missing or deleted: writes go through here. */
+export async function liveCase(ctx: WriteContext, caseId: number): Promise<Case> {
+  const testcase = await Case.findByPk(caseId, { transaction: ctx.transaction });
+  if (!testcase) throw new HttpError(404, 'Case not found');
+  return testcase;
 }
 
 export async function updateCase(ctx: WriteContext, caseId: number, fields: CaseFields): Promise<Case> {

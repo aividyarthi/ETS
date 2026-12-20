@@ -10,6 +10,7 @@ type CaseType = {
   preConditions: string;
   expectedResults: string;
   folderId: number;
+  deletedAt?: string | null;
   Steps?: StepType[];
   RunCases?: RunCaseType[];
   Attachments?: AttachmentType[];
@@ -122,6 +123,7 @@ type CasesMessages = {
 
 type CaseMessages = {
   backToCases: string;
+  caseDeleted: string;
   updating: string;
   update: string;
   updatedTestCase: string;

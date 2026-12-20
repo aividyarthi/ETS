@@ -15,8 +15,11 @@ export default async function RunLayout({
 }) {
   const { projectId, runId, locale } = await params;
   const t = await getTranslations('Run');
+  const caseT = await getTranslations('Case');
   const messages: RunMessages = {
     backToRuns: t('back_to_runs'),
+    caseDeleted: caseT('case_deleted'),
+    deletedFolders: t('deleted_folders'),
     updating: t('updating'),
     update: t('update'),
     updatedTestRun: t('updated_test_run'),

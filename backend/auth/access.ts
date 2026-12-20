@@ -88,9 +88,12 @@ async function projectOfFolder(req: express.Request) {
   return projectId;
 }
 
+// A deleted case (and its deleted folder) still resolves, so it stays readable in its runs; writes 404 in the services.
+// The project stays paranoid: a deleted project's cases are unreachable.
 async function projectOfCase(req: express.Request) {
   const testCase = (await Case.findByPk(idFrom(req, 'caseId'), {
-    include: { model: Folder, include: [Project] },
+    paranoid: false,
+    include: { model: Folder, paranoid: false, include: [Project] },
   })) as (Case & { Folder?: Folder & { Project?: Project } }) | null;
   const projectId = testCase && testCase.Folder && testCase.Folder.Project && testCase.Folder.Project.id;
   if (!projectId) throw new HttpError(404, 'failed to find projectId');
@@ -124,8 +127,8 @@ async function projectOfCommentable(req: express.Request) {
 }
 
 async function projectOfCaseAttachmentRow(caseAttachment: CaseAttachment | null) {
-  const testCase = caseAttachment && (await Case.findByPk(caseAttachment.caseId));
-  const folder = testCase && (await Folder.findByPk(testCase.folderId));
+  const testCase = caseAttachment && (await Case.findByPk(caseAttachment.caseId, { paranoid: false }));
+  const folder = testCase && (await Folder.findByPk(testCase.folderId, { paranoid: false }));
   return folder && folder.projectId;
 }
 

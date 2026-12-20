@@ -1,6 +1,7 @@
 import { HttpError } from '../http/errors.js';
 import type { Id } from '../http/types.js';
 import { CaseStep, Step } from '../models/index.js';
+import { liveCase } from './cases.js';
 import type { WriteContext } from './context.js';
 
 export interface StepChange {
@@ -18,6 +19,7 @@ export async function updateSteps(
   steps: StepChange[]
 ): Promise<(Step | StepChange)[]> {
   const { transaction } = ctx;
+  await liveCase(ctx, caseId);
   const existingIds = steps.filter((s) => s.editState === 'deleted' || s.editState === 'changed').map((s) => s.id);
   const owned = await CaseStep.count({ where: { caseId, stepId: existingIds as number[] }, transaction });
   if (owned !== new Set(existingIds).size) throw new HttpError(404, 'Step not found');

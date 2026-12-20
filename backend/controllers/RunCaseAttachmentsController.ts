@@ -4,7 +4,7 @@ import { HttpError, guard } from '../http/errors.js';
 import type { Id } from '../http/types.js';
 import { Attachment, RunCase } from '../models/index.js';
 import { inWrite } from '../services/context.js';
-import { deleteRunCaseAttachment, removeUploadedFile } from '../services/attachments.js';
+import { deleteRunCaseAttachment } from '../services/attachments.js';
 
 interface RunCaseAttachmentRow {
   id: number;
@@ -13,6 +13,7 @@ interface RunCaseAttachmentRow {
   filename: string;
   createdAt: Date;
   updatedAt: Date;
+  deletedAt: Date | null;
   runCaseAttachments: { runCaseId: number; attachmentId: number; createdAt: Date; updatedAt: Date };
 }
 
@@ -50,7 +51,7 @@ export class RunCaseAttachmentsController extends Controller {
     @Query() runCaseId: Id
   ): Promise<void> {
     return guard(INTERNAL, async () => {
-      removeUploadedFile(await inWrite(req, (ctx) => deleteRunCaseAttachment(ctx, runCaseId, attachmentId)));
+      await inWrite(req, (ctx) => deleteRunCaseAttachment(ctx, runCaseId, attachmentId));
     });
   }
 }

@@ -29,6 +29,7 @@ export interface FolderRow {
   projectId: number;
   createdAt: Date;
   updatedAt: Date;
+  deletedAt: Date | null;
 }
 
 interface CreateFolderBody {
@@ -84,7 +85,9 @@ export class FoldersController extends Controller {
   @Delete('{folderId}')
   @Security('jwt', ['developer:folderId'])
   public async deleteFolder(@Request() req: express.Request, @Path() folderId: Id): Promise<void> {
-    return guard(INTERNAL, () => inWrite(req, (ctx) => service.deleteFolder(ctx, folderId)));
+    return guard(INTERNAL, async () => {
+      await inWrite(req, (ctx) => service.deleteFolder(ctx, folderId));
+    });
   }
 
   @Post('{folderId}/clone')

@@ -56,7 +56,7 @@ import { useRouter } from '@/src/i18n/routing';
 import { testRunStatus } from '@/config/selection';
 import { RunType, RunStatusCountType, RunMessages } from '@/types/run';
 import { CaseType } from '@/types/case';
-import { TreeNodeData } from '@/types/folder';
+import { FolderType, TreeNodeData } from '@/types/folder';
 import { TokenContext } from '@/utils/TokenProvider';
 import { useFormGuard } from '@/utils/formGuard';
 import { PriorityMessages } from '@/types/priority';
@@ -89,6 +89,8 @@ type Props = {
   locale: string;
 };
 
+const DELETED_FOLDERS = 'deleted-folders';
+
 export default function RunEditor({
   projectId,
   runId,
@@ -103,6 +105,7 @@ export default function RunEditor({
   const { theme } = useTheme();
   const [testRun, setTestRun] = useState<RunType>(defaultTestRun);
   const [treeData, setTreeData] = useState<TreeNodeData[]>([]);
+  const [folderIds, setFolderIds] = useState<Set<string>>(new Set());
   const [runStatusCounts, setRunStatusCounts] = useState<RunStatusCountType[]>([]);
   const [selectedKeys, setSelectedKeys] = useState<Selection>(new Set([]));
   const [selectedFolder, setSelectedFolder] = useState<TreeNodeData | null>(null);
@@ -170,6 +173,7 @@ export default function RunEditor({
         const foldersData = await fetchFolders(tokenContext.token.access_token, Number(projectId));
         const tree = buildFolderTree(foldersData);
         setTreeData(tree);
+        setFolderIds(new Set(foldersData.map((folder: FolderType) => folder.id.toString())));
         setSelectedFolder(foldersData[0]);
         await initTestCases();
         const membersData = await fetchProjectMembersForRun(tokenContext.token.access_token, projectId);
@@ -187,7 +191,11 @@ export default function RunEditor({
     function onFilter() {
       if (selectedFolder && selectedFolder.id) {
         try {
-          const filteredData = testCases.filter((testCase) => testCase.folderId.toString() === selectedFolder.id);
+          const filteredData = testCases.filter((testCase) =>
+            selectedFolder.id === DELETED_FOLDERS
+              ? !folderIds.has(testCase.folderId.toString())
+              : testCase.folderId.toString() === selectedFolder.id
+          );
           setFilteredTestCases(filteredData);
         } catch (error: unknown) {
           logError('Error filtering test cases', error);
@@ -196,7 +204,23 @@ export default function RunEditor({
     }
 
     onFilter();
-  }, [selectedFolder, testCases]);
+  }, [selectedFolder, testCases, folderIds]);
+
+  // Cases of this run whose folder was deleted are listed under one extra tree entry, so their results stay reachable.
+  const hasDeletedFolders = folderIds.size > 0 && testCases.some((c) => !folderIds.has(c.folderId.toString()));
+  const treeWithDeleted: TreeNodeData[] = hasDeletedFolders
+    ? [
+        ...treeData,
+        {
+          id: DELETED_FOLDERS,
+          name: messages.deletedFolders,
+          detail: '',
+          parentFolderId: null,
+          projectId: Number(projectId),
+          folderData: {} as FolderType,
+        },
+      ]
+    : treeData;
 
   const handleChangeStatus = async (changeCaseId: number, newStatus: number) => {
     setIsDirty(true);
@@ -560,7 +584,7 @@ export default function RunEditor({
         <div className="mt-3 flex rounded-small border-2 dark:border-neutral-700 mb-12">
           <div className="w-3/12 border-r dark:border-neutral-700">
             <Tree
-              data={treeData}
+              data={treeWithDeleted}
               className="w-full"
               indent={16}
               rowHeight={42}

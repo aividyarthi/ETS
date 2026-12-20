@@ -163,6 +163,11 @@ export default function TestCaseSelector({
             >
               {cellValue as string}
             </Link>
+            {testCase.deletedAt && (
+              <Chip size="sm" color="default" className="mt-1">
+                {messages.caseDeleted}
+              </Chip>
+            )}
           </div>
         );
       case 'priority':

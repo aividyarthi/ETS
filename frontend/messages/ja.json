@@ -282,6 +282,7 @@
   },
   "Case": {
     "back_to_cases": "テストケース一覧に戻る",
+    "case_deleted": "Case deleted",
     "updating": "更新中...",
     "update": "更新",
     "updated_test_case": "テストケースを更新しました",
@@ -345,6 +346,7 @@
   },
   "Run": {
     "back_to_runs": "テストラン一覧に戻る",
+    "deleted_folders": "Deleted folders",
     "updating": "更新中...",
     "update": "更新",
     "updated_test_run": "テストランを更新しました",

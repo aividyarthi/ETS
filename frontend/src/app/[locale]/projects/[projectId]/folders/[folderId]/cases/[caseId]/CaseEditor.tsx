@@ -1,6 +1,6 @@
 'use client';
 import { useState, useEffect, useContext, ChangeEvent, DragEvent } from 'react';
-import { Input, Textarea, Select, SelectItem, Button, Divider, Tooltip, addToast, Badge } from '@heroui/react';
+import { Input, Textarea, Select, SelectItem, Button, Chip, Divider, Tooltip, addToast, Badge } from '@heroui/react';
 import { Save, Plus, ArrowLeft, Circle } from 'lucide-react';
 import CaseStepsEditor from './CaseStepsEditor';
 import { updateSteps } from './stepControl';
@@ -67,6 +67,9 @@ export default function CaseEditor({
 
   const router = useRouter();
   useFormGuard(isDirty, messages.areYouSureLeave);
+  // a deleted case is evidence: shown read-only, every write to it answers 404
+  const isDeleted = Boolean(testCase.deletedAt);
+  const canEdit = tokenContext.isProjectDeveloper(Number(projectId)) && !isDeleted;
 
   const onPlusClick = async (newStepNo: number) => {
     if (!testCase.Steps) {
@@ -274,6 +277,11 @@ export default function CaseEditor({
             </Button>
           </Tooltip>
           <h3 className="font-bold ms-2">{testCase.title}</h3>
+          {isDeleted && (
+            <Chip size="sm" color="default" className="ms-2">
+              {messages.caseDeleted}
+            </Chip>
+          )}
         </div>
         <div className="flex items-center">
           <Button
@@ -283,7 +291,7 @@ export default function CaseEditor({
               </Badge>
             }
             size="sm"
-            isDisabled={!tokenContext.isProjectDeveloper(Number(projectId))}
+            isDisabled={!canEdit}
             color="primary"
             isLoading={isUpdating}
             onPress={async () => {
@@ -323,6 +331,7 @@ export default function CaseEditor({
       <div className="p-5">
         <h6 className="font-bold">{messages.basic}</h6>
         <Input
+          isReadOnly={isDeleted}
           size="sm"
           type="text"
           variant="bordered"
@@ -337,6 +346,7 @@ export default function CaseEditor({
         />
 
         <Textarea
+          isReadOnly={isDeleted}
           size="sm"
           variant="bordered"
           label={messages.description}
@@ -349,6 +359,7 @@ export default function CaseEditor({
         />
 
         <CaseTagsEditor
+          isDisabled={isDeleted}
           projectId={projectId}
           selectedTags={selectedTags}
           onChange={(tags) => {
@@ -360,6 +371,7 @@ export default function CaseEditor({
 
         <div>
           <Select
+            isDisabled={isDeleted}
             size="sm"
             variant="bordered"
             selectedKeys={[priorities[testCase.priority].uid]}
@@ -384,6 +396,7 @@ export default function CaseEditor({
 
         <div>
           <Select
+            isDisabled={isDeleted}
             size="sm"
             variant="bordered"
             selectedKeys={[testTypes[testCase.type].uid]}
@@ -405,6 +418,7 @@ export default function CaseEditor({
 
         <div>
           <Select
+            isDisabled={isDeleted}
             size="sm"
             variant="bordered"
             selectedKeys={[templates[testCase.template].uid]}
@@ -430,6 +444,7 @@ export default function CaseEditor({
             <h6 className="font-bold">{messages.testDetail}</h6>
             <div className="flex">
               <Textarea
+                isReadOnly={isDeleted}
                 size="sm"
                 variant="bordered"
                 label={messages.preconditions}
@@ -441,6 +456,7 @@ export default function CaseEditor({
               />
 
               <Textarea
+                isReadOnly={isDeleted}
                 size="sm"
                 variant="bordered"
                 label={messages.expectedResult}
@@ -459,7 +475,7 @@ export default function CaseEditor({
               <Button
                 startContent={<Plus size={16} />}
                 size="sm"
-                isDisabled={!tokenContext.isProjectDeveloper(Number(projectId))}
+                isDisabled={!canEdit}
                 color="primary"
                 className="ms-3"
                 onPress={() => onPlusClick(1)}
@@ -469,7 +485,7 @@ export default function CaseEditor({
             </div>
             {testCase.Steps && (
               <CaseStepsEditor
-                isDisabled={!tokenContext.isProjectDeveloper(Number(projectId))}
+                isDisabled={!canEdit}
                 steps={testCase.Steps}
                 onStepUpdate={onStepUpdate}
                 onStepPlus={onPlusClick}
@@ -484,7 +500,7 @@ export default function CaseEditor({
         <h6 className="font-bold">{messages.attachments}</h6>
         {testCase.Attachments && (
           <AttachmentsEditor
-            isDisabled={!tokenContext.isProjectDeveloper(Number(projectId))}
+            isDisabled={!canEdit}
             attachments={testCase.Attachments}
             onAttachmentDownload={(attachmentId: number, downloadFileName: string) =>
               fetchDownloadAttachment(tokenContext.token.access_token, attachmentId, downloadFileName)

@@ -12,7 +12,9 @@ export default async function Page({
 }) {
   const { projectId, runId, caseId, locale } = await params;
   const t = await getTranslations('Run');
+  const caseT = await getTranslations('Case');
   const messages: RunDetailMessages = {
+    caseDeleted: caseT('case_deleted'),
     title: t('title'),
     description: t('description'),
     priority: t('priority'),

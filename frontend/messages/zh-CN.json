@@ -282,6 +282,7 @@
   },
   "Case": {
     "back_to_cases": "返回测试用例列表",
+    "case_deleted": "Case deleted",
     "updating": "更新中...",
     "update": "更新",
     "updated_test_case": "测试用例已更新",
@@ -345,6 +346,7 @@
   },
   "Run": {
     "back_to_runs": "返回测试运行列表",
+    "deleted_folders": "Deleted folders",
     "updating": "更新中...",
     "update": "更新",
     "updated_test_run": "测试运行已更新",

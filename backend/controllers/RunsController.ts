@@ -37,6 +37,7 @@ interface RunRow {
   projectId: number;
   createdAt: Date;
   updatedAt: Date;
+  deletedAt: Date | null;
 }
 
 interface ExportedRunCase extends RunCaseRow {
@@ -78,6 +79,7 @@ const toCsvRow = (rc: ExportedRunCase) => ({
   automationStatus: automationStatus[rc.Case.automationStatus] || rc.Case.automationStatus,
   tags: rc.Case.Tags.map((tag) => tag.name).join(', '),
   status: testRunCaseStatus[rc.status] || rc.status,
+  caseDeleted: rc.Case.deletedAt ? 'yes' : '',
 });
 
 // Static paths first: tsoa registers in declaration order.
@@ -103,12 +105,13 @@ export class RunsController extends Controller {
       const runCases = (await RunCase.findAll({
         where: { runId },
         order: [['id', 'ASC']],
-        include: [{ model: Case, include: [tagInclude(undefined)] }],
+        // paranoid: false keeps a deleted case's results in the export, marked by deletedAt
+        include: [{ model: Case, paranoid: false, include: [tagInclude(undefined)] }],
       })) as unknown as ExportedRunCase[];
 
       if (type === 'xml') {
         const folderIds = [...new Set(runCases.map((rc) => rc.Case.folderId))];
-        const folders = await Folder.findAll({ where: { id: folderIds }, attributes: ['id', 'name'] });
+        const folders = await Folder.findAll({ where: { id: folderIds }, attributes: ['id', 'name'], paranoid: false });
         res.setHeader('Content-Type', 'application/xml');
         res.send(toJUnit(runCases, new Map(folders.map((f) => [f.id, f.name]))));
         return;

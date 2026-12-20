@@ -19,6 +19,7 @@ interface ProjectRow {
   userId: number;
   createdAt: Date;
   updatedAt: Date;
+  deletedAt: Date | null;
 }
 
 interface ProjectWithFolders extends ProjectRow {
