@@ -162,7 +162,7 @@ export default function RunEditor({
         const tree = buildFolderTree(foldersData);
         setTreeData(tree);
         setSelectedFolder(foldersData[0]);
-        initTestCases();
+        await initTestCases();
         const membersData = await fetchProjectMembersForRun(tokenContext.token.access_token, projectId);
         setMembers(membersData || []);
       } catch (error: unknown) {

@@ -13,17 +13,13 @@ async function fetchTags(jwt: string, projectId: string) {
 
   const url = `${apiServer}/tags?projectId=${projectId}`;
 
-  try {
-    const response = await fetch(url, fetchOptions);
+  const response = await fetch(url, fetchOptions);
 
-    if (!response.ok) {
-      throw new Error(`HTTP error! Status: ${response.status}`);
-    }
-    const data = await response.json();
-    return data || [];
-  } catch (error: unknown) {
-    logError('Error fetching case tags', error);
+  if (!response.ok) {
+    throw new Error(`HTTP error! Status: ${response.status}`);
   }
+  const data = await response.json();
+  return data || [];
 }
 
 async function createTag(jwt: string, projectId: string, tagName: string) {

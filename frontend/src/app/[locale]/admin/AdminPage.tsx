@@ -20,7 +20,7 @@ type Props = {
   locale: LocaleCodeType;
 };
 
-async function fetchUsers(jwt: string) {
+export async function fetchUsers(jwt: string) {
   const fetchOptions = {
     method: 'GET',
     headers: {
@@ -31,16 +31,12 @@ async function fetchUsers(jwt: string) {
 
   const url = `${apiServer}/users`;
 
-  try {
-    const response = await fetch(url, fetchOptions);
-    if (!response.ok) {
-      throw new Error(`HTTP error! Status: ${response.status}`);
-    }
-    const data = await response.json();
-    return data;
-  } catch (error: unknown) {
-    logError('Error fetching data:', error);
+  const response = await fetch(url, fetchOptions);
+  if (!response.ok) {
+    throw new Error(`HTTP error! Status: ${response.status}`);
   }
+  const data = await response.json();
+  return data;
 }
 
 async function createUser(

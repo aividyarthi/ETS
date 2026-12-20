@@ -13,16 +13,12 @@ async function findUser(jwt: string, userId: number) {
 
   const url = `${apiServer}/users/find/${userId}`;
 
-  try {
-    const response = await fetch(url, fetchOptions);
-    if (!response.ok) {
-      throw new Error(`HTTP error! Status: ${response.status}`);
-    }
-    const data = await response.json();
-    return data;
-  } catch (error: unknown) {
-    logError('Error fetching data:', error);
+  const response = await fetch(url, fetchOptions);
+  if (!response.ok) {
+    throw new Error(`HTTP error! Status: ${response.status}`);
   }
+  const data = await response.json();
+  return data;
 }
 
 async function searchUsers(jwt: string, projectId: number, searchText: string) {
@@ -36,16 +32,12 @@ async function searchUsers(jwt: string, projectId: number, searchText: string) {
 
   const url = `${apiServer}/users/search?projectId=${projectId}&search=${searchText}`;
 
-  try {
-    const response = await fetch(url, fetchOptions);
-    if (!response.ok) {
-      throw new Error(`HTTP error! Status: ${response.status}`);
-    }
-    const data = await response.json();
-    return data;
-  } catch (error: unknown) {
-    logError('Error fetching data:', error);
+  const response = await fetch(url, fetchOptions);
+  if (!response.ok) {
+    throw new Error(`HTTP error! Status: ${response.status}`);
   }
+  const data = await response.json();
+  return data;
 }
 
 async function updateUserRole(jwt: string, userId: number, newRole: number) {

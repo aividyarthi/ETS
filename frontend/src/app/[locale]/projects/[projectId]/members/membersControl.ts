@@ -13,16 +13,12 @@ async function fetchProjectMembers(jwt: string, projectId: string) {
 
   const url = `${apiServer}/members?projectId=${projectId}`;
 
-  try {
-    const response = await fetch(url, fetchOptions);
-    if (!response.ok) {
-      throw new Error(`HTTP error! Status: ${response.status}`);
-    }
-    const data = await response.json();
-    return data;
-  } catch (error: unknown) {
-    logError('Error fetching data:', error);
+  const response = await fetch(url, fetchOptions);
+  if (!response.ok) {
+    throw new Error(`HTTP error! Status: ${response.status}`);
   }
+  const data = await response.json();
+  return data;
 }
 
 async function addMember(jwt: string, userId: number, projectId: number) {
