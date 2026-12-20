@@ -26,7 +26,6 @@ export class CaseTagsController extends Controller {
       if (caseId === undefined || !Array.isArray(tagIds)) {
         throw new HttpError(400, { error: 'caseId and tagIds[] are required' });
       }
-      if (tagIds.length > 5) throw new HttpError(400, { error: 'Maximum of 5 tags allowed' });
       await inWrite(req, (ctx) => service.updateCaseTags(ctx, caseId, tagIds));
       return { message: 'Tags updated successfully' };
     });

@@ -2,7 +2,7 @@ import { Op, UniqueConstraintError } from 'sequelize';
 import { HttpError } from '../http/errors.js';
 import { Case, CaseTag, Tags } from '../models/index.js';
 import { canonicalJson, record, recordChanges, snapshot } from './audit.js';
-import { folderProjectId } from './cases.js';
+import { folderProjectId, touchCase } from './cases.js';
 import type { WriteContext } from './context.js';
 
 const notUnique = () => new HttpError(409, { error: 'Tag name must be unique' });
@@ -60,6 +60,7 @@ const tagList = async (ctx: WriteContext, caseId: number) => {
 /** Makes the case's tags exactly tagIds; unknown tag IDs are skipped. */
 export async function updateCaseTags(ctx: WriteContext, caseId: number, tagIds: number[]): Promise<void> {
   const { transaction } = ctx;
+  if (tagIds.length > 5) throw new HttpError(400, { error: 'Maximum of 5 tags allowed' });
   const testcase = await Case.findByPk(caseId, { transaction });
   if (!testcase) throw new HttpError(404, { error: 'Case not found' });
   const before = await tagList(ctx, caseId);
@@ -79,5 +80,6 @@ export async function updateCaseTags(ctx: WriteContext, caseId: number, tagIds: 
     const projectId = await folderProjectId(ctx, testcase.folderId);
     const entry = { action: 'case.tags_update', entityType: 'case', entityId: caseId, projectId };
     await record(ctx, { ...entry, before: { tags: before }, after: { tags: after } });
+    await touchCase(ctx, caseId);
   }
 }

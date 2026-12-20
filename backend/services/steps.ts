@@ -2,7 +2,7 @@ import { HttpError } from '../http/errors.js';
 import type { Id } from '../http/types.js';
 import { CaseStep, Step } from '../models/index.js';
 import { canonicalJson, record } from './audit.js';
-import { folderProjectId, liveCase } from './cases.js';
+import { folderProjectId, liveCase, touchCase } from './cases.js';
 import type { WriteContext } from './context.js';
 
 export interface StepChange {
@@ -62,6 +62,7 @@ export async function updateSteps(
     const projectId = await folderProjectId(ctx, testcase.folderId);
     const entry = { action: 'case.steps_update', entityType: 'case', entityId: caseId, projectId };
     await record(ctx, { ...entry, before: { steps: before }, after: { steps: after } });
+    await touchCase(ctx, caseId);
   }
   return results;
 }
