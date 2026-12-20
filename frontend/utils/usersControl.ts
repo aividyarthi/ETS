@@ -115,7 +115,8 @@ async function updatePassword(jwt: string, currentPassword: string, newPassword:
     const response = await fetch(url, fetchOptions);
     if (!response.ok) {
       const errorText = await response.text();
-      throw new Error(errorText || `HTTP error! Status: ${response.status}`);
+      // cause carries the status: 400 means the current password was wrong.
+      throw new Error(errorText || `HTTP error! Status: ${response.status}`, { cause: response.status });
     }
     const data = await response.json();
     return data;
