@@ -167,9 +167,14 @@ function auditWhere(f: AuditFilters): WhereOptions<AuditEvent> {
   };
 }
 
-/** One record's events, newest first, at most 500. */
+/** One record's events, newest first, at most 500; without ip and userAgent, which only the admin log shows. */
 export const findHistory = (entityType: string, entityId: number) =>
-  AuditEvent.findAll({ where: { entityType, entityId }, order: [['id', 'DESC']], limit: 500 });
+  AuditEvent.findAll({
+    where: { entityType, entityId },
+    attributes: { exclude: ['ip', 'userAgent'] },
+    order: [['id', 'DESC']],
+    limit: 500,
+  });
 
 export const AUDIT_PAGE_SIZE = 50;
 

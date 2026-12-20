@@ -7,6 +7,9 @@ import { canSeeProject, checkAdmin } from '../auth/access.js';
 import { findHistory } from '../services/audit.js';
 import type { AuditEventRow } from './AuditController.js';
 
+/** An audit event as record history shows it: the actor's ip and user agent are left out. */
+type HistoryEventRow = Omit<AuditEventRow, 'ip' | 'userAgent'>;
+
 type EntityType = 'project' | 'folder' | 'case' | 'tag' | 'run' | 'run_case' | 'member' | 'user';
 
 @Route('history')
@@ -22,7 +25,7 @@ export class HistoryController extends Controller {
     @Request() req: express.Request,
     @Query() entityType: EntityType,
     @Query() entityId: Id
-  ): Promise<AuditEventRow[]> {
+  ): Promise<HistoryEventRow[]> {
     return guard('Internal Server Error', async () => {
       const events = await findHistory(entityType, entityId);
       if (!events.length) return [];
@@ -30,7 +33,7 @@ export class HistoryController extends Controller {
       const { projectId } = events[0];
       if (projectId === null) checkAdmin(user);
       else if (!(await canSeeProject(user, projectId))) throw new HttpError(403, { error: 'Forbidden' });
-      return events as unknown as AuditEventRow[];
+      return events as unknown as HistoryEventRow[];
     });
   }
 }
