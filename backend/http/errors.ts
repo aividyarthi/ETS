@@ -1,4 +1,4 @@
-import type { ErrorRequestHandler } from 'express';
+import type { ErrorRequestHandler, Response } from 'express';
 import { ValidateError } from 'tsoa';
 
 export class HttpError extends Error {
@@ -20,11 +20,13 @@ export async function guard<T>(body500: string | object, fn: () => Promise<T>): 
   }
 }
 
+/** String bodies go out as text, objects as JSON. */
+export const sendHttpError = (res: Response, err: HttpError) =>
+  typeof err.body === 'string' ? res.status(err.status).send(err.body) : res.status(err.status).json(err.body);
+
 export const errorHandler: ErrorRequestHandler = (err, _req, res, next) => {
   if (res.headersSent) return next(err);
-  if (err instanceof HttpError) {
-    return typeof err.body === 'string' ? res.status(err.status).send(err.body) : res.status(err.status).json(err.body);
-  }
+  if (err instanceof HttpError) return sendHttpError(res, err);
   if (err instanceof ValidateError) {
     return res.status(400).json({ error: 'Invalid request', details: err.fields });
   }

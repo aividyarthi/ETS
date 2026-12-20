@@ -1,0 +1,199 @@
+import type express from 'express';
+import { roles, memberRoles } from '../routes/users/authSettings.js';
+import { HttpError } from '../http/errors.js';
+import {
+  Case,
+  CaseAttachment,
+  Folder,
+  Member,
+  Project,
+  Run,
+  RunCase,
+  RunCaseAttachment,
+  type User,
+} from '../models/index.js';
+
+export type Level = 'owner' | 'manager' | 'developer' | 'reporter' | 'visible';
+export type Source = 'projectId' | 'folderId' | 'caseId' | 'runId' | 'runCaseId' | 'attachmentId' | 'commentable';
+
+type Id = string | number;
+type ProjectWithMembers = Project & { Members?: Member[] };
+
+const forbidden = () => new HttpError(403, { error: 'Forbidden' });
+const roleIndex = (uid: string) => memberRoles.findIndex((entry) => entry.uid === uid);
+
+/** Legacy verifyAdmin: only the administrator role passes. */
+export function checkAdmin(user: User): void {
+  if (user.role !== roles.findIndex((entry) => entry.uid === 'administrator')) throw forbidden();
+}
+
+// Params-only read (legacy verifyProjectOwner and the attachment checks). Named route params are strings; Express
+// types allow string[] for wildcard params only.
+const paramFrom = (req: express.Request, name: string) => req.params[name] as string | undefined;
+
+const query = (req: express.Request, name: string, required: string) => {
+  const value = req.query[name];
+  // A repeated key gives an array: refuse it, so the check and the handler can't see different IDs.
+  if (value !== undefined && typeof value !== 'string') throw new HttpError(400, { error: required });
+  return value;
+};
+
+/** Legacy `req.params[name] || req.query[name]`, 400 when absent. */
+function idFrom(req: express.Request, name: string, required = `${name} is required`): string {
+  const value = query(req, name, required);
+  const id = paramFrom(req, name) || value;
+  if (!id) throw new HttpError(400, { error: required });
+  return id;
+}
+
+// Each role rule (legacy isDeveloper / isReporter / isVisible): one query for the project and the user's membership.
+// A missing project fails the rule (403), it is not a 404.
+async function hasRole(level: 'developer' | 'reporter' | 'visible', projectId: Id, userId: number) {
+  const project = (await Project.findOne({
+    where: { id: projectId },
+    include: [{ model: Member, where: { userId }, required: false }],
+  })) as ProjectWithMembers | null;
+  if (!project) return false;
+  if (level === 'visible' && project.isPublic) return true;
+  if (project.userId === userId) return true;
+  const member = project.Members && project.Members[0];
+  if (!member) return false;
+  if (level === 'visible') return true;
+  const allowed = level === 'developer' ? ['manager', 'developer'] : ['manager', 'developer', 'reporter'];
+  return allowed.some((uid) => member.role === roleIndex(uid));
+}
+
+// Legacy manager checks: owner, or a member with the manager role (separate member query).
+async function isManager(project: Project, userId: number) {
+  if (project.userId === userId) return true;
+  const member = await Member.findOne({ where: { userId, projectId: project.id } });
+  return !!member && member.role === roleIndex('manager');
+}
+
+// Project ID lookups, each with the legacy 404 text.
+async function projectOfFolder(req: express.Request) {
+  const folder = await Folder.findByPk(idFrom(req, 'folderId'));
+  const projectId = folder && folder.projectId;
+  if (!projectId) throw new HttpError(404, 'failed to find projectId');
+  return projectId;
+}
+
+async function projectOfCase(req: express.Request) {
+  const testCase = (await Case.findByPk(idFrom(req, 'caseId'), {
+    include: { model: Folder, include: [Project] },
+  })) as (Case & { Folder?: Folder & { Project?: Project } }) | null;
+  const projectId = testCase && testCase.Folder && testCase.Folder.Project && testCase.Folder.Project.id;
+  if (!projectId) throw new HttpError(404, 'failed to find projectId');
+  return projectId;
+}
+
+async function projectOfRun(req: express.Request) {
+  const run = await Run.findByPk(idFrom(req, 'runId'));
+  const projectId = run && run.projectId;
+  if (!projectId) throw new HttpError(404, 'failed to find projectId');
+  return projectId;
+}
+
+async function projectOfRunCase(runCaseId: Id) {
+  const runCase = await RunCase.findByPk(runCaseId);
+  const runId = runCase && runCase.runId;
+  if (!runId) throw new HttpError(404, 'failed to find runId');
+  const run = await Run.findByPk(runId);
+  const projectId = run && run.projectId;
+  if (!projectId) throw new HttpError(404, 'failed to find projectId');
+  return projectId;
+}
+
+async function projectOfCommentable(req: express.Request) {
+  const required = 'commentableType and commentableId are required';
+  const commentableType = idFrom(req, 'commentableType', required);
+  const commentableId = idFrom(req, 'commentableId', required);
+  // Only run case comments exist in the app; other types are refused rather than left unchecked
+  if (commentableType !== 'RunCase') throw new HttpError(400, { error: 'unsupported commentableType' });
+  return projectOfRunCase(commentableId);
+}
+
+async function projectOfCaseAttachmentRow(caseAttachment: CaseAttachment | null) {
+  const testCase = caseAttachment && (await Case.findByPk(caseAttachment.caseId));
+  const folder = testCase && (await Folder.findByPk(testCase.folderId));
+  return folder && folder.projectId;
+}
+
+const projectOfCaseAttachment = async (attachmentId?: string) =>
+  projectOfCaseAttachmentRow(await CaseAttachment.findOne({ where: { attachmentId } }));
+
+// A case attachment, else a run case attachment.
+async function projectOfAnyAttachment(attachmentId?: string) {
+  const caseAttachment = await CaseAttachment.findOne({ where: { attachmentId } });
+  if (caseAttachment) return projectOfCaseAttachmentRow(caseAttachment);
+  const runCaseAttachment = await RunCaseAttachment.findOne({ where: { attachmentId } });
+  const runCase = runCaseAttachment && (await RunCase.findByPk(runCaseAttachment.runCaseId));
+  const run = runCase && (await Run.findByPk(runCase.runId));
+  return run && run.projectId;
+}
+
+type Rule = (req: express.Request, userId: number) => Promise<boolean>;
+
+const byRole =
+  (level: 'developer' | 'reporter' | 'visible', projectOf: (req: express.Request) => Promise<Id>): Rule =>
+  async (req, userId) =>
+    hasRole(level, await projectOf(req), userId);
+
+const attachment =
+  (level: 'developer' | 'visible', projectOf: (attachmentId?: string) => Promise<Id | null>): Rule =>
+  async (req, userId) => {
+    const projectId = await projectOf(paramFrom(req, 'attachmentId'));
+    if (!projectId) throw new HttpError(404, 'Attachment not found');
+    return hasRole(level, projectId, userId);
+  };
+
+const projectIdOf = async (req: express.Request) => idFrom(req, 'projectId');
+const runCaseOf = (req: express.Request) => projectOfRunCase(idFrom(req, 'runCaseId'));
+
+// One rule per legacy middleware function; a (level, source) pair missing here has no legacy check.
+const RULES: Partial<Record<`${Level}:${Source}`, Rule>> = {
+  'owner:projectId': async (req, userId) => {
+    const projectId = paramFrom(req, 'projectId');
+    if (!projectId) throw new HttpError(400, { error: 'projectId is required' });
+    const project = await Project.findByPk(projectId);
+    if (!project) throw new HttpError(404, 'Project not found');
+    return project.userId === userId;
+  },
+  'manager:projectId': async (req, userId) => {
+    const project = await Project.findByPk(idFrom(req, 'projectId'));
+    if (!project) throw new HttpError(404, 'Project not found');
+    return isManager(project, userId);
+  },
+  'manager:runId': async (req, userId) => {
+    const run = await Run.findByPk(idFrom(req, 'runId'));
+    if (!run) throw new HttpError(404, 'Run not found');
+    const project = await Project.findByPk(run.projectId);
+    if (!project) throw new HttpError(404, 'Project not found');
+    return isManager(project, userId);
+  },
+  'developer:projectId': byRole('developer', projectIdOf),
+  'developer:folderId': byRole('developer', projectOfFolder),
+  'developer:caseId': byRole('developer', projectOfCase),
+  'developer:attachmentId': attachment('developer', projectOfCaseAttachment),
+  'reporter:projectId': byRole('reporter', projectIdOf),
+  'reporter:runId': byRole('reporter', projectOfRun),
+  'reporter:runCaseId': byRole('reporter', runCaseOf),
+  'reporter:commentable': byRole('reporter', projectOfCommentable),
+  'visible:projectId': byRole('visible', projectIdOf),
+  'visible:folderId': byRole('visible', projectOfFolder),
+  'visible:caseId': byRole('visible', projectOfCase),
+  'visible:runId': byRole('visible', projectOfRun),
+  'visible:runCaseId': byRole('visible', runCaseOf),
+  'visible:commentable': byRole('visible', projectOfCommentable),
+  'visible:attachmentId': attachment('visible', projectOfAnyAttachment),
+};
+
+/**
+ * Check that user may act on the project the request names, exactly as the legacy verifyProject* middleware did:
+ * same ID source, lookups, 400/404 bodies, then 403 { error: 'Forbidden' }. An unsupported pair throws an Error.
+ */
+export async function checkProjectAccess(user: User, level: Level, source: Source, req: express.Request) {
+  const rule = RULES[`${level}:${source}`];
+  if (!rule) throw new Error(`no access check for ${level}:${source}`);
+  if (!(await rule(req, user.id))) throw forbidden();
+}
