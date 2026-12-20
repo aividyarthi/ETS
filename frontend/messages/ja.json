@@ -187,7 +187,8 @@
     "user_added": "ユーザーを追加しました",
     "user_deactivated": "ユーザーを無効にしました",
     "user_reactivated": "ユーザーを再び有効にしました",
-    "action_failed": "操作に失敗しました"
+    "action_failed": "操作に失敗しました",
+    "password_reset": "パスワードをリセットしました"
   },
   "Projects": {
     "project_list": "プロジェクト一覧",
