@@ -1,0 +1,178 @@
+import type express from 'express';
+import Papa from 'papaparse';
+import { literal } from 'sequelize';
+import { create } from 'xmlbuilder2';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Path,
+  Post,
+  Put,
+  Query,
+  Request,
+  Route,
+  Security,
+  SuccessResponse,
+  Tags,
+} from '@tsoa/runtime';
+import { HttpError, guard } from '../http/errors.js';
+import type { Id } from '../http/types.js';
+import { Case, Folder, Run, RunCase } from '../models/index.js';
+import { contentDisposition, toSafeFileName } from '../config/contentDisposition.js';
+import { automationStatus, priorities, testRunCaseStatus, testRunStatus, testTypes } from '../config/enums.js';
+import { inWrite } from '../services/context.js';
+import { tagInclude } from '../services/cases.js';
+import * as service from '../services/runs.js';
+import type { CaseWithTags } from './CasesController.js';
+import type { RunCaseRow } from './RunCasesController.js';
+
+interface RunRow {
+  id: number;
+  name: string;
+  configurations: string | null;
+  description: string | null;
+  state: number | null;
+  projectId: number;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+interface ExportedRunCase extends RunCaseRow {
+  Case: CaseWithTags;
+}
+
+const INTERNAL = 'Internal Server Error';
+
+// JUnit has passed, failed and skipped only: untested (0) and retest (3) are left out.
+function toJUnit(runCases: ExportedRunCase[], folderNames: Map<number, string>): string {
+  const byFolder = new Map<number, ExportedRunCase[]>();
+  for (const rc of runCases.filter((r) => [1, 2, 4].includes(r.status))) {
+    byFolder.set(rc.Case.folderId, [...(byFolder.get(rc.Case.folderId) ?? []), rc]);
+  }
+  const root = create({ version: '1.0' }).ele('testsuites');
+  for (const [folderId, cases] of byFolder) {
+    const folderName = folderNames.get(folderId) ?? '';
+    const suite = root.ele('testsuite', {
+      name: folderName,
+      tests: cases.length,
+      failures: cases.filter((c) => c.status === 2).length,
+      skipped: cases.filter((c) => c.status === 4).length,
+    });
+    for (const rc of cases) {
+      const testCase = suite.ele('testcase', { name: rc.Case.title, classname: folderName, time: '0' });
+      if (rc.status === 2) testCase.ele('failure', { message: 'Test failed' }).txt('Test case failed.');
+      else if (rc.status === 4) testCase.ele('skipped', { message: 'skipped' });
+    }
+  }
+  return root.end({ prettyPrint: true });
+}
+
+const toCsvRow = (rc: ExportedRunCase) => ({
+  id: rc.Case.id,
+  title: rc.Case.title,
+  state: testRunStatus[rc.Case.state] || rc.Case.state,
+  priority: priorities[rc.Case.priority] || rc.Case.priority,
+  type: testTypes[rc.Case.type] || rc.Case.type,
+  automationStatus: automationStatus[rc.Case.automationStatus] || rc.Case.automationStatus,
+  tags: rc.Case.Tags.map((tag) => tag.name).join(', '),
+  status: testRunCaseStatus[rc.status] || rc.status,
+});
+
+// Static paths first: tsoa registers in declaration order.
+@Route('runs')
+@Tags('runs')
+export class RunsController extends Controller {
+  /** Export a run's cases as JUnit XML, JSON or CSV (an attachment). */
+  @Get('download/{runId}')
+  @Security('jwt', ['visible:runId'])
+  public async downloadRun(
+    @Request() req: express.Request,
+    @Path() runId: Id,
+    @Query() type?: string
+  ): Promise<ExportedRunCase[] | undefined> {
+    return guard(INTERNAL, async () => {
+      const run = await Run.findByPk(runId);
+      if (!run) throw new HttpError(404, 'Run not found');
+      // set on the response itself, like before: the 400 below carries them too
+      const res = req.res as express.Response;
+      res.setHeader('Access-Control-Expose-Headers', 'Content-Disposition');
+      res.setHeader('Content-Disposition', contentDisposition(`${toSafeFileName(run.name)}.${type}`));
+
+      const runCases = (await RunCase.findAll({
+        where: { runId },
+        order: [['id', 'ASC']],
+        include: [{ model: Case, include: [tagInclude(undefined)] }],
+      })) as unknown as ExportedRunCase[];
+
+      if (type === 'xml') {
+        const folderIds = [...new Set(runCases.map((rc) => rc.Case.folderId))];
+        const folders = await Folder.findAll({ where: { id: folderIds }, attributes: ['id', 'name'] });
+        res.setHeader('Content-Type', 'application/xml');
+        res.send(toJUnit(runCases, new Map(folders.map((f) => [f.id, f.name]))));
+        return;
+      }
+      if (type === 'json') return runCases;
+      if (type === 'csv') {
+        res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+        res.send(Papa.unparse(runCases.map(toCsvRow), { quotes: true, skipEmptyLines: true }));
+        return;
+      }
+      throw new HttpError(400, { error: 'Unsupported type. Use ?type=xml or ?type=json or ?type=csv' });
+    });
+  }
+
+  // a missing projectId is answered by the visible:projectId check (400 'projectId is required')
+  @Get()
+  @Security('jwt', ['visible:projectId'])
+  public async listRuns(@Query() projectId: Id): Promise<RunRow[]> {
+    return guard(INTERNAL, () => Run.findAll({ where: { projectId } }));
+  }
+
+  @Get('{runId}')
+  @Security('jwt', ['visible:runId'])
+  public async showRun(@Path() runId: Id): Promise<{ run: RunRow; statusCounts: { status: number; count: number }[] }> {
+    return guard(INTERNAL, async () => {
+      const run = await Run.findByPk(runId);
+      if (!run) throw new HttpError(404, 'Run not found');
+      const statusCounts = await RunCase.findAll({
+        attributes: ['status', [literal('COUNT(*)::int'), 'count']],
+        where: { runId: run.id },
+        group: ['status'],
+      });
+      return { run, statusCounts: statusCounts as unknown as { status: number; count: number }[] };
+    });
+  }
+
+  /** name is optional here so a missing or empty one gets the hand-written 400. */
+  @Post()
+  @Security('jwt', ['reporter:projectId'])
+  public async createRun(
+    @Request() req: express.Request,
+    @Query() projectId: Id,
+    @Body() body: service.RunFields
+  ): Promise<RunRow> {
+    return guard({ error: 'Internal server error' }, async () => {
+      if (!body.name) throw new HttpError(400, { error: 'Name and projectId are required' });
+      return inWrite(req, (ctx) => service.createRun(ctx, projectId, body));
+    });
+  }
+
+  @Put('{runId}')
+  @Security('jwt', ['reporter:runId'])
+  public async updateRun(
+    @Request() req: express.Request,
+    @Path() runId: Id,
+    @Body() body: service.RunFields
+  ): Promise<RunRow> {
+    return guard(INTERNAL, () => inWrite(req, (ctx) => service.updateRun(ctx, runId, body)));
+  }
+
+  @Delete('{runId}')
+  @SuccessResponse(204, 'No Content')
+  @Security('jwt', ['reporter:runId'])
+  public async deleteRun(@Request() req: express.Request, @Path() runId: Id): Promise<void> {
+    return guard(INTERNAL, () => inWrite(req, (ctx) => service.deleteRun(ctx, runId)));
+  }
+}
