@@ -16,6 +16,7 @@ import {
 } from '@tsoa/runtime';
 import { HttpError, guard } from '../http/errors.js';
 import { Tags as TagModel } from '../models/index.js';
+import type { Id } from '../http/types.js';
 import { inWrite } from '../services/context.js';
 import * as service from '../services/tags.js';
 
@@ -29,7 +30,7 @@ interface Tag {
 }
 
 interface TagBody {
-  name?: string;
+  name?: string | null;
 }
 
 const INTERNAL = { error: 'Internal server error' };
@@ -46,7 +47,7 @@ function trimmedName(name: string) {
 export class TagsController extends Controller {
   @Get()
   @Security('jwt', ['visible:projectId'])
-  public async listTags(@Query() projectId?: number): Promise<Tag[]> {
+  public async listTags(@Query() projectId?: Id): Promise<Tag[]> {
     return guard(INTERNAL, async () => {
       if (projectId === undefined) throw badRequest('projectId is required');
       return TagModel.findAll({ where: { projectId }, order: [['name', 'ASC']] });
@@ -55,7 +56,7 @@ export class TagsController extends Controller {
 
   @Get('{tagId}')
   @Security('jwt', ['visible:projectId'])
-  public async getTag(@Path() tagId: number, @Query() projectId?: number): Promise<Tag> {
+  public async getTag(@Path() tagId: Id, @Query() projectId?: Id): Promise<Tag> {
     return guard(INTERNAL, async () => {
       if (projectId === undefined) throw badRequest('tagId and projectId are required');
       const tag = await TagModel.findOne({ where: { projectId, id: tagId } });
@@ -70,7 +71,7 @@ export class TagsController extends Controller {
   public async createTag(
     @Request() req: express.Request,
     @Body() body: TagBody,
-    @Query() projectId?: number
+    @Query() projectId?: Id
   ): Promise<Tag> {
     return guard(INTERNAL, async () => {
       if (!body.name || projectId === undefined) throw badRequest('name and projectId are required');
@@ -83,9 +84,9 @@ export class TagsController extends Controller {
   @Security('jwt', ['developer:projectId'])
   public async updateTag(
     @Request() req: express.Request,
-    @Path() tagId: number,
+    @Path() tagId: Id,
     @Body() body: TagBody,
-    @Query() projectId?: number
+    @Query() projectId?: Id
   ): Promise<Tag> {
     return guard(INTERNAL, async () => {
       if (projectId === undefined) throw badRequest('tagId and projectId are required');
@@ -97,11 +98,7 @@ export class TagsController extends Controller {
 
   @Delete('{tagId}')
   @Security('jwt', ['developer:projectId'])
-  public async deleteTag(
-    @Request() req: express.Request,
-    @Path() tagId: number,
-    @Query() projectId?: number
-  ): Promise<void> {
+  public async deleteTag(@Request() req: express.Request, @Path() tagId: Id, @Query() projectId?: Id): Promise<void> {
     return guard(INTERNAL, async () => {
       if (projectId === undefined) throw badRequest('tagId and projectId are required');
       await inWrite(req, (ctx) => service.deleteTag(ctx, projectId, tagId));

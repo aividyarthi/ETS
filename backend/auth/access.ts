@@ -46,9 +46,11 @@ function valueFrom(req: express.Request, name: string, required = `${name} is re
   return id;
 }
 
-// A present ID that is not all digits would reach Postgres and fail as a 500; answer like tsoa's ValidateError.
+// A present ID that is not an integer column value would reach Postgres and fail as a 500; answer like tsoa's
+// ValidateError (this check runs before tsoa validates the parameters).
 function numeric<T extends string | undefined>(id: T): T {
-  if (id !== undefined && !/^\d+$/.test(id)) throw new HttpError(400, { error: 'Invalid request' });
+  if (id !== undefined && (!/^\d+$/.test(id) || Number(id) > 2147483647))
+    throw new HttpError(400, { error: 'Invalid request' });
   return id;
 }
 
