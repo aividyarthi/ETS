@@ -322,15 +322,8 @@ export default function verifyEditableMiddleware(sequelize) {
       return res.status(400).json({ error: 'commentableType and commentableId are required' });
     }
 
-    if (commentableType === 'Run') {
-      // not implemented yet
-      next();
-      return;
-    } else if (commentableType === 'Case') {
-      // not implemented yet
-      next();
-      return;
-    } else if (commentableType === 'RunCase') {
+    // Only run case comments exist in the app; other types are refused rather than left unchecked
+    if (commentableType === 'RunCase') {
       const RunCase = defineRunCase(sequelize, DataTypes);
       const runCaseId = req.params.commentableId || req.query.commentableId;
       if (!runCaseId) {
@@ -355,6 +348,7 @@ export default function verifyEditableMiddleware(sequelize) {
         next();
         return;
       }
+      return res.status(403).json({ error: 'Forbidden' });
     } else {
       return res.status(400).json({ error: 'unsupported commentableType' });
     }
