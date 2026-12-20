@@ -128,3 +128,22 @@ export async function recordStandalone(
 ): Promise<void> {
   await sequelize.transaction((transaction) => record({ actor, transaction, request: requestInfo(req) }, entry));
 }
+
+/**
+ * A sign-in event (auth.sign_in / auth.sign_in_failed) in its own transaction. A failure to write it is logged,
+ * never turned into a different answer to the sign-in.
+ */
+export async function recordSignIn(
+  req: express.Request,
+  action: 'auth.sign_in' | 'auth.sign_in_failed',
+  user: { id: number } | null,
+  label: string,
+  after: { method: 'password' | 'sso'; reason?: string }
+): Promise<void> {
+  try {
+    const id = user?.id ?? null;
+    await recordStandalone(req, { type: 'user', id, label }, { action, entityType: 'user', entityId: id, projectId: null, after });
+  } catch (err) {
+    console.error('[audit] sign-in event not recorded', err);
+  }
+}

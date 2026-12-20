@@ -5,6 +5,7 @@ import { normalizeEmail } from '../../auth/settings.js';
 import { issueToken } from '../../auth/issueToken.js';
 import { sequelize } from '../../db.js';
 import { User } from '../../models/index.js';
+import { recordSignIn } from '../../services/audit.js';
 import { systemContext } from '../../services/context.js';
 import { createSsoUser } from '../../services/users.js';
 
@@ -65,7 +66,11 @@ if (isOIDCConfigured) {
       const user =
         (await User.findOne({ where: { email } })) ??
         (await sequelize.transaction((t) => createSsoUser(systemContext('sso-sign-in', t, req), email, username)));
-      if (!user.isActive) return res.redirect(signInURL);
+      if (!user.isActive) {
+        await recordSignIn(req, 'auth.sign_in_failed', user, email, { method: 'sso', reason: 'inactive' });
+        return res.redirect(signInURL);
+      }
+      await recordSignIn(req, 'auth.sign_in', user, user.email, { method: 'sso' });
 
       // Redirect to the frontend callback page with token data
       const tokenParam = encodeURIComponent(JSON.stringify(issueToken(user)));

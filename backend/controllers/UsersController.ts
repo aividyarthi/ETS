@@ -9,6 +9,7 @@ import { issueToken, publicUser, type PublicUser, type TokenResponse } from '../
 import { MIN_PASSWORD_LENGTH, normalizeEmail, roles } from '../auth/settings.js';
 import { SUPPORTED_LOCALES } from '../config/locale.js';
 import { sequelize } from '../db.js';
+import { recordSignIn } from '../services/audit.js';
 import { inWrite, systemContext } from '../services/context.js';
 import * as service from '../services/users.js';
 
@@ -178,15 +179,18 @@ export class UsersController extends Controller {
   public async signin(@Request() req: express.Request, @Body() body: SignInBody): Promise<TokenResponse> {
     return guard('Sign up failed', async () => {
       const { email, password } = body;
-      const fail = (reason: string) => {
+      const typed = typeof email === 'string' ? email.slice(0, 254) : '';
+      const fail = async (reason: string, user: User | null = null) => {
         console.warn('[auth] sign-in failed', { email, ip: req.ip, reason });
+        await recordSignIn(req, 'auth.sign_in_failed', user, typed, { method: 'password', reason });
         return new HttpError(401, { error: 'Authentication failed' });
       };
-      if (typeof email !== 'string' || typeof password !== 'string') throw fail('invalid_input');
+      if (typeof email !== 'string' || typeof password !== 'string') throw await fail('invalid_input');
       const user = await User.findOne({ where: { email: normalizeEmail(email) } });
-      if (!user) throw fail('unknown_email');
-      if (!user.isActive) throw fail('inactive');
-      if (!(await bcrypt.compare(password, user.password))) throw fail('wrong_password');
+      if (!user) throw await fail('unknown_email');
+      if (!user.isActive) throw await fail('inactive', user);
+      if (!(await bcrypt.compare(password, user.password))) throw await fail('wrong_password', user);
+      await recordSignIn(req, 'auth.sign_in', user, user.email, { method: 'password' });
       return issueToken(user);
     });
   }

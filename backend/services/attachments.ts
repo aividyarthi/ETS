@@ -2,9 +2,10 @@ import fs from 'fs';
 import path from 'path';
 import { uploadDir } from '../config/upload.js';
 import { HttpError } from '../http/errors.js';
-import { Attachment, CaseAttachment, Run, RunCase, RunCaseAttachment } from '../models/index.js';
+import { Attachment, CaseAttachment, RunCaseAttachment } from '../models/index.js';
 import { record } from './audit.js';
 import { folderProjectId, liveCase } from './cases.js';
+import { runCaseProjectId } from './runCases.js';
 import type { WriteContext } from './context.js';
 
 export type UploadedFile = Pick<Express.Multer.File, 'originalname' | 'filename'>;
@@ -13,12 +14,6 @@ const notFound = () => new HttpError(404, 'Attachment not found');
 
 // Attachment events are recorded on the owning case or run case; the payload names the file, never its bytes.
 const fileInfo = (a: Attachment) => ({ attachmentId: a.id, title: a.title, filename: a.filename });
-
-async function runCaseProjectId(ctx: WriteContext, runCaseId: number): Promise<number | null> {
-  const runCase = await RunCase.findByPk(runCaseId, { paranoid: false, transaction: ctx.transaction });
-  const run = runCase && (await Run.findByPk(runCase.runId, { paranoid: false, transaction: ctx.transaction }));
-  return run?.projectId ?? null;
-}
 
 const createAttachments = (ctx: WriteContext, files: UploadedFile[]) =>
   Attachment.bulkCreate(
