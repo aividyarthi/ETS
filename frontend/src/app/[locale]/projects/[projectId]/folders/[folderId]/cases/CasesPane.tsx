@@ -112,11 +112,20 @@ export default function CasesPane({
 
   const closeDialog = () => setIsCaseDialogOpen(false);
 
+  const showActionFailed = (what: string, error: unknown) => {
+    logError(what, error);
+    addToast({ title: 'Error', color: 'danger', description: context.toastMessages.actionFailed });
+  };
+
   const onSubmit = async (title: string, description: string, createMore: boolean) => {
-    const newCase = await createCase(context.token.access_token, folderId, title, description);
-    setCases([...cases, newCase]);
-    if (!createMore) {
-      closeDialog();
+    try {
+      const newCase = await createCase(context.token.access_token, folderId, title, description);
+      setCases([...cases, newCase]);
+      if (!createMore) {
+        closeDialog();
+      }
+    } catch (error: unknown) {
+      showActionFailed('Error creating case', error);
     }
   };
 
@@ -137,14 +146,22 @@ export default function CasesPane({
 
   const onConfirm = async () => {
     if (deleteCaseIds.length > 0) {
-      await deleteCases(context.token.access_token, deleteCaseIds, Number(projectId));
-      setCases(cases.filter((entry) => !deleteCaseIds.includes(entry.id)));
+      try {
+        await deleteCases(context.token.access_token, deleteCaseIds, Number(projectId));
+        setCases(cases.filter((entry) => !deleteCaseIds.includes(entry.id)));
+      } catch (error: unknown) {
+        showActionFailed('Error deleting cases', error);
+      }
       closeDeleteConfirmDialog();
     }
   };
 
   const onExportCases = async (type: string) => {
-    await exportCases(context.token.access_token, Number(folderId), type);
+    try {
+      await exportCases(context.token.access_token, Number(folderId), type);
+    } catch (error: unknown) {
+      showActionFailed('Error exporting cases', error);
+    }
   };
 
   const handleFilterChange = (search: string, priorities: number[], types: number[], tag: number[]) => {

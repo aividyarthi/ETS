@@ -86,7 +86,8 @@
   },
   "Toast": {
     "need_signed_in": "Você precisa fazer login",
-    "session_expired": "Sessão expirada"
+    "session_expired": "Sessão expirada",
+    "action_failed": "A ação falhou"
   },
   "Auth": {
     "account": "Conta",

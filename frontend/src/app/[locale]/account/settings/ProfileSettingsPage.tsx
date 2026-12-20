@@ -148,8 +148,7 @@ export default function ProfileSettingsPage({ messages, locale: defaultLocale }:
       setConfirmPassword('');
     } catch (error) {
       logError('Error updating password:', error);
-      const errorMessage = error instanceof Error ? error.message : messages.updateError;
-      if (errorMessage.includes('incorrect')) {
+      if (error instanceof Error && error.cause === 400) {
         addToast({
           title: 'Error',
           color: 'danger',

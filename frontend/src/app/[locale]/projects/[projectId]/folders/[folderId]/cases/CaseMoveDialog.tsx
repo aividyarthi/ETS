@@ -1,9 +1,11 @@
 'use client';
-import { useState } from 'react';
+import { useState, useContext } from 'react';
 import { Button, Modal, ModalContent, ModalHeader, ModalBody, ModalFooter, Spinner, addToast } from '@heroui/react';
 import { Copy, Forward } from 'lucide-react';
 import { CasesMessages } from '@/types/case';
 import { moveCases, cloneCases } from '@/utils/caseControl';
+import { TokenContext } from '@/utils/TokenProvider';
+import { logError } from '@/utils/errorHandler';
 
 type Props = {
   isOpen: boolean;
@@ -29,6 +31,12 @@ export default function CaseDialog({
   token,
 }: Props) {
   const [isProcessing, setIsProcessing] = useState(false);
+  const context = useContext(TokenContext);
+
+  const showActionFailed = (what: string, error: unknown) => {
+    logError(what, error);
+    addToast({ title: 'Error', color: 'danger', description: context.toastMessages.actionFailed });
+  };
 
   const handleMove = async () => {
     if (!targetFolderId) {
@@ -36,10 +44,8 @@ export default function CaseDialog({
     }
 
     setIsProcessing(true);
-    const success = await moveCases(token, testCaseIds, targetFolderId, Number(projectId));
-    setIsProcessing(false);
-
-    if (success) {
+    try {
+      await moveCases(token, testCaseIds, targetFolderId, Number(projectId));
       addToast({
         title: 'Success',
         color: 'success',
@@ -47,8 +53,10 @@ export default function CaseDialog({
       });
       onMoved();
       onCancel();
-    } else {
-      console.error('Error moving cases');
+    } catch (error: unknown) {
+      showActionFailed('Error moving cases', error);
+    } finally {
+      setIsProcessing(false);
     }
   };
 
@@ -58,14 +66,14 @@ export default function CaseDialog({
     }
 
     setIsProcessing(true);
-    const success = await cloneCases(token, testCaseIds, targetFolderId, Number(projectId));
-    setIsProcessing(false);
-
-    if (success) {
+    try {
+      await cloneCases(token, testCaseIds, targetFolderId, Number(projectId));
       addToast({ title: 'Success', color: 'success', description: messages.casesCloned });
       onCancel();
-    } else {
-      console.error('Error cloning cases');
+    } catch (error: unknown) {
+      showActionFailed('Error cloning cases', error);
+    } finally {
+      setIsProcessing(false);
     }
   };
 

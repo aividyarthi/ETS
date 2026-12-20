@@ -54,8 +54,8 @@ export default function ChangePasswordPage({ messages, locale }: Props) {
       router.push('/account', { locale: token.user?.locale ?? locale });
     } catch (error) {
       logError('Error updating password:', error);
-      const text = error instanceof Error ? error.message : '';
-      setErrorMessage(text.includes('incorrect') ? messages.currentPasswordIncorrect : messages.updateError);
+      const wrongCurrent = error instanceof Error && error.cause === 400;
+      setErrorMessage(wrongCurrent ? messages.currentPasswordIncorrect : messages.updateError);
       setIsSubmitting(false);
     }
   };

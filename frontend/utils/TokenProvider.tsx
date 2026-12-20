@@ -51,6 +51,7 @@ const defaultContext = {
   setToken: () => {},
   storeTokenToLocalStorage,
   removeTokenFromLocalStorage,
+  toastMessages: { needSignedIn: '', sessionExpired: '', actionFailed: '' },
 };
 const TokenContext = createContext<TokenContextType>(defaultContext);
 
@@ -116,6 +117,7 @@ const TokenProvider = ({ toastMessages, locale, children }: TokenProps) => {
     refreshProjectRoles,
     storeTokenToLocalStorage,
     removeTokenFromLocalStorage,
+    toastMessages: toastMessages ?? defaultContext.toastMessages,
   };
 
   const restoreTokenFromLocalStorage = () => {

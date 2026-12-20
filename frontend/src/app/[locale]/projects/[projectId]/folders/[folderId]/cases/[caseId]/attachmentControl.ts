@@ -3,28 +3,24 @@ import { logError } from '@/utils/errorHandler';
 const apiServer = Config.apiServer;
 
 async function fetchCreateAttachments(jwt: string, caseId: number, files: File[]) {
-  try {
-    const formData = new FormData();
-    for (let i = 0; i < files.length; i++) {
-      formData.append('files', files[i]);
-    }
-
-    const url = `${apiServer}/attachments?caseId=${caseId}`;
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${jwt}` },
-      body: formData,
-    });
-
-    if (!response.ok) {
-      throw new Error('Network response was not ok');
-    }
-
-    const responseData = await response.json();
-    return responseData;
-  } catch (error: unknown) {
-    logError('Error uploading files', error);
+  const formData = new FormData();
+  for (let i = 0; i < files.length; i++) {
+    formData.append('files', files[i]);
   }
+
+  const url = `${apiServer}/attachments?caseId=${caseId}`;
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${jwt}` },
+    body: formData,
+  });
+
+  if (!response.ok) {
+    throw new Error('Network response was not ok');
+  }
+
+  const responseData = await response.json();
+  return responseData;
 }
 
 async function fetchDeleteAttachment(jwt: string, attachmentId: number) {

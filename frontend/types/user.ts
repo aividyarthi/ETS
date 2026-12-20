@@ -41,6 +41,7 @@ export type TokenContextType = {
   setToken: (token: TokenType) => void;
   storeTokenToLocalStorage: (token: TokenType) => void;
   removeTokenFromLocalStorage: () => void;
+  toastMessages: ToastMessages;
 };
 
 export type ProjectRoleType = {

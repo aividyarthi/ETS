@@ -1,9 +1,11 @@
 'use client';
-import { useState, ChangeEvent, DragEvent } from 'react';
+import { useState, useContext, ChangeEvent, DragEvent } from 'react';
 import { Button, Modal, ModalContent, ModalHeader, ModalBody, ModalFooter, Spinner, Alert } from '@heroui/react';
 import { ArrowUpFromLine } from 'lucide-react';
 import { CasesMessages } from '@/types/case';
 import { importCases } from '@/utils/caseControl';
+import { TokenContext } from '@/utils/TokenProvider';
+import { logError } from '@/utils/errorHandler';
 
 type Props = {
   isOpen: boolean;
@@ -17,6 +19,7 @@ type Props = {
 
 export default function CaseImportDialog({ isOpen, folderId, isDisabled, onImport, onCancel, messages, token }: Props) {
   const [isProcessing, setIsProcessing] = useState(false);
+  const context = useContext(TokenContext);
   const [importError, setImportError] = useState<string | null>(null);
 
   const handleDrop = (event: DragEvent<HTMLElement>) => {
@@ -42,11 +45,16 @@ export default function CaseImportDialog({ isOpen, folderId, isDisabled, onImpor
     if (filesArray.length !== 1) {
       console.error('Error multiple file');
     } else {
-      const ret = await importCases(token, folderId, filesArray[0]);
-      if (ret.error) {
-        setImportError(ret.error);
-      } else {
-        onImport();
+      try {
+        const ret = await importCases(token, folderId, filesArray[0]);
+        if (ret.error) {
+          setImportError(ret.error);
+        } else {
+          onImport();
+        }
+      } catch (error: unknown) {
+        logError('Error importing cases', error);
+        setImportError(context.toastMessages.actionFailed);
       }
     }
     setIsProcessing(false);

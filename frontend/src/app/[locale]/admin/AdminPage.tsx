@@ -106,7 +106,14 @@ export default function AdminPage({ messages, locale }: Props) {
     }
 
     if (userEdit.id) {
-      const data = await updateUserRole(tokenContext.token.access_token, userEdit.id, role);
+      let data;
+      try {
+        data = await updateUserRole(tokenContext.token.access_token, userEdit.id, role);
+      } catch (error: unknown) {
+        logError('Failed to change role', error);
+        addToast({ title: 'Error', color: 'danger', description: messages.actionFailed });
+        return;
+      }
       if (data.user) {
         addToast({
           title: 'Success',
@@ -128,7 +135,13 @@ export default function AdminPage({ messages, locale }: Props) {
   const onQuitConfirm = async () => {
     if (myself && myself.id) {
       const userRoleIndex = roles.findIndex((entry) => entry.uid === 'user');
-      const data = await updateUserRole(tokenContext.token.access_token, myself.id, userRoleIndex);
+      // A failure here is almost always the server refusing to drop the last admin (400): shown as `atLeast` below.
+      const data = await updateUserRole(tokenContext.token.access_token, myself.id, userRoleIndex).catch(
+        (error: unknown) => {
+          logError('Failed to give up admin role', error);
+          return null;
+        }
+      );
 
       if (data && data.user) {
         addToast({

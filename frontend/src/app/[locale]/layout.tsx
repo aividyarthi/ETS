@@ -36,6 +36,7 @@ export default async function RootLayout({
   const toastMessages = {
     needSignedIn: t('need_signed_in'),
     sessionExpired: t('session_expired'),
+    actionFailed: t('action_failed'),
   };
 
   return (

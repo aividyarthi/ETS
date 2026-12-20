@@ -164,7 +164,14 @@ export default function CaseEditor({
   };
 
   const handleFetchCreateAttachments = async (caseId: number, files: File[]) => {
-    const newAttachments = await fetchCreateAttachments(tokenContext.token.access_token, caseId, files);
+    let newAttachments;
+    try {
+      newAttachments = await fetchCreateAttachments(tokenContext.token.access_token, caseId, files);
+    } catch (error: unknown) {
+      logError('Error uploading attachments', error);
+      addToast({ title: 'Error', color: 'danger', description: tokenContext.toastMessages.actionFailed });
+      return;
+    }
 
     if (newAttachments) {
       const newAttachmentsWithJoinTable = [];
@@ -190,7 +197,13 @@ export default function CaseEditor({
   };
 
   const onAttachmentDelete = async (attachmentId: number) => {
-    await fetchDeleteAttachment(tokenContext.token.access_token, attachmentId);
+    try {
+      await fetchDeleteAttachment(tokenContext.token.access_token, attachmentId);
+    } catch (error: unknown) {
+      logError('Error deleting attachment', error);
+      addToast({ title: 'Error', color: 'danger', description: tokenContext.toastMessages.actionFailed });
+      return;
+    }
     if (testCase.Attachments) {
       const filteredAttachments = testCase.Attachments.filter((attachment) => attachment.id !== attachmentId);
 
