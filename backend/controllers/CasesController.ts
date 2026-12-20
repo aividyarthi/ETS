@@ -45,7 +45,7 @@ interface TagRef {
   name: string;
 }
 
-interface CaseWithTags extends CaseRow {
+export interface CaseWithTags extends CaseRow {
   Tags: TagRef[];
 }
 

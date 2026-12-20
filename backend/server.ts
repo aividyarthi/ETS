@@ -123,29 +123,6 @@ app.use('/cases', casesImportRoute);
 import attachmentsNewRoute from './routes/attachments/new.js';
 app.use('/attachments', attachmentsNewRoute);
 
-// "/runs"
-import runsDownloadRoute from './routes/runs/download.js';
-import runsIndexRoute from './routes/runs/index.js';
-import runsShowRoute from './routes/runs/show.js';
-import runsNewRoute from './routes/runs/new.js';
-import runsEditRoute from './routes/runs/edit.js';
-import runDeleteRoute from './routes/runs/delete.js';
-
-app.use('/runs', runsDownloadRoute(sequelize));
-app.use('/runs', runsIndexRoute(sequelize));
-app.use('/runs', runsShowRoute(sequelize));
-app.use('/runs', runsNewRoute(sequelize));
-app.use('/runs', runsEditRoute(sequelize));
-app.use('/runs', runDeleteRoute(sequelize));
-
-// "/runcases"
-import runCaseIndexRoute from './routes/runcases/index.js';
-import runCaseEditRoute from './routes/runcases/edit.js';
-import runCaseAssigneeRoute from './routes/runcases/assignee.js';
-app.use('/runcases', runCaseIndexRoute(sequelize));
-app.use('/runcases', runCaseEditRoute(sequelize));
-app.use('/runcases', runCaseAssigneeRoute(sequelize));
-
 // "/runcaseattachments"
 import runCaseAttachmentsNewRoute from './routes/runcaseattachments/new.js';
 app.use('/runcaseattachments', runCaseAttachmentsNewRoute);
