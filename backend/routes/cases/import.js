@@ -45,6 +45,8 @@ export default function (sequelize) {
 
   router.post(
     '/import',
+    verifySignedIn,
+    verifyProjectDeveloperFromFolderId,
     (req, res, next) => {
       upload.single('file')(req, res, function (err) {
         if (err) {
@@ -53,8 +55,6 @@ export default function (sequelize) {
         next();
       });
     },
-    verifySignedIn,
-    verifyProjectDeveloperFromFolderId,
     async (req, res) => {
       const { folderId } = req.query;
 
