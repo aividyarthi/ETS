@@ -48,6 +48,9 @@ export async function deleteCaseAttachment(ctx: WriteContext, attachmentId: numb
   const { transaction } = ctx;
   const attachment = await Attachment.findByPk(attachmentId, { transaction });
   if (!attachment) throw notFound();
+  // a deleted case's attachments are evidence too: its writes answer 404
+  const link = await CaseAttachment.findOne({ where: { attachmentId }, transaction });
+  if (link) await liveCase(ctx, link.caseId);
   await attachment.destroy({ transaction });
 }
 
