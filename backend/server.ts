@@ -121,11 +121,7 @@ app.use('/cases', casesImportRoute);
 
 // "/attachments"
 import attachmentsNewRoute from './routes/attachments/new.js';
-import attachmentsDeleteRoute from './routes/attachments/delete.js';
-import attachmentsDownloadRoute from './routes/attachments/download.js';
-app.use('/attachments', attachmentsNewRoute(sequelize));
-app.use('/attachments', attachmentsDeleteRoute(sequelize));
-app.use('/attachments', attachmentsDownloadRoute(sequelize));
+app.use('/attachments', attachmentsNewRoute);
 
 // "/runs"
 import runsDownloadRoute from './routes/runs/download.js';
@@ -151,12 +147,8 @@ app.use('/runcases', runCaseEditRoute(sequelize));
 app.use('/runcases', runCaseAssigneeRoute(sequelize));
 
 // "/runcaseattachments"
-import runCaseAttachmentsIndexRoute from './routes/runcaseattachments/index.js';
 import runCaseAttachmentsNewRoute from './routes/runcaseattachments/new.js';
-import runCaseAttachmentsDeleteRoute from './routes/runcaseattachments/delete.js';
-app.use('/runcaseattachments', runCaseAttachmentsIndexRoute(sequelize));
-app.use('/runcaseattachments', runCaseAttachmentsNewRoute(sequelize));
-app.use('/runcaseattachments', runCaseAttachmentsDeleteRoute(sequelize));
+app.use('/runcaseattachments', runCaseAttachmentsNewRoute);
 
 const keyProblem = secretKeyProblem(process.env.SECRET_KEY, IS_PROD) || trustProxyProblem(process.env.TRUST_PROXY);
 if (keyProblem) {
