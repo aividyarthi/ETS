@@ -1,0 +1,343 @@
+import type express from 'express';
+import Papa from 'papaparse';
+import {
+  Body,
+  Controller,
+  Get,
+  Path,
+  Post,
+  Put,
+  Query,
+  Request,
+  Route,
+  Security,
+  SuccessResponse,
+  Tags,
+} from '@tsoa/runtime';
+import { HttpError, guard } from '../http/errors.js';
+import type { Id } from '../http/types.js';
+import { Attachment, Case, Folder, RunCase, Step } from '../models/index.js';
+import { contentDisposition, toSafeFileName } from '../config/contentDisposition.js';
+import { automationStatus, priorities, templates, testRunStatus, testTypes } from '../config/enums.js';
+import { inWrite } from '../services/context.js';
+import * as service from '../services/cases.js';
+import { tagInclude } from '../services/cases.js';
+
+/** A row of the cases table. */
+interface CaseRow {
+  id: number;
+  title: string;
+  state: number;
+  priority: number;
+  type: number;
+  automationStatus: number;
+  description: string | null;
+  template: number;
+  preConditions: string | null;
+  expectedResults: string | null;
+  folderId: number;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+interface TagRef {
+  id: number;
+  name: string;
+}
+
+interface CaseWithTags extends CaseRow {
+  Tags: TagRef[];
+}
+
+interface RunCaseSummary {
+  id: number;
+  runId: number;
+  status: number;
+  assigneeUserId: number | null;
+  commentCount: number;
+}
+
+interface ProjectCase extends CaseWithTags {
+  RunCases: RunCaseSummary[];
+}
+
+interface CaseDetail extends CaseWithTags {
+  Steps: {
+    id: number;
+    step: string;
+    result: string;
+    createdAt: Date;
+    updatedAt: Date;
+    caseSteps: { stepNo: number };
+  }[];
+  Attachments: {
+    id: number;
+    title: string;
+    detail: string | null;
+    filename: string;
+    createdAt: Date;
+    updatedAt: Date;
+    caseAttachments: { caseId: number; attachmentId: number; createdAt: Date; updatedAt: Date };
+  }[];
+  RunCases: {
+    id: number;
+    runId: number;
+    caseId: number;
+    status: number;
+    assigneeUserId: number | null;
+    createdAt: Date;
+    updatedAt: Date;
+  }[];
+}
+
+/** One case of a JSON export, labels in place of the numeric codes. */
+interface ExportedCase {
+  id: number;
+  folderId: number;
+  folder: string;
+  title: string;
+  state: string | number;
+  priority: string | number;
+  type: string | number;
+  automationStatus: string | number;
+  description: string | null;
+  template: string | number;
+  preConditions: string | null;
+  expectedResults: string | null;
+  Steps: { step: string; expectedStepResult: string }[];
+}
+
+interface BulkDeleteBody {
+  caseIds?: unknown;
+}
+
+interface MoveBody {
+  caseIds?: Id[] | null;
+  targetFolderId?: Id | null;
+}
+
+const INTERNAL = 'Internal Server Error';
+const MOVE_REQUIRED = { error: 'caseIds(array) and targetFolderId are required' };
+
+function checkMove({ caseIds, targetFolderId }: MoveBody): { caseIds: number[]; targetFolderId: number } {
+  if (!Array.isArray(caseIds) || caseIds.length === 0 || !targetFolderId) throw new HttpError(400, MOVE_REQUIRED);
+  return { caseIds, targetFolderId };
+}
+
+// Static paths first: tsoa registers in declaration order, and /cases/{caseId} would answer /cases/move with a 400.
+@Route('cases')
+@Tags('cases')
+export class CasesController extends Controller {
+  /** Export a folder's cases as JSON or CSV (an attachment). */
+  @Get('download')
+  @Security('jwt', ['visible:folderId'])
+  public async downloadCases(
+    @Request() req: express.Request,
+    @Query() folderId: Id,
+    @Query() type?: string
+  ): Promise<Record<string, ExportedCase> | undefined> {
+    return guard(INTERNAL, async () => {
+      if (!type) throw new HttpError(400, { error: 'download type is required' });
+      const folder = await Folder.findByPk(folderId);
+      if (!folder) throw new HttpError(404, 'Folder not found');
+      // set on the response itself, like before: the 404/400 below carry them too
+      const res = req.res as express.Response;
+      res.setHeader('Access-Control-Expose-Headers', 'Content-Disposition');
+      res.setHeader('Content-Disposition', contentDisposition(`${toSafeFileName(folder.name)}.${type}`));
+
+      const rows = (await Case.findAll({
+        attributes: { exclude: ['createdAt', 'updatedAt'] },
+        include: [
+          { model: Step, through: { attributes: [] }, attributes: { exclude: ['createdAt', 'updatedAt'] } },
+          { model: Folder, attributes: ['name'] },
+        ],
+        where: { folderId },
+        order: [['id', 'ASC']],
+        raw: true,
+      })) as unknown as RawExportRow[];
+      if (rows.length === 0) throw new HttpError(404, 'No cases found');
+      const labelled = rows.map(withLabels);
+
+      if (type === 'json') return toJsonExport(labelled);
+      if (type === 'csv') {
+        res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+        res.send(Papa.unparse(labelled.map(toCsvRow), { quotes: true, skipEmptyLines: true }));
+        return;
+      }
+      throw new HttpError(400, { error: 'Unsupported type. Use ?type=json or ?type=csv' });
+    });
+  }
+
+  /** The project's cases with their run cases in one run; projectId and runId are both checked. */
+  @Get('byproject')
+  @Security('jwt', ['visible:projectId', 'visible:runId'])
+  public async listProjectCases(
+    @Query() projectId: Id,
+    @Query() runId: Id,
+    @Query() status?: string,
+    @Query() tag?: string,
+    @Query() search?: string,
+    @Query() assigneeUserId?: string
+  ): Promise<ProjectCase[]> {
+    return guard(INTERNAL, async () => {
+      const cases = await service.listProjectCases(projectId, runId, { status, tag, search, assigneeUserId });
+      return cases as unknown as ProjectCase[];
+    });
+  }
+
+  @Put('move')
+  @Security('jwt', ['developer:projectId'])
+  public async moveCases(
+    @Request() req: express.Request,
+    @Query() projectId: Id,
+    @Body() body: MoveBody
+  ): Promise<{ message: string; movedCaseIds: number[]; targetFolderId: number }> {
+    return guard(INTERNAL, async () => {
+      const { caseIds, targetFolderId } = checkMove(body);
+      await inWrite(req, (ctx) => service.moveCases(ctx, projectId, caseIds, targetFolderId));
+      return { message: 'Cases moved successfully', movedCaseIds: caseIds, targetFolderId };
+    });
+  }
+
+  @Post('clone')
+  @Security('jwt', ['developer:projectId'])
+  public async cloneCases(
+    @Request() req: express.Request,
+    @Query() projectId: Id,
+    @Body() body: MoveBody
+  ): Promise<{ message: string }> {
+    return guard(INTERNAL, async () => {
+      const { caseIds, targetFolderId } = checkMove(body);
+      await inWrite(req, (ctx) => service.cloneCases(ctx, projectId, caseIds, targetFolderId));
+      return { message: 'Cases cloned successfully' };
+    });
+  }
+
+  /** caseIds is unknown so anything but an array gets the hand-written 400 text. */
+  @Post('bulkdelete')
+  @SuccessResponse(204, 'No Content')
+  @Security('jwt', ['developer:projectId'])
+  public async deleteCases(
+    @Request() req: express.Request,
+    @Query() projectId: Id,
+    @Body() body: BulkDeleteBody
+  ): Promise<void> {
+    const { caseIds } = body;
+    if (!caseIds || !Array.isArray(caseIds)) throw new HttpError(400, 'Invalid caseIds array');
+    return guard(INTERNAL, () => inWrite(req, (ctx) => service.deleteCases(ctx, projectId, caseIds)));
+  }
+
+  @Get()
+  @Security('jwt', ['visible:folderId'])
+  public async listCases(
+    @Query() folderId: Id,
+    @Query() search?: string,
+    @Query() priority?: string,
+    @Query() type?: string,
+    @Query() tag?: string
+  ): Promise<CaseWithTags[]> {
+    return guard(INTERNAL, async () => {
+      const cases = await service.listCases(folderId, { search, priority, type, tag });
+      return cases as unknown as CaseWithTags[];
+    });
+  }
+
+  /** Required fields are optional here so a missing or null one gets the hand-written 400. */
+  @Post()
+  @Security('jwt', ['developer:folderId'])
+  public async createCase(
+    @Request() req: express.Request,
+    @Query() folderId: Id,
+    @Body() body: service.CaseFields
+  ): Promise<CaseRow> {
+    return guard({ error: 'Internal server error' }, async () => {
+      const required = [body.title, body.state, body.priority, body.type, body.automationStatus, body.template];
+      if (required.some((v) => v === null || v === undefined)) {
+        throw new HttpError(400, {
+          error: 'Title, state, priority, type, automationStatus, and template are required',
+        });
+      }
+      return inWrite(req, (ctx) => service.createCase(ctx, folderId, body));
+    });
+  }
+
+  @Get('{caseId}')
+  @Security('jwt', ['visible:caseId'])
+  public async showCase(@Path() caseId: Id): Promise<CaseDetail | null> {
+    return guard(INTERNAL, async () => {
+      const testcase = await Case.findByPk(caseId, {
+        include: [
+          // `as` keeps the legacy join keys (the string through-models were named caseSteps / caseAttachments)
+          { model: Step, through: { as: 'caseSteps', attributes: ['stepNo'] } },
+          {
+            model: Attachment,
+            through: { as: 'caseAttachments', attributes: ['caseId', 'attachmentId', 'createdAt', 'updatedAt'] },
+          },
+          tagInclude(undefined),
+          { model: RunCase },
+        ],
+      });
+      return testcase as unknown as CaseDetail | null;
+    });
+  }
+
+  @Put('{caseId}')
+  @Security('jwt', ['developer:caseId'])
+  public async updateCase(
+    @Request() req: express.Request,
+    @Path() caseId: Id,
+    @Body() body: service.CaseFields
+  ): Promise<CaseRow> {
+    return guard(INTERNAL, () => inWrite(req, (ctx) => service.updateCase(ctx, caseId, body)));
+  }
+}
+
+type RawExportRow = Omit<CaseRow, 'createdAt' | 'updatedAt'> & {
+  'Folder.name': string;
+  'Steps.id': number | null;
+  'Steps.step': string | null;
+  'Steps.result': string | null;
+};
+type LabelledRow = Omit<RawExportRow, 'state' | 'priority' | 'type' | 'automationStatus' | 'template'> &
+  Pick<ExportedCase, 'state' | 'priority' | 'type' | 'automationStatus' | 'template'>;
+
+const withLabels = (c: RawExportRow): LabelledRow => ({
+  ...c,
+  state: testRunStatus[c.state] || c.state,
+  priority: priorities[c.priority] || c.priority,
+  type: testTypes[c.type] || c.type,
+  automationStatus: automationStatus[c.automationStatus] || c.automationStatus,
+  template: templates[c.template] || c.template,
+});
+
+const caseColumns = (c: LabelledRow) => ({
+  id: c.id,
+  folderId: c.folderId,
+  folder: c['Folder.name'],
+  title: c.title,
+  state: c.state,
+  priority: c.priority,
+  type: c.type,
+  automationStatus: c.automationStatus,
+  description: c.description,
+  template: c.template,
+  preConditions: c.preConditions,
+  expectedResults: c.expectedResults,
+});
+
+// One raw row per step: group them by case id.
+function toJsonExport(rows: LabelledRow[]): Record<string, ExportedCase> {
+  const cases: Record<string, ExportedCase> = {};
+  for (const c of rows) {
+    cases[c.id] ??= { ...caseColumns(c), Steps: [] };
+    if (c['Steps.id'])
+      cases[c.id].Steps.push({ step: c['Steps.step'] as string, expectedStepResult: c['Steps.result'] as string });
+  }
+  return cases;
+}
+
+const toCsvRow = (c: LabelledRow) => ({
+  ...caseColumns(c),
+  step: c['Steps.step'],
+  expectedStepResult: c['Steps.result'],
+});
