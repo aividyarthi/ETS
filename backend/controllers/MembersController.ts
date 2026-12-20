@@ -3,7 +3,7 @@ import { Controller, Delete, Get, Post, Put, Query, Request, Route, Security, Ta
 import { HttpError, guard } from '../http/errors.js';
 import type { Id } from '../http/types.js';
 import { Member, Project, User } from '../models/index.js';
-import { memberRoles } from '../routes/users/authSettings.js';
+import { memberRoles } from '../auth/settings.js';
 import { inWrite } from '../services/context.js';
 import * as service from '../services/members.js';
 

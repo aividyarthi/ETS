@@ -1,5 +1,4 @@
 import type express from 'express';
-import { roles, memberRoles } from '../routes/users/authSettings.js';
 import { HttpError } from '../http/errors.js';
 import {
   Case,
@@ -12,6 +11,7 @@ import {
   RunCaseAttachment,
   type User,
 } from '../models/index.js';
+import { roles, memberRoles } from './settings.js';
 
 export type Level = 'owner' | 'manager' | 'developer' | 'reporter' | 'visible';
 export type Source = 'projectId' | 'folderId' | 'caseId' | 'runId' | 'runCaseId' | 'attachmentId' | 'commentable';
