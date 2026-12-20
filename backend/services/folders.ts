@@ -4,6 +4,12 @@ import type { WriteContext } from './context.js';
 
 type CaseWithSteps = Case & { Steps?: (Step & { CaseStep: { stepNo: number } })[] };
 
+// the parent must be in the folder's own project (PR #3), or clone and delete reach into the other project
+async function checkParent(ctx: WriteContext, parentFolderId: number | null | undefined, projectId: number) {
+  const parent = parentFolderId ? await Folder.findByPk(parentFolderId, { transaction: ctx.transaction }) : null;
+  if (parentFolderId && parent?.projectId !== projectId) throw new HttpError(404, 'Parent folder not found');
+}
+
 export async function createFolder(
   ctx: WriteContext,
   projectId: number,
@@ -11,6 +17,7 @@ export async function createFolder(
   detail: string | null | undefined,
   parentFolderId: number | null | undefined
 ): Promise<Folder> {
+  await checkParent(ctx, parentFolderId, projectId);
   return Folder.create(
     { name, detail: detail ?? null, projectId, parentFolderId: parentFolderId ?? null },
     { transaction: ctx.transaction }
@@ -26,9 +33,7 @@ export async function updateFolder(
   const folder = await Folder.findByPk(folderId, { transaction });
   if (!folder) throw new HttpError(404, 'Folder not found');
   const { name, detail, parentFolderId } = body;
-  // the parent must be in the folder's own project (PR #3)
-  const parent = parentFolderId ? await Folder.findByPk(parentFolderId, { transaction }) : null;
-  if (parentFolderId && parent?.projectId !== folder.projectId) throw new HttpError(404, 'Parent folder not found');
+  await checkParent(ctx, parentFolderId, folder.projectId);
   // name is cast: legacy passes a missing or null name through to the DB (500), not a 400
   await folder.update({ name: name as string, detail, parentFolderId }, { transaction });
   return folder;
@@ -83,7 +88,11 @@ async function cloneFolderRecursive(
   );
   created.add(copy.id);
   await cloneCasesAndSteps(ctx, source.id, copy.id);
-  const children = await Folder.findAll({ where: { parentFolderId: source.id }, transaction });
+  // projectId: a child left in another project by the old POST hole is not copied
+  const children = await Folder.findAll({
+    where: { parentFolderId: source.id, projectId: source.projectId },
+    transaction,
+  });
   for (const child of children) {
     if (!created.has(child.id)) await cloneFolderRecursive(ctx, child, copy, created);
   }
