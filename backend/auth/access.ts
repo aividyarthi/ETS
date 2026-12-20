@@ -73,6 +73,11 @@ async function hasRole(level: 'developer' | 'reporter' | 'visible', projectId: I
   return allowed.some((uid) => member.role === roleIndex(uid));
 }
 
+/** The caller may see the project (public, owner or member); a missing or deleted project fails. */
+export async function canSeeProject(user: User, projectId: number): Promise<boolean> {
+  return hasRole('visible', projectId, user.id);
+}
+
 // Legacy manager checks: owner, or a member with the manager role (separate member query).
 async function isManager(project: Project, userId: number) {
   if (project.userId === userId) return true;

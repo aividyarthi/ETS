@@ -1,6 +1,6 @@
 import { createHash } from 'crypto';
 import type express from 'express';
-import { QueryTypes } from 'sequelize';
+import { Op, QueryTypes, type WhereOptions } from 'sequelize';
 import { sequelize } from '../db.js';
 import { AuditEvent } from '../models/index.js';
 import { requestInfo, type WriteContext } from './context.js';
@@ -147,3 +147,39 @@ export async function recordSignIn(
     console.error('[audit] sign-in event not recorded', err);
   }
 }
+
+export interface AuditFilters {
+  from?: Date;
+  to?: Date;
+  projectId?: number;
+  actorId?: number;
+  /** A prefix such as `case.`; % and _ are matched literally. */
+  action?: string;
+}
+
+function auditWhere(f: AuditFilters): WhereOptions<AuditEvent> {
+  const occurredAt = { ...(f.from && { [Op.gte]: f.from }), ...(f.to && { [Op.lte]: f.to }) };
+  return {
+    ...((f.from || f.to) && { occurredAt }),
+    ...(f.projectId !== undefined && { projectId: f.projectId }),
+    ...(f.actorId !== undefined && { actorId: f.actorId }),
+    ...(f.action && { action: { [Op.like]: `${f.action.replace(/[\\%_]/g, '\\$&')}%` } }),
+  };
+}
+
+/** One record's events, newest first, at most 500. */
+export const findHistory = (entityType: string, entityId: number) =>
+  AuditEvent.findAll({ where: { entityType, entityId }, order: [['id', 'DESC']], limit: 500 });
+
+export const AUDIT_PAGE_SIZE = 50;
+
+export const findAuditPage = (f: AuditFilters, page: number) =>
+  AuditEvent.findAndCountAll({
+    where: auditWhere(f),
+    order: [['id', 'DESC']],
+    limit: AUDIT_PAGE_SIZE,
+    offset: (page - 1) * AUDIT_PAGE_SIZE,
+  });
+
+// shortcut: loads every matching event into memory; stream in pages if the log grows past a few hundred thousand rows
+export const findAuditAll = (f: AuditFilters) => AuditEvent.findAll({ where: auditWhere(f), order: [['id', 'DESC']] });
