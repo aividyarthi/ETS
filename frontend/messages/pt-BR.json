@@ -187,7 +187,8 @@
     "user_added": "Usuário adicionado",
     "user_deactivated": "Usuário desativado",
     "user_reactivated": "Usuário reativado",
-    "action_failed": "A ação falhou"
+    "action_failed": "A ação falhou",
+    "password_reset": "A senha foi redefinida"
   },
   "Projects": {
     "project_list": "Lista de Projetos",

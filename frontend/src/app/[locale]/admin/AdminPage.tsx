@@ -176,10 +176,11 @@ export default function AdminPage({ messages, locale }: Props) {
 
     try {
       await adminResetPassword(tokenContext.token.access_token, resetTarget.id, newPassword);
-      addToast({ title: 'Success', color: 'success', description: 'Password updated' });
+      addToast({ title: 'Success', color: 'success', description: messages.passwordReset });
       setResetTarget(null);
     } catch (error: unknown) {
       logError('Failed to reset password', error);
+      addToast({ title: 'Error', color: 'danger', description: messages.actionFailed });
     }
   };
 
@@ -196,7 +197,7 @@ export default function AdminPage({ messages, locale }: Props) {
         addToast({ title: 'Success', color: 'success', description: messages.userAdded });
         return undefined;
       }
-      return data.status === 409 ? messages.userExists : data.error || messages.actionFailed;
+      return data.status === 409 ? messages.userExists : messages.actionFailed;
     } catch (error: unknown) {
       logError('Failed to add user', error);
       return messages.actionFailed;
@@ -215,7 +216,7 @@ export default function AdminPage({ messages, locale }: Props) {
           description: active ? messages.userReactivated : messages.userDeactivated,
         });
       } else {
-        addToast({ title: 'Error', color: 'danger', description: data.error || messages.actionFailed });
+        addToast({ title: 'Error', color: 'danger', description: messages.actionFailed });
       }
     } catch (error: unknown) {
       logError('Failed to change active state', error);

@@ -187,7 +187,8 @@
     "user_added": "用户已添加",
     "user_deactivated": "用户已停用",
     "user_reactivated": "用户已重新启用",
-    "action_failed": "操作失败"
+    "action_failed": "操作失败",
+    "password_reset": "密码已重置"
   },
   "Projects": {
     "project_list": "项目列表",

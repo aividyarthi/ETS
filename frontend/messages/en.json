@@ -187,7 +187,8 @@
     "user_added": "User added",
     "user_deactivated": "User deactivated",
     "user_reactivated": "User reactivated",
-    "action_failed": "The action failed"
+    "action_failed": "The action failed",
+    "password_reset": "Password has been reset"
   },
   "Projects": {
     "project_list": "Project List",
