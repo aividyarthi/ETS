@@ -6,9 +6,9 @@ import express, { Application } from 'express';
 import cors from 'cors';
 import RateLimit from 'express-rate-limit';
 import helmet from 'helmet';
-import { Sequelize } from 'sequelize';
 import { RegisterRoutes } from './routes.js';
-import { DATABASE_URL, FRONTEND_ORIGIN, IS_PROD, TRUST_PROXY, secretKeyProblem, trustProxyProblem } from './config/config.js';
+import { sequelize } from './db.js';
+import { FRONTEND_ORIGIN, IS_PROD, TRUST_PROXY, secretKeyProblem, trustProxyProblem } from './config/config.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -77,13 +77,7 @@ const swaggerPath = path.join(__dirname, 'public/swagger.json');
 const swaggerDocument = JSON.parse(readFileSync(swaggerPath, 'utf8'));
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument));
 
-if (!DATABASE_URL) {
-  throw new Error('DATABASE_URL is not set');
-}
-export const sequelize = new Sequelize(DATABASE_URL, {
-  dialect: 'postgres',
-  logging: false,
-});
+export { sequelize };
 
 // Register TSOA-generated routes (TypeScript controllers)
 RegisterRoutes(app);
