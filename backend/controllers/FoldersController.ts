@@ -21,7 +21,7 @@ import { inWrite } from '../services/context.js';
 import * as service from '../services/folders.js';
 
 /** A row of the folders table. */
-interface FolderRow {
+export interface FolderRow {
   id: number;
   name: string;
   detail: string | null;
