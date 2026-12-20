@@ -16,6 +16,7 @@ export default function (sequelize) {
   const Project = defineProject(sequelize, DataTypes);
   Member.belongsTo(User, { foreignKey: 'userId' });
   Project.belongsTo(User, { foreignKey: 'userId' });
+  const userAttributes = ['id', 'email', 'username', 'role', 'avatarPath', 'isActive'];
 
   router.get('/', verifySignedIn, verifyProjectVisibleFromProjectId, async (req, res) => {
     const { projectId, includeOwner } = req.query;
@@ -30,7 +31,7 @@ export default function (sequelize) {
       if (!wantOwner) {
         const members = await Member.findAll({
           where: { projectId },
-          include: [{ model: User, attributes: ['id', 'email', 'username', 'role', 'avatarPath'] }],
+          include: [{ model: User, attributes: userAttributes }],
         });
         return res.json(members);
       }
@@ -38,10 +39,10 @@ export default function (sequelize) {
       const [members, project] = await Promise.all([
         Member.findAll({
           where: { projectId },
-          include: [{ model: User, attributes: ['id', 'email', 'username', 'role', 'avatarPath'] }],
+          include: [{ model: User, attributes: userAttributes }],
         }),
         Project.findByPk(projectId, {
-          include: [{ model: User, attributes: ['id', 'email', 'username', 'role', 'avatarPath'] }],
+          include: [{ model: User, attributes: userAttributes }],
         }),
       ]);
 

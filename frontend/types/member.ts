@@ -18,4 +18,5 @@ export type MembersMessages = {
   memberAdded: string;
   roleChanged: string;
   memberDeleted: string;
+  deactivated: string;
 };

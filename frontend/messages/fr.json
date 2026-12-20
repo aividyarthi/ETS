@@ -442,7 +442,8 @@
     "are_you_sure": "Voulez-vous vraiment supprimer ce membre ?",
     "member_added": "Membre ajouté",
     "role_changed": "Rôle du membre modifié",
-    "member_deleted": "Membre supprimé"
+    "member_deleted": "Membre supprimé",
+    "deactivated": "Désactivé"
   },
   "Settings": {
     "project_management": "Gestion du projet",

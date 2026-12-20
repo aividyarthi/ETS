@@ -442,7 +442,8 @@
     "are_you_sure": "メンバーを削除してもよろしいですか?",
     "member_added": "メンバーが追加されました",
     "role_changed": "メンバーのロールを更新しました",
-    "member_deleted": "メンバーを削除しました"
+    "member_deleted": "メンバーを削除しました",
+    "deactivated": "無効"
   },
   "Settings": {
     "project_management": "プロジェクト管理",

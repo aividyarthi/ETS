@@ -37,9 +37,11 @@ export default function AssigneePicker({
     ? (triggerLabel ?? unassignedLabel)
     : (currentMember?.User?.username ?? unassignedLabel);
 
+  // inactive members stay in `members` so a current assignee still shows by name; they just can't be picked
   const filteredMembers = useMemo(() => {
-    if (!search) return members;
-    return members.filter((m) => m.User?.username?.toLowerCase().includes(search.toLowerCase()));
+    const active = members.filter((m) => m.User?.isActive !== false);
+    if (!search) return active;
+    return active.filter((m) => m.User?.username?.toLowerCase().includes(search.toLowerCase()));
   }, [search, members]);
 
   if (isDisabled) {

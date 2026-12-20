@@ -442,7 +442,8 @@
     "are_you_sure": "您确定要删除该成员吗？",
     "member_added": "成员已添加",
     "role_changed": "成员角色已变更",
-    "member_deleted": "成员已删除"
+    "member_deleted": "成员已删除",
+    "deactivated": "已停用"
   },
   "Settings": {
     "project_management": "项目管理",

@@ -35,6 +35,7 @@ export default async function Page({ params }: { params: Promise<{ projectId: st
     memberAdded: t('member_added'),
     roleChanged: t('role_changed'),
     memberDeleted: t('member_deleted'),
+    deactivated: t('deactivated'),
   };
 
   return (
