@@ -1,6 +1,6 @@
 {
   "entryFile": "server.ts",
-  "noImplicitAdditionalProperties": "throw-on-extras",
+  "noImplicitAdditionalProperties": "silently-remove-extras",
   "controllerPathGlobs": ["controllers/**/*.ts"],
   "compilerOptions": {
     "esModuleInterop": true,
@@ -13,6 +13,11 @@
     "specVersion": 3,
     "securityDefinitions": {
       "jwt": {
+        "type": "apiKey",
+        "name": "Authorization",
+        "in": "header"
+      },
+      "jwtAllowPasswordChange": {
         "type": "apiKey",
         "name": "Authorization",
         "in": "header"
@@ -29,6 +34,7 @@
     "routesDir": ".",
     "middleware": "express",
     "basePath": "/",
-    "esm": true
+    "esm": true,
+    "authenticationModule": "./authentication.ts"
   }
 }

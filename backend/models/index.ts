@@ -1,0 +1,263 @@
+import {
+  CreationOptional,
+  DataTypes,
+  InferAttributes,
+  InferCreationAttributes,
+  Model,
+  ModelAttributes,
+  ModelStatic,
+} from 'sequelize';
+import { sequelize } from '../db.js';
+
+// Typed registry of the models the legacy models/*.js factories define. Model names, table names, columns and
+// association aliases must match them exactly: response JSON keys come from them.
+
+const { INTEGER, STRING, TEXT, BOOLEAN } = DataTypes;
+const int = (allowNull = false) => ({ type: INTEGER, allowNull });
+// Explicit id: belongsToMany drops an implicit id from its through model, but these tables have one.
+const id = { id: { type: INTEGER, allowNull: false, autoIncrement: true, primaryKey: true } };
+const str = (allowNull = false) => ({ type: STRING, allowNull });
+
+export class User extends Model<InferAttributes<User>, InferCreationAttributes<User>> {
+  declare id: CreationOptional<number>;
+  declare email: string;
+  declare password: string;
+  declare username: string;
+  declare role: number;
+  declare avatarPath: CreationOptional<string | null>;
+  declare locale: string | null;
+  declare isActive: CreationOptional<boolean>;
+  declare tokenVersion: CreationOptional<number>;
+  declare mustChangePassword: CreationOptional<boolean>;
+  declare createdAt: CreationOptional<Date>;
+  declare updatedAt: CreationOptional<Date>;
+}
+
+export class Project extends Model<InferAttributes<Project>, InferCreationAttributes<Project>> {
+  declare id: CreationOptional<number>;
+  declare name: string;
+  declare detail: string | null;
+  declare isPublic: boolean;
+  declare userId: number;
+  declare createdAt: CreationOptional<Date>;
+  declare updatedAt: CreationOptional<Date>;
+}
+
+export class Folder extends Model<InferAttributes<Folder>, InferCreationAttributes<Folder>> {
+  declare id: CreationOptional<number>;
+  declare name: string;
+  declare detail: string | null;
+  declare parentFolderId: number | null;
+  declare projectId: number;
+  declare createdAt: CreationOptional<Date>;
+  declare updatedAt: CreationOptional<Date>;
+}
+
+export class Case extends Model<InferAttributes<Case>, InferCreationAttributes<Case>> {
+  declare id: CreationOptional<number>;
+  declare title: string;
+  declare state: number;
+  declare priority: number;
+  declare type: number;
+  declare automationStatus: number;
+  declare description: string | null;
+  declare template: number;
+  declare preConditions: string | null;
+  declare expectedResults: string | null;
+  declare folderId: number;
+  declare createdAt: CreationOptional<Date>;
+  declare updatedAt: CreationOptional<Date>;
+}
+
+export class Step extends Model<InferAttributes<Step>, InferCreationAttributes<Step>> {
+  declare id: CreationOptional<number>;
+  declare step: string;
+  declare result: string;
+  declare createdAt: CreationOptional<Date>;
+  declare updatedAt: CreationOptional<Date>;
+}
+
+export class CaseStep extends Model<InferAttributes<CaseStep>, InferCreationAttributes<CaseStep>> {
+  declare id: CreationOptional<number>;
+  declare caseId: number;
+  declare stepId: number;
+  declare stepNo: number;
+  declare createdAt: CreationOptional<Date>;
+  declare updatedAt: CreationOptional<Date>;
+}
+
+export class Attachment extends Model<InferAttributes<Attachment>, InferCreationAttributes<Attachment>> {
+  declare id: CreationOptional<number>;
+  declare title: string;
+  declare detail: string | null;
+  declare filename: string;
+  declare createdAt: CreationOptional<Date>;
+  declare updatedAt: CreationOptional<Date>;
+}
+
+export class CaseAttachment extends Model<InferAttributes<CaseAttachment>, InferCreationAttributes<CaseAttachment>> {
+  declare id: CreationOptional<number>;
+  declare caseId: number;
+  declare attachmentId: number;
+  declare createdAt: CreationOptional<Date>;
+  declare updatedAt: CreationOptional<Date>;
+}
+
+export class Tags extends Model<InferAttributes<Tags>, InferCreationAttributes<Tags>> {
+  declare id: CreationOptional<number>;
+  declare name: string;
+  declare projectId: number;
+  declare createdAt: CreationOptional<Date>;
+  declare updatedAt: CreationOptional<Date>;
+}
+
+export class CaseTag extends Model<InferAttributes<CaseTag>, InferCreationAttributes<CaseTag>> {
+  declare id: CreationOptional<number>;
+  declare caseId: number;
+  declare tagId: number;
+  declare createdAt: CreationOptional<Date>;
+  declare updatedAt: CreationOptional<Date>;
+}
+
+export class Comment extends Model<InferAttributes<Comment>, InferCreationAttributes<Comment>> {
+  declare id: CreationOptional<number>;
+  declare commentableType: string;
+  declare commentableId: number;
+  declare userId: number | null;
+  declare content: string;
+  declare createdAt: CreationOptional<Date>;
+  declare updatedAt: CreationOptional<Date>;
+}
+
+export class Member extends Model<InferAttributes<Member>, InferCreationAttributes<Member>> {
+  declare id: CreationOptional<number>;
+  declare userId: number;
+  declare projectId: number;
+  declare role: number;
+  declare createdAt: CreationOptional<Date>;
+  declare updatedAt: CreationOptional<Date>;
+}
+
+export class Run extends Model<InferAttributes<Run>, InferCreationAttributes<Run>> {
+  declare id: CreationOptional<number>;
+  declare name: string;
+  declare configurations: string | null;
+  declare description: string | null;
+  declare state: number | null;
+  declare projectId: number;
+  declare createdAt: CreationOptional<Date>;
+  declare updatedAt: CreationOptional<Date>;
+}
+
+export class RunCase extends Model<InferAttributes<RunCase>, InferCreationAttributes<RunCase>> {
+  declare id: CreationOptional<number>;
+  declare runId: number;
+  declare caseId: number;
+  declare status: number;
+  declare assigneeUserId: CreationOptional<number | null>;
+  declare createdAt: CreationOptional<Date>;
+  declare updatedAt: CreationOptional<Date>;
+}
+
+export class RunCaseAttachment extends Model<
+  InferAttributes<RunCaseAttachment>,
+  InferCreationAttributes<RunCaseAttachment>
+> {
+  declare id: CreationOptional<number>;
+  declare runCaseId: number;
+  declare attachmentId: number;
+  declare createdAt: CreationOptional<Date>;
+  declare updatedAt: CreationOptional<Date>;
+}
+
+// id, createdAt and updatedAt are added by Sequelize. modelName is the name legacy sequelize.define() uses (CaseTag keeps 'caseTags'); the table names are fixed.
+function init(model: ModelStatic<any>, modelName: string, tableName: string, attributes: ModelAttributes<any>, underscored = false) {
+  model.init(attributes, { sequelize, modelName, tableName, underscored });
+}
+
+init(User, 'User', 'users', {
+  email: { type: STRING, allowNull: false, unique: true },
+  password: str(),
+  username: str(),
+  role: int(),
+  avatarPath: { type: STRING },
+  locale: { type: STRING(20), allowNull: true },
+  isActive: { type: BOOLEAN, allowNull: false, defaultValue: true },
+  tokenVersion: { type: INTEGER, allowNull: false, defaultValue: 0 },
+  mustChangePassword: { type: BOOLEAN, allowNull: false, defaultValue: false },
+}, true);
+init(Project, 'Project', 'projects', { name: str(), detail: str(true), isPublic: { type: BOOLEAN, allowNull: false }, userId: int() });
+init(Folder, 'Folder', 'folders', { name: str(), detail: str(true), parentFolderId: int(true), projectId: int() });
+init(Case, 'Case', 'cases', {
+  title: str(), state: int(), priority: int(), type: int(), automationStatus: int(),
+  description: str(true), template: int(), preConditions: str(true), expectedResults: str(true), folderId: int(),
+});
+init(Step, 'Step', 'steps', { step: str(), result: str() });
+init(CaseStep, 'CaseStep', 'caseSteps', { ...id, caseId: int(), stepId: int(), stepNo: int() });
+init(Attachment, 'Attachment', 'attachments', { title: str(), detail: str(true), filename: str() });
+init(CaseAttachment, 'CaseAttachment', 'caseAttachments', { ...id, caseId: int(), attachmentId: int() });
+init(Tags, 'Tags', 'tags', { name: str(), projectId: int() });
+init(CaseTag, 'caseTags', 'caseTags', { id: { type: INTEGER, autoIncrement: true, primaryKey: true }, caseId: int(), tagId: int() });
+init(Comment, 'Comment', 'comments', {
+  commentableType: str(), commentableId: int(), userId: int(true), content: { type: TEXT, allowNull: false },
+});
+init(Member, 'Member', 'members', { userId: int(), projectId: int(), role: int() });
+init(Run, 'Run', 'runs', {
+  name: str(), configurations: str(true), description: str(true), state: int(true), projectId: int(),
+});
+init(RunCase, 'RunCase', 'runCases', {
+  runId: int(), caseId: int(), status: int(), assigneeUserId: { type: INTEGER, allowNull: true, defaultValue: null },
+});
+init(RunCaseAttachment, 'RunCaseAttachment', 'runCaseAttachments', { ...id, runCaseId: int(), attachmentId: int() });
+
+// Associations: union of models/*.js `associate` and the ones routes/**/*.js add per request.
+const cascade = 'CASCADE';
+
+User.hasMany(Project, { foreignKey: 'userId' });
+User.hasMany(Comment, { foreignKey: 'userId', onDelete: cascade });
+
+Project.belongsTo(User, { foreignKey: 'userId', onDelete: cascade });
+Project.hasMany(Folder, { foreignKey: 'projectId', onDelete: cascade });
+Project.hasMany(Run, { foreignKey: 'projectId', onDelete: cascade });
+Project.hasMany(Member, { foreignKey: 'projectId' });
+
+Folder.belongsTo(Project, { foreignKey: 'projectId', onDelete: cascade });
+Folder.hasMany(Case, { foreignKey: 'folderId' });
+
+Case.belongsTo(Folder, { foreignKey: 'folderId', onDelete: cascade });
+Case.hasMany(RunCase, { foreignKey: 'caseId' });
+Case.belongsToMany(Step, { through: CaseStep, foreignKey: 'caseId', otherKey: 'stepId' });
+Step.belongsToMany(Case, { through: CaseStep, foreignKey: 'stepId', otherKey: 'caseId' });
+Case.belongsToMany(Attachment, { through: CaseAttachment, foreignKey: 'caseId', otherKey: 'attachmentId' });
+Attachment.belongsToMany(Case, { through: CaseAttachment, foreignKey: 'attachmentId', otherKey: 'caseId' });
+Case.belongsToMany(Tags, { through: CaseTag, foreignKey: 'caseId', otherKey: 'tagId' });
+Tags.belongsToMany(Case, { through: CaseTag, foreignKey: 'tagId', otherKey: 'caseId' });
+
+CaseStep.belongsTo(Case, { foreignKey: 'caseId', onDelete: cascade });
+CaseStep.belongsTo(Step, { foreignKey: 'stepId', onDelete: cascade });
+CaseAttachment.belongsTo(Case, { foreignKey: 'caseId', onDelete: cascade });
+CaseAttachment.belongsTo(Attachment, { foreignKey: 'attachmentId', onDelete: cascade });
+CaseTag.belongsTo(Case, { foreignKey: 'caseId', onDelete: cascade });
+CaseTag.belongsTo(Tags, { foreignKey: 'tagId', onDelete: cascade });
+Tags.belongsTo(Project, { foreignKey: 'projectId', onDelete: cascade });
+
+// Comment is polymorphic on commentableId, hence the aliases and no constraints.
+Comment.belongsTo(RunCase, { foreignKey: 'commentableId', constraints: false, as: 'runCase' });
+Comment.belongsTo(Run, { foreignKey: 'commentableId', constraints: false, as: 'run' });
+Comment.belongsTo(Case, { foreignKey: 'commentableId', constraints: false, as: 'case' });
+Comment.belongsTo(User, { foreignKey: 'userId', onDelete: 'SET NULL' });
+
+Member.belongsTo(User, { foreignKey: 'userId', onDelete: cascade });
+Member.belongsTo(Project, { foreignKey: 'projectId', onDelete: cascade });
+
+Run.belongsTo(Project, { foreignKey: 'projectId', onDelete: cascade });
+Run.hasMany(RunCase, { foreignKey: 'runId' });
+
+RunCase.belongsTo(Run, { foreignKey: 'runId', onDelete: cascade });
+RunCase.belongsTo(Case, { foreignKey: 'caseId', onDelete: cascade });
+RunCase.hasMany(Comment, { foreignKey: 'commentableId', onDelete: cascade });
+RunCase.belongsTo(User, { as: 'assignee', foreignKey: 'assigneeUserId', onDelete: 'SET NULL' });
+RunCase.belongsToMany(Attachment, { through: RunCaseAttachment, foreignKey: 'runCaseId', otherKey: 'attachmentId' });
+Attachment.belongsToMany(RunCase, { through: RunCaseAttachment, foreignKey: 'attachmentId', otherKey: 'runCaseId' });
+RunCaseAttachment.belongsTo(RunCase, { foreignKey: 'runCaseId', onDelete: cascade });
+RunCaseAttachment.belongsTo(Attachment, { foreignKey: 'attachmentId', onDelete: cascade });

@@ -1,0 +1,23 @@
+import type express from 'express';
+import type { Transaction } from 'sequelize';
+import { sequelize } from '../db.js';
+
+export interface WriteContext {
+  actor: { type: 'user' | 'system'; id: number | null; label: string };
+  transaction: Transaction;
+  request?: { ip?: string; userAgent?: string };
+}
+
+const requestInfo = (req?: express.Request) => (req ? { ip: req.ip, userAgent: req.get('user-agent') } : undefined);
+
+export async function inWrite<T>(req: express.Request, fn: (ctx: WriteContext) => Promise<T>): Promise<T> {
+  const user = req.user;
+  if (!user) throw new Error('inWrite requires an authenticated request');
+  return sequelize.transaction((transaction) =>
+    fn({ actor: { type: 'user', id: user.id, label: user.email }, transaction, request: requestInfo(req) })
+  );
+}
+
+export function systemContext(label: string, transaction: Transaction, req?: express.Request): WriteContext {
+  return { actor: { type: 'system', id: null, label }, transaction, request: requestInfo(req) };
+}
