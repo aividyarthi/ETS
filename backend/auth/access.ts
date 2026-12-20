@@ -39,12 +39,20 @@ const query = (req: express.Request, name: string, required: string) => {
 };
 
 /** Legacy `req.params[name] || req.query[name]`, 400 when absent. */
-function idFrom(req: express.Request, name: string, required = `${name} is required`): string {
+function valueFrom(req: express.Request, name: string, required = `${name} is required`): string {
   const value = query(req, name, required);
   const id = paramFrom(req, name) || value;
   if (!id) throw new HttpError(400, { error: required });
   return id;
 }
+
+// A present ID that is not all digits would reach Postgres and fail as a 500; answer like tsoa's ValidateError.
+function numeric<T extends string | undefined>(id: T): T {
+  if (id !== undefined && !/^\d+$/.test(id)) throw new HttpError(400, { error: 'Invalid request' });
+  return id;
+}
+
+const idFrom = (req: express.Request, name: string, required?: string) => numeric(valueFrom(req, name, required));
 
 // Each role rule (legacy isDeveloper / isReporter / isVisible): one query for the project and the user's membership.
 // A missing project fails the rule (403), it is not a 404.
@@ -106,11 +114,11 @@ async function projectOfRunCase(runCaseId: Id) {
 
 async function projectOfCommentable(req: express.Request) {
   const required = 'commentableType and commentableId are required';
-  const commentableType = idFrom(req, 'commentableType', required);
-  const commentableId = idFrom(req, 'commentableId', required);
+  const commentableType = valueFrom(req, 'commentableType', required);
+  const commentableId = valueFrom(req, 'commentableId', required);
   // Only run case comments exist in the app; other types are refused rather than left unchecked
   if (commentableType !== 'RunCase') throw new HttpError(400, { error: 'unsupported commentableType' });
-  return projectOfRunCase(commentableId);
+  return projectOfRunCase(numeric(commentableId));
 }
 
 async function projectOfCaseAttachmentRow(caseAttachment: CaseAttachment | null) {
@@ -142,7 +150,7 @@ const byRole =
 const attachment =
   (level: 'developer' | 'visible', projectOf: (attachmentId?: string) => Promise<Id | null>): Rule =>
   async (req, userId) => {
-    const projectId = await projectOf(paramFrom(req, 'attachmentId'));
+    const projectId = await projectOf(numeric(paramFrom(req, 'attachmentId')));
     if (!projectId) throw new HttpError(404, 'Attachment not found');
     return hasRole(level, projectId, userId);
   };
@@ -155,7 +163,7 @@ const RULES: Partial<Record<`${Level}:${Source}`, Rule>> = {
   'owner:projectId': async (req, userId) => {
     const projectId = paramFrom(req, 'projectId');
     if (!projectId) throw new HttpError(400, { error: 'projectId is required' });
-    const project = await Project.findByPk(projectId);
+    const project = await Project.findByPk(numeric(projectId));
     if (!project) throw new HttpError(404, 'Project not found');
     return project.userId === userId;
   },
