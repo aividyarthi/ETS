@@ -8,6 +8,7 @@ export type FolderType = {
   parentFolderId: number | null;
   createdAt: string;
   updatedAt: string;
+  caseCount?: number; // the folder's own live cases
   Cases: CaseType[]; // additional property
 };
 
@@ -24,6 +25,7 @@ export type FoldersMessages = {
   pleaseEnter: string;
   delete: string;
   areYouSure: string;
+  allTestCases: string;
 };
 
 export type TreeNodeData = {
@@ -33,5 +35,6 @@ export type TreeNodeData = {
   parentFolderId: number | null;
   projectId: number;
   folderData: FolderType;
+  caseCount?: number; // the folder's cases plus its subfolders'
   children?: TreeNodeData[];
 };

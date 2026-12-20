@@ -24,6 +24,7 @@ export default async function FoldersLayout({
     pleaseEnter: t('please_enter'),
     delete: t('delete'),
     areYouSure: t('are_you_sure'),
+    allTestCases: t('all_test_cases'),
   };
 
   return (

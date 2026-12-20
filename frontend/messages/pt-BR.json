@@ -235,7 +235,8 @@
     "please_enter": "Por favor, insira o nome da pasta",
     "delete": "Excluir",
     "are_you_sure": "Tem certeza de que deseja excluir a pasta?",
-    "no_folders_found": "Nenhuma pasta encontrada"
+    "no_folders_found": "Nenhuma pasta encontrada",
+    "all_test_cases": "All test cases"
   },
   "Cases": {
     "test_case_list": "Lista de Casos de Teste",
@@ -279,7 +280,14 @@
     "or_drag_and_drop": " ou arraste e solte",
     "max_file_size": "Tamanho máx. do arquivo",
     "cases_imported": "Casos de teste importados",
-    "create_more": "Criar mais"
+    "create_more": "Criar mais",
+    "owner": "Owner",
+    "last_result": "Last result",
+    "last_run": "Last run",
+    "not_run": "Not run",
+    "columns": "Columns",
+    "group_by_folder": "Group by folder",
+    "folder": "Folder"
   },
   "Case": {
     "back_to_cases": "Voltar para os casos de teste",
@@ -322,7 +330,15 @@
     "error_creating_tag": "Erro ao criar tag",
     "error_updating_test_case": "Erro ao atualizar caso de teste",
     "search_or_create_tag": "Buscar ou criar tag",
-    "no_tags_selected": "Nenhuma tag selecionada"
+    "no_tags_selected": "Nenhuma tag selecionada",
+    "owner": "Owner",
+    "no_owner": "No owner",
+    "details": "Details",
+    "previous": "Previous case",
+    "next": "Next case",
+    "position": "{index} of {count}",
+    "expand": "Full width",
+    "collapse": "Show table"
   },
   "Runs": {
     "run_list": "Lista de Execuções de Teste",

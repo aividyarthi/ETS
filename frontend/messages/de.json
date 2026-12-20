@@ -235,7 +235,8 @@
     "please_enter": "Bitte Ordnernamen eingeben",
     "delete": "Löschen",
     "are_you_sure": "Möchtest du den Ordner wirklich löschen?",
-    "no_folders_found": "Keine Ordner gefunden"
+    "no_folders_found": "Keine Ordner gefunden",
+    "all_test_cases": "All test cases"
   },
   "Cases": {
     "test_case_list": "Testfallliste",
@@ -279,7 +280,14 @@
     "or_drag_and_drop": " oder per Drag & Drop",
     "max_file_size": "Max. Dateigröße",
     "cases_imported": "Testfälle importiert",
-    "create_more": "Weitere erstellen"
+    "create_more": "Weitere erstellen",
+    "owner": "Owner",
+    "last_result": "Last result",
+    "last_run": "Last run",
+    "not_run": "Not run",
+    "columns": "Columns",
+    "group_by_folder": "Group by folder",
+    "folder": "Folder"
   },
   "Case": {
     "back_to_cases": "Zurück zu Testfällen",
@@ -322,7 +330,15 @@
     "error_creating_tag": "Fehler beim Erstellen des Tags",
     "error_updating_test_case": "Fehler beim Aktualisieren des Testfalls",
     "search_or_create_tag": "Tag suchen oder erstellen",
-    "no_tags_selected": "Keine Tags ausgewählt"
+    "no_tags_selected": "Keine Tags ausgewählt",
+    "owner": "Owner",
+    "no_owner": "No owner",
+    "details": "Details",
+    "previous": "Previous case",
+    "next": "Next case",
+    "position": "{index} of {count}",
+    "expand": "Full width",
+    "collapse": "Show table"
   },
   "Runs": {
     "run_list": "Testlauf-Liste",

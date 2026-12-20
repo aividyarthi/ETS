@@ -8,7 +8,7 @@ import {
 } from 'sequelize';
 import { sequelize } from '../db.js';
 import { HttpError } from '../http/errors.js';
-import { Case, CaseStep, Folder, RunCase, Step, Tags } from '../models/index.js';
+import { Case, CaseStep, Folder, RunCase, Step, Tags, User } from '../models/index.js';
 import { record, recordChanges, snapshot } from './audit.js';
 import { descendantFolderIds } from './folders.js';
 import { isProjectPerson } from './people.js';
@@ -229,7 +229,7 @@ export async function listCaseTable(
         type ? { type } : {},
       ],
     },
-    include: [tagInclude(filters.tag)],
+    include: [tagInclude(filters.tag), { model: User, as: 'owner', attributes: ['id', 'username', 'avatarPath'] }],
     order: [['id', 'ASC']],
   });
   // shortcut: no paging, 2000-row cap; page when a project passes ~2000 cases

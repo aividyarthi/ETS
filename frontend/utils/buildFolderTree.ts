@@ -11,6 +11,7 @@ export function buildFolderTree(folders: FolderType[]): TreeNodeData[] {
       parentFolderId: folder.parentFolderId,
       projectId: folder.projectId,
       folderData: folder,
+      caseCount: 0,
       children: [],
     });
   });
@@ -31,6 +32,16 @@ export function buildFolderTree(folders: FolderType[]): TreeNodeData[] {
       }
     }
   });
+
+  // subtree totals; `seen` guards against a parentFolderId cycle
+  const seen = new Set<TreeNodeData>();
+  const total = (node: TreeNodeData): number => {
+    if (seen.has(node)) return 0;
+    seen.add(node);
+    node.caseCount = (node.folderData.caseCount ?? 0) + (node.children ?? []).reduce((sum, c) => sum + total(c), 0);
+    return node.caseCount;
+  };
+  tree.forEach(total);
 
   return tree;
 }

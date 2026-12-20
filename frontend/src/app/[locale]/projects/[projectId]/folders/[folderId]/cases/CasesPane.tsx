@@ -1,116 +1,123 @@
 'use client';
 import { useState, useEffect, useContext, useCallback } from 'react';
-import { addToast } from '@heroui/react';
+import {
+  addToast,
+  Badge,
+  Button,
+  Dropdown,
+  DropdownItem,
+  DropdownMenu,
+  DropdownTrigger,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+  Switch,
+} from '@heroui/react';
+import { ChevronDown, Columns3, FileDown, FileJson, FileSpreadsheet, FileUp, Filter, Plus, Trash } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import TestCaseTable from './TestCaseTable';
+import CaseTable, { PICKABLE_COLUMNS } from './CaseTable';
 import CaseDialog from './CaseDialog';
 import CaseMoveDialog from './CaseMoveDialog';
 import CaseImportDialog from './CaseImportDialog';
+import TestCaseFilter from './TestCaseFilter';
+import { loadTableSettings, saveTableSettings, TableSettings } from './caseTableSettings';
 import DeleteConfirmDialog from '@/components/DeleteConfirmDialog';
 import { TokenContext } from '@/utils/TokenProvider';
-import { fetchCases, createCase, deleteCases, exportCases } from '@/utils/caseControl';
-import { CaseType, CasesMessages } from '@/types/case';
+import { fetchCaseTable, createCase, deleteCases, exportCases } from '@/utils/caseControl';
+import { CaseTableRowType, CasesMessages } from '@/types/case';
 import { PriorityMessages } from '@/types/priority';
 import { TestTypeMessages } from '@/types/testType';
+import { TestRunCaseStatusMessages } from '@/types/status';
 import { LocaleCodeType } from '@/types/locale';
 import { logError } from '@/utils/errorHandler';
 import { parseQueryParam } from '@/utils/parseQueryParam';
 import { onMoveEvent } from '@/utils/testCaseMoveEvent';
 
+const SETTINGS_KEY = 'cases';
+
 type Props = {
   projectId: string;
+  /** A folder id, or `all` for every case of the project. */
   folderId: string;
+  activeCaseId: number | null;
+  onOpen: (caseId: number) => void;
+  onOrderChange: (ids: number[]) => void;
+  refreshKey: number;
   messages: CasesMessages;
   priorityMessages: PriorityMessages;
   testTypeMessages: TestTypeMessages;
+  runCaseStatusMessages: TestRunCaseStatusMessages;
   locale: LocaleCodeType;
 };
 
 export default function CasesPane({
   projectId,
   folderId,
+  activeCaseId,
+  onOpen,
+  onOrderChange,
+  refreshKey,
   messages,
   priorityMessages,
   testTypeMessages,
+  runCaseStatusMessages,
   locale,
 }: Props) {
-  const [cases, setCases] = useState<CaseType[]>([]);
+  const isAll = folderId === 'all';
+  const [cases, setCases] = useState<CaseTableRowType[]>([]);
+  const [settings, setSettings] = useState<TableSettings>({ groupByFolder: true, hiddenColumns: [] });
+  const [selectedKeys, setSelectedKeys] = useState<Set<number>>(new Set());
   const [isCaseDialogOpen, setIsCaseDialogOpen] = useState(false);
-  const [searchFilter, setSearchFilter] = useState('');
-  const [priorityFilter, setPriorityFilter] = useState<number[]>([]);
-  const [typeFilter, setTypeFilter] = useState<number[]>([]);
-  const [tagFilter, setTagFilter] = useState<number[]>([]);
+  const [showFilter, setShowFilter] = useState(false);
   const [isDeleteConfirmDialogOpen, setIsDeleteConfirmDialogOpen] = useState(false);
   const [deleteCaseIds, setDeleteCaseIds] = useState<number[]>([]);
 
   const context = useContext(TokenContext);
   const router = useRouter();
   const searchParams = useSearchParams();
+  const isDisabled = !context.isProjectDeveloper(Number(projectId));
 
-  const updateUrlParams = (updates: { search?: string; priority?: number[]; type?: number[]; tag?: number[] }) => {
-    const currentParams = new URLSearchParams(searchParams.toString());
+  const searchFilter = searchParams.get('search') || '';
+  const priorityFilter = parseQueryParam(searchParams.get('priority'));
+  const typeFilter = parseQueryParam(searchParams.get('type'));
+  const tagFilter = parseQueryParam(searchParams.get('tag'));
+  const activeFilterNum = (searchFilter ? 1 : 0) + priorityFilter.length + typeFilter.length + tagFilter.length;
 
-    if (updates.search) {
-      currentParams.set('search', updates.search);
-    } else {
-      currentParams.delete('search');
-    }
+  // read after mount: localStorage does not exist during the server render
+  useEffect(() => setSettings(loadTableSettings(SETTINGS_KEY)), []);
+  const changeSettings = (next: TableSettings) => {
+    setSettings(next);
+    saveTableSettings(SETTINGS_KEY, next);
+  };
 
-    if (updates.priority && updates.priority.length > 0) {
-      currentParams.set('priority', updates.priority.join(','));
-    } else {
-      currentParams.delete('priority');
-    }
-
-    if (updates.type && updates.type.length > 0) {
-      currentParams.set('type', updates.type.join(','));
-    } else {
-      currentParams.delete('type');
-    }
-
-    if (updates.tag && updates.tag.length > 0) {
-      currentParams.set('tag', updates.tag.join(','));
-    } else {
-      currentParams.delete('tag');
-    }
-
-    const newUrl = `${window.location.pathname}?${currentParams.toString()}`;
-    router.push(newUrl, { scroll: false });
+  const updateUrlParams = (updates: { search: string; priority: number[]; type: number[]; tag: number[] }) => {
+    const params = new URLSearchParams(searchParams.toString());
+    const set = (key: string, value: string) => (value ? params.set(key, value) : params.delete(key));
+    set('search', updates.search);
+    set('priority', updates.priority.join(','));
+    set('type', updates.type.join(','));
+    set('tag', updates.tag.join(','));
+    router.push(`${window.location.pathname}?${params.toString()}`, { scroll: false });
   };
 
   const refreshCases = useCallback(async () => {
     if (!context.isSignedIn()) return;
-
-    const searchParam = searchParams.get('search') || '';
-    const priorityParam = parseQueryParam(searchParams.get('priority'));
-    const typeParam = parseQueryParam(searchParams.get('type'));
-    const tagParam = parseQueryParam(searchParams.get('tag'));
-
-    setSearchFilter(searchParam);
-    setPriorityFilter(priorityParam);
-    setTypeFilter(typeParam);
-    setTagFilter(tagParam);
-
     try {
-      const data = await fetchCases(
-        context.token.access_token,
-        Number(folderId),
-        searchParam || undefined,
-        priorityParam.length > 0 ? priorityParam : undefined,
-        typeParam.length > 0 ? typeParam : undefined,
-        tagParam.length > 0 ? tagParam : undefined
-      );
-      setCases(data);
+      const data = await fetchCaseTable(context.token.access_token, projectId, folderId === 'all' ? null : folderId, {
+        search: searchParams.get('search') || undefined,
+        priority: parseQueryParam(searchParams.get('priority')),
+        type: parseQueryParam(searchParams.get('type')),
+        tag: parseQueryParam(searchParams.get('tag')),
+      });
+      setCases(data.cases);
     } catch (error: unknown) {
       logError('Error fetching cases:', error);
     }
-  }, [context, folderId, searchParams]);
+  }, [context, projectId, folderId, searchParams]);
 
   useEffect(() => {
     refreshCases();
-  }, [refreshCases]);
-
-  const closeDialog = () => setIsCaseDialogOpen(false);
+  }, [refreshCases, refreshKey]);
 
   const showActionFailed = (what: string, error: unknown) => {
     logError(what, error);
@@ -119,11 +126,9 @@ export default function CasesPane({
 
   const onSubmit = async (title: string, description: string, createMore: boolean) => {
     try {
-      const newCase = await createCase(context.token.access_token, folderId, title, description);
-      setCases([...cases, newCase]);
-      if (!createMore) {
-        closeDialog();
-      }
+      await createCase(context.token.access_token, folderId, title, description);
+      await refreshCases();
+      if (!createMore) setIsCaseDialogOpen(false);
     } catch (error: unknown) {
       showActionFailed('Error creating case', error);
     }
@@ -134,26 +139,21 @@ export default function CasesPane({
     setDeleteCaseIds([]);
   };
 
-  const onDeleteCase = (deleteCaseId: number) => {
-    setDeleteCaseIds([deleteCaseId]);
-    setIsDeleteConfirmDialogOpen(true);
-  };
-
-  const onDeleteCases = (deleteCaseIds: number[]) => {
-    setDeleteCaseIds(deleteCaseIds);
+  const askDelete = (ids: number[]) => {
+    setDeleteCaseIds(ids);
     setIsDeleteConfirmDialogOpen(true);
   };
 
   const onConfirm = async () => {
-    if (deleteCaseIds.length > 0) {
-      try {
-        await deleteCases(context.token.access_token, deleteCaseIds, Number(projectId));
-        setCases(cases.filter((entry) => !deleteCaseIds.includes(entry.id)));
-      } catch (error: unknown) {
-        showActionFailed('Error deleting cases', error);
-      }
-      closeDeleteConfirmDialog();
+    if (deleteCaseIds.length === 0) return;
+    try {
+      await deleteCases(context.token.access_token, deleteCaseIds, Number(projectId));
+      setCases((prev) => prev.filter((entry) => !deleteCaseIds.includes(entry.id)));
+      setSelectedKeys(new Set());
+    } catch (error: unknown) {
+      showActionFailed('Error deleting cases', error);
     }
+    closeDeleteConfirmDialog();
   };
 
   const onExportCases = async (type: string) => {
@@ -164,37 +164,19 @@ export default function CasesPane({
     }
   };
 
-  const handleFilterChange = (search: string, priorities: number[], types: number[], tag: number[]) => {
-    setSearchFilter(search);
-    setPriorityFilter(priorities);
-    setTypeFilter(types);
-    setTagFilter(tag);
-    updateUrlParams({ search: search, priority: priorities, type: types, tag: tag });
-  };
-
   // **************************************************************************
-  // Move/Clone cases
+  // Move/Clone cases (drag onto a folder)
   // **************************************************************************
   const [isMoveDialogOpen, setIsMoveDialogOpen] = useState(false);
-  const [selectedCaseIds, setSelectedCaseIds] = useState<number[]>([]);
+  const [moveCaseIds, setMoveCaseIds] = useState<number[]>([]);
   const [targetFolderId, setTargetFolderId] = useState<number | undefined>(undefined);
   const openMoveDialog = useCallback((caseIds: number[], folderId?: number) => {
-    setSelectedCaseIds(caseIds);
+    setMoveCaseIds(caseIds);
     setTargetFolderId(folderId);
     setIsMoveDialogOpen(true);
   }, []);
 
-  const handleMoved = () => {
-    setCases((prev) => prev.filter((c) => !selectedCaseIds.includes(c.id)));
-  };
-
-  useEffect(() => {
-    const unsubscribe = onMoveEvent(async (e) => {
-      const { testCaseIds, targetFolderId } = e.detail;
-      openMoveDialog(testCaseIds, targetFolderId);
-    });
-    return unsubscribe;
-  }, [openMoveDialog]);
+  useEffect(() => onMoveEvent((e) => openMoveDialog(e.detail.testCaseIds, e.detail.targetFolderId)), [openMoveDialog]);
 
   // **************************************************************************
   // Import cases
@@ -203,58 +185,200 @@ export default function CasesPane({
   const handleImport = () => {
     refreshCases();
     setIsImportDialogOpen(false);
-    addToast({
-      title: 'Success',
-      color: 'success',
-      description: messages.casesImported,
-    });
+    addToast({ title: 'Success', color: 'success', description: messages.casesImported });
+  };
+
+  const columnLabels: Record<(typeof PICKABLE_COLUMNS)[number], string> = {
+    owner: messages.owner,
+    priority: messages.priority,
+    type: messages.type,
+    tags: messages.tags,
+    lastResult: messages.lastResult,
+    lastRun: messages.lastRun,
   };
 
   return (
     <>
-      <TestCaseTable
+      <div className="border-b dark:border-neutral-700 w-full">
+        <div className="flex flex-wrap items-center justify-between gap-2 p-3">
+          <h3 className="font-bold">{messages.testCaseList}</h3>
+          <div className="flex flex-wrap items-center gap-2">
+            {selectedKeys.size > 0 && (
+              <Button
+                startContent={<Trash size={16} />}
+                size="sm"
+                variant="bordered"
+                isDisabled={isDisabled}
+                color="danger"
+                onPress={() => askDelete(Array.from(selectedKeys))}
+              >
+                {messages.delete}
+              </Button>
+            )}
+            <Switch
+              size="sm"
+              isSelected={settings.groupByFolder}
+              onValueChange={(groupByFolder) => changeSettings({ ...settings, groupByFolder })}
+            >
+              {messages.groupByFolder}
+            </Switch>
+            <Dropdown>
+              <DropdownTrigger>
+                <Button size="sm" variant="bordered" startContent={<Columns3 size={16} />}>
+                  {messages.columns}
+                </Button>
+              </DropdownTrigger>
+              <DropdownMenu
+                aria-label={messages.columns}
+                closeOnSelect={false}
+                selectionMode="multiple"
+                selectedKeys={new Set(PICKABLE_COLUMNS.filter((c) => !settings.hiddenColumns.includes(c)))}
+                onSelectionChange={(keys) => {
+                  const shown = keys === 'all' ? [...PICKABLE_COLUMNS] : Array.from(keys).map(String);
+                  changeSettings({ ...settings, hiddenColumns: PICKABLE_COLUMNS.filter((c) => !shown.includes(c)) });
+                }}
+              >
+                {PICKABLE_COLUMNS.map((c) => (
+                  <DropdownItem key={c}>{columnLabels[c]}</DropdownItem>
+                ))}
+              </DropdownMenu>
+            </Dropdown>
+            <Popover placement="bottom" isOpen={showFilter} onOpenChange={(open) => setShowFilter(open)}>
+              <Badge
+                color="danger"
+                content={activeFilterNum}
+                isInvisible={activeFilterNum === 0}
+                shape="circle"
+                placement="top-left"
+              >
+                <PopoverTrigger>
+                  <Button
+                    startContent={<Filter size={16} />}
+                    endContent={<ChevronDown size={16} />}
+                    size="sm"
+                    variant="bordered"
+                  >
+                    {messages.filter}
+                  </Button>
+                </PopoverTrigger>
+              </Badge>
+              <PopoverContent>
+                <TestCaseFilter
+                  messages={messages}
+                  priorityMessages={priorityMessages}
+                  testTypeMessages={testTypeMessages}
+                  activeSearchFilter={searchFilter}
+                  activePriorityFilters={priorityFilter}
+                  activeTypeFilters={typeFilter}
+                  activeTagFilters={tagFilter}
+                  projectId={projectId}
+                  onFilterChange={(search, priority, type, tag) => {
+                    setShowFilter(false);
+                    updateUrlParams({ search, priority, type, tag });
+                  }}
+                />
+              </PopoverContent>
+            </Popover>
+            <Dropdown isDisabled={isAll}>
+              <DropdownTrigger>
+                <Button
+                  size="sm"
+                  variant="bordered"
+                  isDisabled={isAll}
+                  startContent={<FileDown size={16} />}
+                  endContent={<ChevronDown size={16} />}
+                >
+                  {messages.export}
+                </Button>
+              </DropdownTrigger>
+              <DropdownMenu aria-label="Export options">
+                <DropdownItem key="json" startContent={<FileJson size={16} />} onPress={() => onExportCases('json')}>
+                  json
+                </DropdownItem>
+                <DropdownItem
+                  key="csv"
+                  startContent={<FileSpreadsheet size={16} />}
+                  onPress={() => onExportCases('csv')}
+                >
+                  csv
+                </DropdownItem>
+              </DropdownMenu>
+            </Dropdown>
+            <Button
+              startContent={<FileUp size={16} />}
+              size="sm"
+              variant="bordered"
+              isDisabled={isAll}
+              onPress={() => setIsImportDialogOpen(true)}
+            >
+              {messages.import}
+            </Button>
+            <Button
+              startContent={<Plus size={16} />}
+              size="sm"
+              isDisabled={isDisabled || isAll}
+              color="primary"
+              onPress={() => setIsCaseDialogOpen(true)}
+            >
+              {messages.newTestCase}
+            </Button>
+          </div>
+        </div>
+      </div>
+
+      <CaseTable
         projectId={projectId}
-        isDisabled={!context.isProjectDeveloper(Number(projectId))}
-        cases={cases}
-        onCreateCase={() => setIsCaseDialogOpen(true)}
-        onDeleteCase={onDeleteCase}
-        onDeleteCases={onDeleteCases}
-        onShowImportDialog={() => setIsImportDialogOpen(true)}
-        onExportCases={onExportCases}
-        onFilterChange={handleFilterChange}
-        activeSearchFilter={searchFilter}
-        activePriorityFilters={priorityFilter}
-        activeTypeFilters={typeFilter}
-        activeTagFilters={tagFilter}
+        rows={cases}
+        groupByFolder={settings.groupByFolder}
+        hiddenColumns={settings.hiddenColumns}
+        selectedKeys={selectedKeys}
+        onSelectionChange={setSelectedKeys}
+        activeCaseId={activeCaseId}
+        onOpen={onOpen}
+        onOrderChange={onOrderChange}
+        onDeleteCase={(id) => askDelete([id])}
+        isDisabled={isDisabled}
+        searchTerm={searchFilter}
         messages={messages}
         priorityMessages={priorityMessages}
         testTypeMessages={testTypeMessages}
+        runCaseStatusMessages={runCaseStatusMessages}
         locale={locale}
       />
 
-      <CaseDialog isOpen={isCaseDialogOpen} onCancel={closeDialog} onSubmit={onSubmit} messages={messages} />
+      <CaseDialog
+        isOpen={isCaseDialogOpen}
+        onCancel={() => setIsCaseDialogOpen(false)}
+        onSubmit={onSubmit}
+        messages={messages}
+      />
 
       <CaseMoveDialog
         isOpen={isMoveDialogOpen}
-        testCaseIds={selectedCaseIds}
+        testCaseIds={moveCaseIds}
         projectId={projectId}
         targetFolderId={targetFolderId}
-        isDisabled={!context.isProjectDeveloper(Number(projectId))}
+        isDisabled={isDisabled}
         onCancel={() => setIsMoveDialogOpen(false)}
-        onMoved={handleMoved}
+        onMoved={() => {
+          setSelectedKeys(new Set());
+          refreshCases();
+        }}
         messages={messages}
         token={context.token.access_token}
       />
 
-      <CaseImportDialog
-        isOpen={isImportDialogOpen}
-        folderId={Number(folderId)}
-        isDisabled={!context.isProjectDeveloper(Number(projectId))}
-        onImport={handleImport}
-        onCancel={() => setIsImportDialogOpen(false)}
-        messages={messages}
-        token={context.token.access_token}
-      />
+      {!isAll && (
+        <CaseImportDialog
+          isOpen={isImportDialogOpen}
+          folderId={Number(folderId)}
+          isDisabled={isDisabled}
+          onImport={handleImport}
+          onCancel={() => setIsImportDialogOpen(false)}
+          messages={messages}
+          token={context.token.access_token}
+        />
+      )}
 
       <DeleteConfirmDialog
         isOpen={isDeleteConfirmDialogOpen}

@@ -235,7 +235,8 @@
     "please_enter": "Veuillez saisir le nom du dossier",
     "delete": "Supprimer",
     "are_you_sure": "Voulez-vous vraiment supprimer ce dossier ?",
-    "no_folders_found": "Aucun dossier trouvé"
+    "no_folders_found": "Aucun dossier trouvé",
+    "all_test_cases": "All test cases"
   },
   "Cases": {
     "test_case_list": "Liste des cas de test",
@@ -279,7 +280,14 @@
     "or_drag_and_drop": " ou glissez-déposez",
     "max_file_size": "Taille maximale",
     "cases_imported": "Cas de test importés",
-    "create_more": "En créer d'autres"
+    "create_more": "En créer d'autres",
+    "owner": "Owner",
+    "last_result": "Last result",
+    "last_run": "Last run",
+    "not_run": "Not run",
+    "columns": "Columns",
+    "group_by_folder": "Group by folder",
+    "folder": "Folder"
   },
   "Case": {
     "back_to_cases": "Retour aux cas de test",
@@ -322,7 +330,15 @@
     "error_creating_tag": "Erreur lors de la création de l'étiquette",
     "error_updating_test_case": "Erreur lors de la mise à jour du cas de test",
     "search_or_create_tag": "Rechercher ou créer une étiquette",
-    "no_tags_selected": "Aucune étiquette sélectionnée"
+    "no_tags_selected": "Aucune étiquette sélectionnée",
+    "owner": "Owner",
+    "no_owner": "No owner",
+    "details": "Details",
+    "previous": "Previous case",
+    "next": "Next case",
+    "position": "{index} of {count}",
+    "expand": "Full width",
+    "collapse": "Show table"
   },
   "Runs": {
     "run_list": "Liste des campagnes",

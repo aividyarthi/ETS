@@ -1,7 +1,7 @@
 'use client';
 import { useState, useEffect, useContext } from 'react';
 import { Button } from '@heroui/react';
-import { Plus } from 'lucide-react';
+import { Layers, Plus } from 'lucide-react';
 import { Tree } from 'react-arborist';
 import FolderDialog from './FolderDialog';
 import FolderItem from './FolderItem';
@@ -14,6 +14,7 @@ import { FolderType, FoldersMessages, TreeNodeData } from '@/types/folder';
 import { logError } from '@/utils/errorHandler';
 import { buildFolderTree } from '@/utils/buildFolderTree';
 import { emitMoveEvent } from '@/utils/testCaseMoveEvent';
+import TreeItem from '@/components/TreeItem';
 
 type Props = {
   projectId: string;
@@ -26,6 +27,8 @@ export default function FoldersPane({ projectId, messages, locale }: Props) {
   const pathname = usePathname();
   const context = useContext(TokenContext);
   const [treeData, setTreeData] = useState<TreeNodeData[]>([]);
+  const projectTotal = treeData.reduce((sum, node) => sum + (node.caseCount ?? 0), 0);
+  const isAllSelected = pathname.startsWith(`/projects/${projectId}/folders/all/`);
   const [selectedFolder, setSelectedFolder] = useState<FolderType | null>(null);
   const { folderId } = useGetCurrentIds();
   const [isFolderDialogOpen, setIsFolderDialogOpen] = useState(false);
@@ -143,6 +146,18 @@ export default function FoldersPane({ projectId, messages, locale }: Props) {
         >
           {messages.newFolder}
         </Button>
+
+        {treeData.length > 0 && (
+          <TreeItem
+            style={{}}
+            isSelected={isAllSelected}
+            onClick={() => router.push(`/projects/${projectId}/folders/all/cases`, { locale })}
+            icon={<Layers size={20} className="shrink-0 text-neutral-500" />}
+            label={messages.allTestCases}
+            count={projectTotal}
+            className="h-[42px]"
+          />
+        )}
 
         {treeData.length > 0 && (
           <Tree

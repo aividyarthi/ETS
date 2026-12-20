@@ -53,6 +53,7 @@ export interface CaseWithTags extends CaseRow {
 
 /** A row of the case table: folder names from the root, and the newest non-untested result in a live run. */
 export interface CaseTableRow extends CaseWithTags {
+  owner: { id: number; username: string; avatarPath: string | null } | null;
   folderPath: string[];
   lastResult: { status: number; runId: number; runName: string; runCreatedAt: Date } | null;
 }
