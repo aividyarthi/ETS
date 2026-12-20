@@ -65,6 +65,8 @@ import { TestTypeMessages } from '@/types/testType';
 import { MemberType } from '@/types/user';
 import { logError } from '@/utils/errorHandler';
 import TreeItem from '@/components/TreeItem';
+import History from '@/components/History';
+import type { HistoryMessages } from '@/types/audit';
 import { buildFolderTree } from '@/utils/buildFolderTree';
 
 const defaultTestRun = {
@@ -86,6 +88,7 @@ type Props = {
   testRunCaseStatusMessages: TestRunCaseStatusMessages;
   priorityMessages: PriorityMessages;
   testTypeMessages: TestTypeMessages;
+  historyMessages: HistoryMessages;
   locale: string;
 };
 
@@ -99,6 +102,7 @@ export default function RunEditor({
   testRunCaseStatusMessages,
   priorityMessages,
   testTypeMessages,
+  historyMessages,
   locale,
 }: Props) {
   const tokenContext = useContext(TokenContext);
@@ -648,6 +652,12 @@ export default function RunEditor({
               testTypeMessages={testTypeMessages}
             />
           </div>
+        </div>
+
+        <Divider className="my-6" />
+        <h6 className="font-bold">{historyMessages.title}</h6>
+        <div className="mt-3 mb-6">
+          <History entityType="run" entityId={Number(runId)} messages={historyMessages} />
         </div>
       </div>
     </>

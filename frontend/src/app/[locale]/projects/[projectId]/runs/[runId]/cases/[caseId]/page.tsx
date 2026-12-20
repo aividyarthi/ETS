@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 import DetailPane from './DetailPane';
+import { getHistoryMessages } from '@/utils/historyMessages';
 import type { RunDetailMessages } from '@/types/run';
 import type { PriorityMessages } from '@/types/priority';
 import type { TestTypeMessages } from '@/types/testType';
@@ -101,6 +102,7 @@ export default async function Page({
       testTypeMessages={testTypeMessages}
       commentMessages={commentMessages}
       attachmentMessages={attachmentMessages}
+      historyMessages={await getHistoryMessages()}
     />
   );
 }

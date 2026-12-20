@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 import RunEditor from './RunEditor';
+import { getHistoryMessages } from '@/utils/historyMessages';
 import ResizablePanes from '@/components/ResizablePane';
 import { RunMessages } from '@/types/run';
 import { PriorityMessages } from '@/types/priority';
@@ -121,6 +122,7 @@ export default async function RunLayout({
           testRunCaseStatusMessages={testRunCaseStatusMessages}
           priorityMessages={priorityMessages}
           testTypeMessages={testTypeMessages}
+          historyMessages={await getHistoryMessages()}
           locale={locale}
         />
       }

@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 import CaseEditor from './CaseEditor';
+import { getHistoryMessages } from '@/utils/historyMessages';
 import { PriorityMessages } from '@/types/priority';
 import { TestTypeMessages } from '@/types/testType';
 
@@ -92,6 +93,7 @@ export default async function Page({
       messages={messages}
       testTypeMessages={testTypeMessages}
       priorityMessages={priorityMessages}
+      historyMessages={await getHistoryMessages()}
       locale={locale}
     />
   );

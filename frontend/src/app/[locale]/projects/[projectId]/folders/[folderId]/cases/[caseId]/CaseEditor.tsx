@@ -7,6 +7,8 @@ import { updateSteps } from './stepControl';
 import { fetchCreateAttachments, fetchDeleteAttachment } from './attachmentControl';
 import CaseTagsEditor from './CaseTagsEditor';
 import AttachmentsEditor from '@/components/AttachmentsEditor';
+import History from '@/components/History';
+import type { HistoryMessages } from '@/types/audit';
 import { fetchDownloadAttachment } from '@/utils/attachmentDownload';
 import { fetchCase, updateCase } from '@/utils/caseControl';
 import { priorities, testTypes, templates } from '@/config/selection';
@@ -45,6 +47,7 @@ type Props = {
   messages: CaseMessages;
   testTypeMessages: TestTypeMessages;
   priorityMessages: PriorityMessages;
+  historyMessages: HistoryMessages;
   locale: string;
 };
 
@@ -55,6 +58,7 @@ export default function CaseEditor({
   messages,
   testTypeMessages,
   priorityMessages,
+  historyMessages,
   locale,
 }: Props) {
   const tokenContext = useContext(TokenContext);
@@ -511,6 +515,12 @@ export default function CaseEditor({
             messages={messages}
           />
         )}
+
+        <Divider className="my-6" />
+        <h6 className="font-bold">{historyMessages.title}</h6>
+        <div className="mt-3">
+          <History entityType="case" entityId={Number(caseId)} messages={historyMessages} />
+        </div>
       </div>
     </>
   );
