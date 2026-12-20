@@ -1,5 +1,5 @@
 import { HttpError } from '../http/errors.js';
-import { Folder, Project, Run } from '../models/index.js';
+import { Project } from '../models/index.js';
 import type { WriteContext } from './context.js';
 
 export interface ProjectFields {
@@ -30,7 +30,6 @@ export async function deleteProject(ctx: WriteContext, projectId: number): Promi
   const { transaction } = ctx;
   const project = await Project.findByPk(projectId, { transaction });
   if (!project) throw new HttpError(404, 'Project not found');
-  await Folder.destroy({ where: { projectId }, transaction });
-  await Run.destroy({ where: { projectId }, transaction });
+  // only the project is marked: everything under it is reached through the project's access check, which now 404s
   await project.destroy({ transaction });
 }

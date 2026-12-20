@@ -1,5 +1,5 @@
 import { HttpError } from '../http/errors.js';
-import { Folder } from '../models/index.js';
+import { Case, Folder } from '../models/index.js';
 import { copyFolderCases } from './cases.js';
 import type { WriteContext } from './context.js';
 
@@ -38,11 +38,28 @@ export async function updateFolder(
   return folder;
 }
 
-export async function deleteFolder(ctx: WriteContext, folderId: number): Promise<void> {
+/** Marks the folder, every descendant folder and their cases (cases are reachable across folders); returns the marked ids. */
+export async function deleteFolder(
+  ctx: WriteContext,
+  folderId: number
+): Promise<{ folderIds: number[]; caseIds: number[] }> {
   const { transaction } = ctx;
   const folder = await Folder.findByPk(folderId, { transaction });
   if (!folder) throw new HttpError(404, 'Folder not found');
-  await folder.destroy({ transaction });
+  const folderIds = [folder.id];
+  for (let level = [folder.id]; level.length; ) {
+    const children = await Folder.findAll({
+      attributes: ['id'],
+      where: { parentFolderId: level, projectId: folder.projectId },
+      transaction,
+    });
+    level = children.map((c) => c.id).filter((id) => !folderIds.includes(id));
+    folderIds.push(...level);
+  }
+  const caseIds = (await Case.findAll({ attributes: ['id'], where: { folderId: folderIds }, transaction })).map((c) => c.id);
+  await Case.destroy({ where: { id: caseIds }, transaction });
+  await Folder.destroy({ where: { id: folderIds }, transaction });
+  return { folderIds, caseIds };
 }
 
 // `created` holds the folders this clone made: on one transaction they are visible, so cloning a folder into itself

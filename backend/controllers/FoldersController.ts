@@ -84,7 +84,9 @@ export class FoldersController extends Controller {
   @Delete('{folderId}')
   @Security('jwt', ['developer:folderId'])
   public async deleteFolder(@Request() req: express.Request, @Path() folderId: Id): Promise<void> {
-    return guard(INTERNAL, () => inWrite(req, (ctx) => service.deleteFolder(ctx, folderId)));
+    return guard(INTERNAL, async () => {
+      await inWrite(req, (ctx) => service.deleteFolder(ctx, folderId));
+    });
   }
 
   @Post('{folderId}/clone')

@@ -21,7 +21,7 @@ export interface CaseFields {
 
 /** One case of an Excel import with its steps in order. */
 export interface ImportedCase {
-  fields: Omit<InferCreationAttributes<Case>, 'id' | 'folderId' | 'createdAt' | 'updatedAt'>;
+  fields: Omit<InferCreationAttributes<Case>, 'id' | 'folderId' | 'createdAt' | 'updatedAt' | 'deletedAt'>;
   steps: { step: string; result: string }[];
 }
 

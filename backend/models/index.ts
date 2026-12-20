@@ -41,6 +41,7 @@ export class Project extends Model<InferAttributes<Project>, InferCreationAttrib
   declare userId: number;
   declare createdAt: CreationOptional<Date>;
   declare updatedAt: CreationOptional<Date>;
+  declare deletedAt: CreationOptional<Date | null>;
 }
 
 export class Folder extends Model<InferAttributes<Folder>, InferCreationAttributes<Folder>> {
@@ -51,6 +52,7 @@ export class Folder extends Model<InferAttributes<Folder>, InferCreationAttribut
   declare projectId: number;
   declare createdAt: CreationOptional<Date>;
   declare updatedAt: CreationOptional<Date>;
+  declare deletedAt: CreationOptional<Date | null>;
 }
 
 export class Case extends Model<InferAttributes<Case>, InferCreationAttributes<Case>> {
@@ -67,6 +69,7 @@ export class Case extends Model<InferAttributes<Case>, InferCreationAttributes<C
   declare folderId: number;
   declare createdAt: CreationOptional<Date>;
   declare updatedAt: CreationOptional<Date>;
+  declare deletedAt: CreationOptional<Date | null>;
 }
 
 export class Step extends Model<InferAttributes<Step>, InferCreationAttributes<Step>> {
@@ -93,6 +96,7 @@ export class Attachment extends Model<InferAttributes<Attachment>, InferCreation
   declare filename: string;
   declare createdAt: CreationOptional<Date>;
   declare updatedAt: CreationOptional<Date>;
+  declare deletedAt: CreationOptional<Date | null>;
 }
 
 export class CaseAttachment extends Model<InferAttributes<CaseAttachment>, InferCreationAttributes<CaseAttachment>> {
@@ -147,6 +151,7 @@ export class Run extends Model<InferAttributes<Run>, InferCreationAttributes<Run
   declare projectId: number;
   declare createdAt: CreationOptional<Date>;
   declare updatedAt: CreationOptional<Date>;
+  declare deletedAt: CreationOptional<Date | null>;
 }
 
 export class RunCase extends Model<InferAttributes<RunCase>, InferCreationAttributes<RunCase>> {
@@ -157,6 +162,7 @@ export class RunCase extends Model<InferAttributes<RunCase>, InferCreationAttrib
   declare assigneeUserId: CreationOptional<number | null>;
   declare createdAt: CreationOptional<Date>;
   declare updatedAt: CreationOptional<Date>;
+  declare deletedAt: CreationOptional<Date | null>;
 }
 
 export class RunCaseAttachment extends Model<
@@ -171,9 +177,17 @@ export class RunCaseAttachment extends Model<
 }
 
 // id, createdAt and updatedAt are added by Sequelize. modelName is the name legacy sequelize.define() uses (CaseTag keeps 'caseTags'); the table names are fixed.
-function init(model: ModelStatic<Model>, modelName: string, tableName: string, attributes: ModelAttributes<Model>, underscored = false) {
-  model.init(attributes, { sequelize, modelName, tableName, underscored });
+// paranoid: destroy() sets deletedAt and default queries hide the row, so evidence is never removed.
+function init(
+  model: ModelStatic<Model>,
+  modelName: string,
+  tableName: string,
+  attributes: ModelAttributes<Model>,
+  { underscored = false, paranoid = false } = {}
+) {
+  model.init(attributes, { sequelize, modelName, tableName, underscored, paranoid });
 }
+const paranoid = { paranoid: true };
 
 init(User, 'User', 'users', {
   email: { type: STRING, allowNull: false, unique: true },
@@ -185,16 +199,16 @@ init(User, 'User', 'users', {
   isActive: { type: BOOLEAN, allowNull: false, defaultValue: true },
   tokenVersion: { type: INTEGER, allowNull: false, defaultValue: 0 },
   mustChangePassword: { type: BOOLEAN, allowNull: false, defaultValue: false },
-}, true);
-init(Project, 'Project', 'projects', { name: str(), detail: str(true), isPublic: { type: BOOLEAN, allowNull: false }, userId: int() });
-init(Folder, 'Folder', 'folders', { name: str(), detail: str(true), parentFolderId: int(true), projectId: int() });
+}, { underscored: true });
+init(Project, 'Project', 'projects', { name: str(), detail: str(true), isPublic: { type: BOOLEAN, allowNull: false }, userId: int() }, paranoid);
+init(Folder, 'Folder', 'folders', { name: str(), detail: str(true), parentFolderId: int(true), projectId: int() }, paranoid);
 init(Case, 'Case', 'cases', {
   title: str(), state: int(), priority: int(), type: int(), automationStatus: int(),
   description: str(true), template: int(), preConditions: str(true), expectedResults: str(true), folderId: int(),
-});
+}, paranoid);
 init(Step, 'Step', 'steps', { step: str(), result: str() });
 init(CaseStep, 'CaseStep', 'caseSteps', { ...id, caseId: int(), stepId: int(), stepNo: int() });
-init(Attachment, 'Attachment', 'attachments', { title: str(), detail: str(true), filename: str() });
+init(Attachment, 'Attachment', 'attachments', { title: str(), detail: str(true), filename: str() }, paranoid);
 init(CaseAttachment, 'CaseAttachment', 'caseAttachments', { ...id, caseId: int(), attachmentId: int() });
 init(Tags, 'Tags', 'tags', { name: str(), projectId: int() });
 init(CaseTag, 'caseTags', 'caseTags', { id: { type: INTEGER, autoIncrement: true, primaryKey: true }, caseId: int(), tagId: int() });
@@ -204,10 +218,10 @@ init(Comment, 'Comment', 'comments', {
 init(Member, 'Member', 'members', { userId: int(), projectId: int(), role: int() });
 init(Run, 'Run', 'runs', {
   name: str(), configurations: str(true), description: str(true), state: int(true), projectId: int(),
-});
+}, paranoid);
 init(RunCase, 'RunCase', 'runCases', {
   runId: int(), caseId: int(), status: int(), assigneeUserId: { type: INTEGER, allowNull: true, defaultValue: null },
-});
+}, paranoid);
 init(RunCaseAttachment, 'RunCaseAttachment', 'runCaseAttachments', { ...id, runCaseId: int(), attachmentId: int() });
 
 // Associations: union of models/*.js `associate` and the ones routes/**/*.js add per request.

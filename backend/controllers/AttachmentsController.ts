@@ -7,7 +7,7 @@ import { HttpError, guard } from '../http/errors.js';
 import type { Id } from '../http/types.js';
 import { Attachment } from '../models/index.js';
 import { inWrite } from '../services/context.js';
-import { deleteCaseAttachment, removeUploadedFile } from '../services/attachments.js';
+import { deleteCaseAttachment } from '../services/attachments.js';
 
 const INTERNAL = 'Internal Server Error';
 
@@ -32,7 +32,7 @@ export class AttachmentsController extends Controller {
   @Security('jwt', ['developer:attachmentId'])
   public async deleteAttachment(@Request() req: express.Request, @Path() attachmentId: Id): Promise<void> {
     return guard(INTERNAL, async () => {
-      removeUploadedFile(await inWrite(req, (ctx) => deleteCaseAttachment(ctx, attachmentId)));
+      await inWrite(req, (ctx) => deleteCaseAttachment(ctx, attachmentId));
     });
   }
 }
