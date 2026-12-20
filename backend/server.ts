@@ -7,6 +7,7 @@ import cors from 'cors';
 import RateLimit from 'express-rate-limit';
 import helmet from 'helmet';
 import { RegisterRoutes } from './routes.js';
+import { errorHandler } from './http/errors.js';
 import { sequelize } from './db.js';
 import { FRONTEND_ORIGIN, IS_PROD, TRUST_PROXY, secretKeyProblem, trustProxyProblem } from './config/config.js';
 
@@ -254,6 +255,8 @@ if (!process.env.SECRET_KEY) {
     "[Warning]: Default key is used for token generation. Please set the environment variable 'SECRET_KEY'`."
   );
 }
+
+app.use(errorHandler);
 
 // Export the app instead of starting the server
 export default app;

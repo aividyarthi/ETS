@@ -1,6 +1,6 @@
 {
   "entryFile": "server.ts",
-  "noImplicitAdditionalProperties": "throw-on-extras",
+  "noImplicitAdditionalProperties": "silently-remove-extras",
   "controllerPathGlobs": ["controllers/**/*.ts"],
   "compilerOptions": {
     "esModuleInterop": true,
