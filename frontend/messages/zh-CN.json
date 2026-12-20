@@ -287,7 +287,13 @@
     "not_run": "Not run",
     "columns": "Columns",
     "group_by_folder": "Group by folder",
-    "folder": "Folder"
+    "folder": "Folder",
+    "quick_create": "New case title, then Enter",
+    "duplicate": "Duplicate",
+    "copy_to": "Copy to",
+    "move_to": "Move to",
+    "choose_folder": "Folder",
+    "untitled_case": "Untitled Case"
   },
   "Case": {
     "back_to_cases": "返回测试用例列表",
@@ -338,7 +344,10 @@
     "next": "Next case",
     "position": "{index} of {count}",
     "expand": "Full width",
-    "collapse": "Show table"
+    "collapse": "Show table",
+    "create_and_next": "Create & Next",
+    "case_conflict": "This case was changed by someone else. Reload it to see their changes.",
+    "reload": "Reload"
   },
   "Runs": {
     "run_list": "测试运行列表",

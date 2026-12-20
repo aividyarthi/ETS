@@ -1,5 +1,6 @@
 'use client';
-import { createContext, ReactNode, useCallback, useMemo, useState } from 'react';
+import { createContext, ReactNode, useCallback, useContext, useMemo, useState } from 'react';
+import { addToast } from '@heroui/react';
 import { useParams, useSearchParams } from 'next/navigation';
 import CasesPane from './CasesPane';
 import ResizablePanes from '@/components/ResizablePane';
@@ -9,6 +10,10 @@ import { PriorityMessages } from '@/types/priority';
 import { TestTypeMessages } from '@/types/testType';
 import { TestRunCaseStatusMessages } from '@/types/status';
 import { LocaleCodeType } from '@/types/locale';
+import { TokenContext } from '@/utils/TokenProvider';
+import { createCase } from '@/utils/caseControl';
+import { logError } from '@/utils/errorHandler';
+import { emitCasesChanged } from '@/utils/testCaseMoveEvent';
 
 /** What the case panel needs from the table: the shown order, the way back, and a refresh after a save. */
 export type CaseNav = {
@@ -18,6 +23,10 @@ export type CaseNav = {
   isExpanded: boolean;
   setExpanded: (expanded: boolean) => void;
   refreshTable: () => void;
+  /** Creates an untitled case in the folder and opens it. */
+  create: (folderId: number) => Promise<void>;
+  /** The case `create` opened last: its panel offers Create & Next. */
+  newCaseId: number | null;
 };
 
 export const CaseNavContext = createContext<CaseNav | null>(null);
@@ -40,6 +49,8 @@ export default function CasesLayoutClient({ projectId, folderId, locale, childre
   const [ids, setIds] = useState<number[]>([]);
   const [isExpanded, setExpanded] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [newCaseId, setNewCaseId] = useState<number | null>(null);
+  const context = useContext(TokenContext);
 
   // the table's folder segment (a folder id or `all`) and filters stay in the URL while cases are opened
   const casesPath = `/projects/${projectId}/folders/${folderId}/cases`;
@@ -53,10 +64,26 @@ export default function CasesLayoutClient({ projectId, folderId, locale, childre
     router.push(`${casesPath}${query}`, { locale, scroll: false });
   }, [router, casesPath, query, locale]);
   const refreshTable = useCallback(() => setRefreshKey((k) => k + 1), []);
+  const untitled = messageProps.messages.untitledCase;
+  const create = useCallback(
+    async (targetFolderId: number) => {
+      try {
+        const created = await createCase(context.token.access_token, String(targetFolderId), untitled, '');
+        setNewCaseId(created.id);
+        refreshTable();
+        emitCasesChanged();
+        open(created.id);
+      } catch (error: unknown) {
+        logError('Error creating case', error);
+        addToast({ title: 'Error', color: 'danger', description: context.toastMessages.actionFailed });
+      }
+    },
+    [context, untitled, refreshTable, open]
+  );
 
   const nav = useMemo(
-    () => ({ ids, open, close, isExpanded, setExpanded, refreshTable }),
-    [ids, open, close, isExpanded, refreshTable]
+    () => ({ ids, open, close, isExpanded, setExpanded, refreshTable, create, newCaseId }),
+    [ids, open, close, isExpanded, refreshTable, create, newCaseId]
   );
 
   return (

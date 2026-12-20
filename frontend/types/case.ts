@@ -137,11 +137,20 @@ type CasesMessages = {
   columns: string;
   groupByFolder: string;
   folder: string;
+  quickCreate: string;
+  duplicate: string;
+  copyTo: string;
+  moveTo: string;
+  chooseFolder: string;
+  untitledCase: string;
 };
 
 type CaseMessages = {
   backToCases: string;
   caseDeleted: string;
+  createAndNext: string;
+  caseConflict: string;
+  reload: string;
   updating: string;
   update: string;
   updatedTestCase: string;

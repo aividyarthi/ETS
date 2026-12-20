@@ -17,3 +17,13 @@ export const onMoveEvent = (listener: (event: CustomEvent<MoveEventDetail>) => v
   eventBus.addEventListener(TEST_CASE_MOVE, handler);
   return () => eventBus.removeEventListener(TEST_CASE_MOVE, handler);
 };
+
+const CASES_CHANGED = 'casesChanged';
+
+/** Cases were created, deleted, moved or copied: the folder tree reloads its counts. */
+export const emitCasesChanged = () => eventBus.dispatchEvent(new Event(CASES_CHANGED));
+
+export const onCasesChanged = (listener: () => void) => {
+  eventBus.addEventListener(CASES_CHANGED, listener);
+  return () => eventBus.removeEventListener(CASES_CHANGED, listener);
+};

@@ -145,6 +145,21 @@ async function updateCase(jwt: string, updateCaseData: CaseType) {
   return data;
 }
 
+/** The editor's Save; a 409 (the case changed since it was loaded) is thrown with cause 409. */
+export async function saveCaseFull(
+  jwt: string,
+  caseId: number,
+  body: { fields: Partial<CaseType>; steps: unknown[]; tagIds: number[]; expectedUpdatedAt: string }
+): Promise<CaseType> {
+  const response = await fetch(`${apiServer}/cases/${caseId}/full`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jwt}` },
+    body: JSON.stringify(body),
+  });
+  if (!response.ok) throw new Error(`HTTP error! Status: ${response.status}`, { cause: response.status });
+  return response.json();
+}
+
 export async function moveCases(jwt: string, moveCaseIds: number[], targetFolderId: number, projectId: number) {
   const fetchOptions = {
     method: 'PUT',

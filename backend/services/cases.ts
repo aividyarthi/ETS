@@ -8,10 +8,13 @@ import {
 } from 'sequelize';
 import { sequelize } from '../db.js';
 import { HttpError } from '../http/errors.js';
+import type { Id } from '../http/types.js';
 import { Case, CaseStep, Folder, RunCase, Step, Tags, User } from '../models/index.js';
 import { record, recordChanges, snapshot } from './audit.js';
 import { descendantFolderIds } from './folders.js';
 import { isProjectPerson } from './people.js';
+import { updateSteps, type StepChange } from './steps.js';
+import { updateCaseTags } from './tags.js';
 import type { WriteContext } from './context.js';
 
 export type CaseWithSteps = Case & { Steps?: (Step & { CaseStep: { stepNo: number } })[] };
@@ -337,6 +340,37 @@ export async function updateCase(ctx: WriteContext, caseId: number, fields: Case
     snapshot(testcase)
   );
   return testcase;
+}
+
+/** Marks the case as changed, so an editor holding an older updatedAt gets the conflict answer. */
+export async function touchCase(ctx: WriteContext, caseId: number): Promise<void> {
+  // raw: Sequelize skips an update whose only value is updatedAt
+  await sequelize.query('UPDATE cases SET "updatedAt" = :now WHERE id = :caseId', {
+    replacements: { now: new Date(), caseId },
+    transaction: ctx.transaction,
+  });
+}
+
+export interface CaseSave {
+  fields: CaseFields;
+  steps: StepChange[];
+  tagIds: Id[];
+  /** The updatedAt the editor loaded, as an ISO string. */
+  expectedUpdatedAt: string;
+}
+
+/** Saves the editor's fields, steps and tags in one transaction, refusing it when the case changed since it was loaded. */
+export async function saveCaseFull(ctx: WriteContext, caseId: number, body: CaseSave): Promise<void> {
+  const { transaction } = ctx;
+  const testcase = await Case.findByPk(caseId, { lock: transaction.LOCK.UPDATE, transaction });
+  if (!testcase) throw new HttpError(404, 'Case not found');
+  if (testcase.updatedAt.toISOString() !== body.expectedUpdatedAt) {
+    throw new HttpError(409, { error: 'This case was changed by someone else. Reload it to see their changes.' });
+  }
+  await updateCase(ctx, caseId, body.fields);
+  await updateSteps(ctx, caseId, body.steps);
+  await updateCaseTags(ctx, caseId, body.tagIds);
+  await touchCase(ctx, caseId);
 }
 
 const projectFolderIds = async (ctx: WriteContext, projectId: number) =>

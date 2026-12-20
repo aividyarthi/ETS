@@ -8,22 +8,37 @@ import {
   DropdownItem,
   DropdownMenu,
   DropdownTrigger,
+  Input,
   Popover,
   PopoverContent,
   PopoverTrigger,
   Switch,
 } from '@heroui/react';
-import { ChevronDown, Columns3, FileDown, FileJson, FileSpreadsheet, FileUp, Filter, Plus, Trash } from 'lucide-react';
+import {
+  ChevronDown,
+  Columns3,
+  Copy,
+  CopyPlus,
+  FileDown,
+  FileJson,
+  FileSpreadsheet,
+  FileUp,
+  Filter,
+  Forward,
+  Plus,
+  Trash,
+} from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import CaseTable, { PICKABLE_COLUMNS } from './CaseTable';
-import CaseDialog from './CaseDialog';
+import CaseTable, { CaseAction, PICKABLE_COLUMNS } from './CaseTable';
 import CaseMoveDialog from './CaseMoveDialog';
+import FolderSelect from './FolderSelect';
+import { CaseNavContext } from './CasesLayoutClient';
 import CaseImportDialog from './CaseImportDialog';
 import TestCaseFilter from './TestCaseFilter';
 import { loadTableSettings, saveTableSettings, TableSettings } from './caseTableSettings';
 import DeleteConfirmDialog from '@/components/DeleteConfirmDialog';
 import { TokenContext } from '@/utils/TokenProvider';
-import { fetchCaseTable, createCase, deleteCases, exportCases } from '@/utils/caseControl';
+import { fetchCaseTable, createCase, deleteCases, exportCases, cloneCases, moveCases } from '@/utils/caseControl';
 import { CaseTableRowType, CasesMessages } from '@/types/case';
 import { PriorityMessages } from '@/types/priority';
 import { TestTypeMessages } from '@/types/testType';
@@ -31,7 +46,7 @@ import { TestRunCaseStatusMessages } from '@/types/status';
 import { LocaleCodeType } from '@/types/locale';
 import { logError } from '@/utils/errorHandler';
 import { parseQueryParam } from '@/utils/parseQueryParam';
-import { onMoveEvent } from '@/utils/testCaseMoveEvent';
+import { emitCasesChanged, onMoveEvent } from '@/utils/testCaseMoveEvent';
 
 const SETTINGS_KEY = 'cases';
 
@@ -67,7 +82,11 @@ export default function CasesPane({
   const [cases, setCases] = useState<CaseTableRowType[]>([]);
   const [settings, setSettings] = useState<TableSettings>({ groupByFolder: true, hiddenColumns: [] });
   const [selectedKeys, setSelectedKeys] = useState<Set<number>>(new Set());
-  const [isCaseDialogOpen, setIsCaseDialogOpen] = useState(false);
+  const [quickTitle, setQuickTitle] = useState('');
+  // under All test cases, the folder new cases go to
+  const [chosenFolderId, setChosenFolderId] = useState<number | undefined>(undefined);
+  const targetFolderId = isAll ? chosenFolderId : Number(folderId);
+  const nav = useContext(CaseNavContext);
   const [showFilter, setShowFilter] = useState(false);
   const [isDeleteConfirmDialogOpen, setIsDeleteConfirmDialogOpen] = useState(false);
   const [deleteCaseIds, setDeleteCaseIds] = useState<number[]>([]);
@@ -124,14 +143,40 @@ export default function CasesPane({
     addToast({ title: 'Error', color: 'danger', description: context.toastMessages.actionFailed });
   };
 
-  const onSubmit = async (title: string, description: string, createMore: boolean) => {
+  // a write changed the cases: reload the table and the tree's counts
+  const changed = () => {
+    refreshCases();
+    emitCasesChanged();
+  };
+
+  const quickCreate = async () => {
+    const title = quickTitle.trim();
+    if (!title || !targetFolderId) return;
     try {
-      await createCase(context.token.access_token, folderId, title, description);
-      await refreshCases();
-      if (!createMore) setIsCaseDialogOpen(false);
+      await createCase(context.token.access_token, String(targetFolderId), title, '');
+      setQuickTitle('');
+      changed();
     } catch (error: unknown) {
       showActionFailed('Error creating case', error);
     }
+  };
+
+  // into each case's own folder: the clone service takes one target folder per call
+  const duplicate = async (ids: number[]) => {
+    const byFolder = new Map<number, number[]>();
+    for (const row of cases.filter((c) => ids.includes(c.id))) {
+      byFolder.set(row.folderId, [...(byFolder.get(row.folderId) ?? []), row.id]);
+    }
+    try {
+      for (const [target, group] of Array.from(byFolder)) {
+        await cloneCases(context.token.access_token, group, target, Number(projectId));
+      }
+      addToast({ title: 'Success', color: 'success', description: messages.casesCloned });
+      setSelectedKeys(new Set());
+    } catch (error: unknown) {
+      showActionFailed('Error cloning cases', error);
+    }
+    changed();
   };
 
   const closeDeleteConfirmDialog = () => {
@@ -150,6 +195,7 @@ export default function CasesPane({
       await deleteCases(context.token.access_token, deleteCaseIds, Number(projectId));
       setCases((prev) => prev.filter((entry) => !deleteCaseIds.includes(entry.id)));
       setSelectedKeys(new Set());
+      emitCasesChanged();
     } catch (error: unknown) {
       showActionFailed('Error deleting cases', error);
     }
@@ -165,25 +211,44 @@ export default function CasesPane({
   };
 
   // **************************************************************************
-  // Move/Clone cases (drag onto a folder)
+  // Copy to / Move to (a dialog), and move by dragging rows onto a folder
   // **************************************************************************
-  const [isMoveDialogOpen, setIsMoveDialogOpen] = useState(false);
+  const [moveMode, setMoveMode] = useState<'copy' | 'move' | null>(null);
   const [moveCaseIds, setMoveCaseIds] = useState<number[]>([]);
-  const [targetFolderId, setTargetFolderId] = useState<number | undefined>(undefined);
-  const openMoveDialog = useCallback((caseIds: number[], folderId?: number) => {
+  const openMoveDialog = (mode: 'copy' | 'move', caseIds: number[]) => {
     setMoveCaseIds(caseIds);
-    setTargetFolderId(folderId);
-    setIsMoveDialogOpen(true);
-  }, []);
+    setMoveMode(mode);
+  };
 
-  useEffect(() => onMoveEvent((e) => openMoveDialog(e.detail.testCaseIds, e.detail.targetFolderId)), [openMoveDialog]);
+  const dropOnFolder = useCallback(
+    async (caseIds: number[], folder: number) => {
+      try {
+        await moveCases(context.token.access_token, caseIds, folder, Number(projectId));
+        addToast({ title: 'Success', color: 'success', description: messages.casesMoved });
+        setSelectedKeys(new Set());
+      } catch (error: unknown) {
+        logError('Error moving cases', error);
+        addToast({ title: 'Error', color: 'danger', description: context.toastMessages.actionFailed });
+      }
+      refreshCases();
+      emitCasesChanged();
+    },
+    [context, projectId, messages.casesMoved, refreshCases]
+  );
+  useEffect(() => onMoveEvent((e) => dropOnFolder(e.detail.testCaseIds, e.detail.targetFolderId)), [dropOnFolder]);
+
+  const onCaseAction = (action: CaseAction, caseId: number) => {
+    if (action === 'delete') askDelete([caseId]);
+    else if (action === 'duplicate') duplicate([caseId]);
+    else openMoveDialog(action, [caseId]);
+  };
 
   // **************************************************************************
   // Import cases
   // **************************************************************************
   const [isImportDialogOpen, setIsImportDialogOpen] = useState(false);
   const handleImport = () => {
-    refreshCases();
+    changed();
     setIsImportDialogOpen(false);
     addToast({ title: 'Success', color: 'success', description: messages.casesImported });
   };
@@ -203,6 +268,37 @@ export default function CasesPane({
         <div className="flex flex-wrap items-center justify-between gap-2 p-3">
           <h3 className="font-bold">{messages.testCaseList}</h3>
           <div className="flex flex-wrap items-center gap-2">
+            {selectedKeys.size > 0 && (
+              <>
+                <Button
+                  startContent={<CopyPlus size={16} />}
+                  size="sm"
+                  variant="bordered"
+                  isDisabled={isDisabled}
+                  onPress={() => duplicate(Array.from(selectedKeys))}
+                >
+                  {messages.duplicate}
+                </Button>
+                <Button
+                  startContent={<Copy size={16} />}
+                  size="sm"
+                  variant="bordered"
+                  isDisabled={isDisabled}
+                  onPress={() => openMoveDialog('copy', Array.from(selectedKeys))}
+                >
+                  {messages.copyTo}
+                </Button>
+                <Button
+                  startContent={<Forward size={16} />}
+                  size="sm"
+                  variant="bordered"
+                  isDisabled={isDisabled}
+                  onPress={() => openMoveDialog('move', Array.from(selectedKeys))}
+                >
+                  {messages.moveTo}
+                </Button>
+              </>
+            )}
             {selectedKeys.size > 0 && (
               <Button
                 startContent={<Trash size={16} />}
@@ -316,14 +412,38 @@ export default function CasesPane({
             <Button
               startContent={<Plus size={16} />}
               size="sm"
-              isDisabled={isDisabled || isAll}
+              isDisabled={isDisabled || !targetFolderId}
               color="primary"
-              onPress={() => setIsCaseDialogOpen(true)}
+              onPress={() => targetFolderId && nav?.create(targetFolderId)}
             >
               {messages.newTestCase}
             </Button>
           </div>
         </div>
+      </div>
+
+      <div className="flex items-center gap-2 px-3 py-2 border-b dark:border-neutral-700">
+        {isAll && (
+          <FolderSelect
+            projectId={projectId}
+            label={messages.chooseFolder}
+            value={chosenFolderId}
+            onChange={setChosenFolderId}
+            className="max-w-56"
+          />
+        )}
+        <Input
+          size="sm"
+          aria-label={messages.quickCreate}
+          placeholder={messages.quickCreate}
+          startContent={<Plus size={16} className="text-default-400" />}
+          value={quickTitle}
+          isDisabled={isDisabled || !targetFolderId}
+          onValueChange={setQuickTitle}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') quickCreate();
+          }}
+        />
       </div>
 
       <CaseTable
@@ -336,7 +456,7 @@ export default function CasesPane({
         activeCaseId={activeCaseId}
         onOpen={onOpen}
         onOrderChange={onOrderChange}
-        onDeleteCase={(id) => askDelete([id])}
+        onCaseAction={onCaseAction}
         isDisabled={isDisabled}
         searchTerm={searchFilter}
         messages={messages}
@@ -346,23 +466,15 @@ export default function CasesPane({
         locale={locale}
       />
 
-      <CaseDialog
-        isOpen={isCaseDialogOpen}
-        onCancel={() => setIsCaseDialogOpen(false)}
-        onSubmit={onSubmit}
-        messages={messages}
-      />
-
       <CaseMoveDialog
-        isOpen={isMoveDialogOpen}
+        mode={moveMode}
         testCaseIds={moveCaseIds}
         projectId={projectId}
-        targetFolderId={targetFolderId}
         isDisabled={isDisabled}
-        onCancel={() => setIsMoveDialogOpen(false)}
-        onMoved={() => {
+        onCancel={() => setMoveMode(null)}
+        onDone={() => {
           setSelectedKeys(new Set());
-          refreshCases();
+          changed();
         }}
         messages={messages}
         token={context.token.access_token}

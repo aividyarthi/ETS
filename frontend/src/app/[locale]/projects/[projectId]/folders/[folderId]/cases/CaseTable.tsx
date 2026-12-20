@@ -26,6 +26,8 @@ import { testRunCaseStatus, testTypes } from '@/config/selection';
 import { highlightSearchTerm } from '@/utils/highlightSearchTerm';
 import { onMoveEvent } from '@/utils/testCaseMoveEvent';
 
+export type CaseAction = 'duplicate' | 'copy' | 'move' | 'delete';
+
 export type ExtraColumn = { key: string; label: string; render: (row: CaseTableRowType) => ReactNode };
 
 /** Columns the picker can hide (ID and Title always show). */
@@ -64,7 +66,8 @@ type Props = {
   onOpen: (caseId: number) => void;
   /** The ids in the order shown, for the panel's previous/next. */
   onOrderChange?: (ids: number[]) => void;
-  onDeleteCase?: (caseId: number) => void;
+  /** The row menu; without it the table has no actions column. */
+  onCaseAction?: (action: CaseAction, caseId: number) => void;
   isDisabled: boolean;
   searchTerm?: string;
   extraColumns?: ExtraColumn[];
@@ -85,7 +88,7 @@ export default function CaseTable({
   activeCaseId,
   onOpen,
   onOrderChange,
-  onDeleteCase,
+  onCaseAction,
   isDisabled,
   searchTerm = '',
   extraColumns = [],
@@ -116,7 +119,7 @@ export default function CaseTable({
     { uid: 'lastResult', name: messages.lastResult, sortable: false },
     { uid: 'lastRun', name: messages.lastRun, sortable: false },
     ...extraColumns.map((c) => ({ uid: c.key, name: c.label, sortable: false })),
-    ...(onDeleteCase ? [{ uid: 'actions', name: messages.actions, sortable: false }] : []),
+    ...(onCaseAction ? [{ uid: 'actions', name: messages.actions, sortable: false }] : []),
   ].filter((c) => !hiddenColumns.includes(c.uid));
 
   const renderCell = (row: CaseTableRowType, uid: string): ReactNode => {
@@ -189,13 +192,15 @@ export default function CaseTable({
                 <MoreVertical size={16} />
               </Button>
             </DropdownTrigger>
-            <DropdownMenu aria-label="test case actions">
-              <DropdownItem
-                key="delete-case"
-                className="text-danger"
-                isDisabled={isDisabled}
-                onPress={() => onDeleteCase?.(row.id)}
-              >
+            <DropdownMenu
+              aria-label="test case actions"
+              disabledKeys={isDisabled ? ['duplicate', 'copy', 'move', 'delete'] : []}
+              onAction={(key) => onCaseAction?.(key as CaseAction, row.id)}
+            >
+              <DropdownItem key="duplicate">{messages.duplicate}</DropdownItem>
+              <DropdownItem key="copy">{messages.copyTo}</DropdownItem>
+              <DropdownItem key="move">{messages.moveTo}</DropdownItem>
+              <DropdownItem key="delete" className="text-danger">
                 {messages.deleteCase}
               </DropdownItem>
             </DropdownMenu>

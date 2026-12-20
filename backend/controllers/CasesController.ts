@@ -319,6 +319,20 @@ export class CasesController extends Controller {
   ): Promise<CaseRow> {
     return guard(INTERNAL, () => inWrite(req, (ctx) => service.updateCase(ctx, caseId, body)));
   }
+
+  /** The editor's Save: fields, steps and tags at once; 409 when the case changed since it was loaded. */
+  @Put('{caseId}/full')
+  @Security('jwt', ['developer:caseId'])
+  public async saveCaseFull(
+    @Request() req: express.Request,
+    @Path() caseId: Id,
+    @Body() body: service.CaseSave
+  ): Promise<CaseDetail | null> {
+    return guard(INTERNAL, async () => {
+      await inWrite(req, (ctx) => service.saveCaseFull(ctx, caseId, body));
+      return this.showCase(caseId);
+    });
+  }
 }
 
 type RawExportRow = Omit<CaseRow, 'createdAt' | 'updatedAt'> & {

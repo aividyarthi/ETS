@@ -2,7 +2,7 @@ import { Op, UniqueConstraintError } from 'sequelize';
 import { HttpError } from '../http/errors.js';
 import { Case, CaseTag, Tags } from '../models/index.js';
 import { canonicalJson, record, recordChanges, snapshot } from './audit.js';
-import { folderProjectId } from './cases.js';
+import { folderProjectId, touchCase } from './cases.js';
 import type { WriteContext } from './context.js';
 
 const notUnique = () => new HttpError(409, { error: 'Tag name must be unique' });
@@ -57,17 +57,19 @@ const tagList = async (ctx: WriteContext, caseId: number) => {
   return tags.map(({ id, name }) => ({ id, name }));
 };
 
-/** Makes the case's tags exactly tagIds; unknown tag IDs are skipped. */
+/** Makes the case's tags exactly tagIds; unknown tag IDs and other projects' tags are skipped. */
 export async function updateCaseTags(ctx: WriteContext, caseId: number, tagIds: number[]): Promise<void> {
   const { transaction } = ctx;
+  if (tagIds.length > 5) throw new HttpError(400, { error: 'Maximum of 5 tags allowed' });
   const testcase = await Case.findByPk(caseId, { transaction });
   if (!testcase) throw new HttpError(404, { error: 'Case not found' });
   const before = await tagList(ctx, caseId);
+  const projectId = await folderProjectId(ctx, testcase.folderId);
   const current = (await CaseTag.findAll({ where: { caseId }, transaction })).map((ct) => ct.tagId);
   const toAdd = tagIds.filter((id) => !current.includes(id));
   const toRemove = current.filter((id) => !tagIds.includes(id));
   if (toAdd.length > 0) {
-    const tags = await Tags.findAll({ where: { id: toAdd }, transaction });
+    const tags = await Tags.findAll({ where: { id: toAdd, projectId: projectId as number }, transaction });
     await CaseTag.bulkCreate(
       tags.map((tag) => ({ caseId, tagId: tag.id })),
       { transaction }
@@ -76,8 +78,8 @@ export async function updateCaseTags(ctx: WriteContext, caseId: number, tagIds: 
   if (toRemove.length > 0) await CaseTag.destroy({ where: { caseId, tagId: toRemove }, transaction });
   const after = await tagList(ctx, caseId);
   if (canonicalJson(before) !== canonicalJson(after)) {
-    const projectId = await folderProjectId(ctx, testcase.folderId);
     const entry = { action: 'case.tags_update', entityType: 'case', entityId: caseId, projectId };
     await record(ctx, { ...entry, before: { tags: before }, after: { tags: after } });
+    await touchCase(ctx, caseId);
   }
 }
