@@ -24,13 +24,29 @@ type Props = {
   messages: AdminMessages;
 };
 
+const defaultRole = roles.findIndex((r) => r.uid === 'user');
+
 export default function AddUserDialog({ isOpen, onCancel, onAdd, messages }: Props) {
   const [email, setEmail] = useState('');
   const [username, setUsername] = useState('');
-  const [role, setRole] = useState(roles.findIndex((r) => r.uid === 'user'));
+  const [role, setRole] = useState(defaultRole);
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
+
+  const clear = () => {
+    setEmail('');
+    setUsername('');
+    setRole(defaultRole);
+    setPassword('');
+    setConfirmPassword('');
+    setErrorMessage('');
+  };
+
+  const close = () => {
+    clear();
+    onCancel();
+  };
 
   const submit = async () => {
     const trimmedEmail = email.trim();
@@ -52,15 +68,11 @@ export default function AddUserDialog({ isOpen, onCancel, onAdd, messages }: Pro
       setErrorMessage(error);
       return;
     }
-    setEmail('');
-    setUsername('');
-    setPassword('');
-    setConfirmPassword('');
-    setErrorMessage('');
+    clear();
   };
 
   return (
-    <Modal isOpen={isOpen} onOpenChange={onCancel}>
+    <Modal isOpen={isOpen} onOpenChange={close}>
       <ModalContent>
         <ModalHeader className="flex flex-col gap-1">{messages.addUser}</ModalHeader>
         <ModalBody>
@@ -104,7 +116,7 @@ export default function AddUserDialog({ isOpen, onCancel, onAdd, messages }: Pro
           </form>
         </ModalBody>
         <ModalFooter>
-          <Button variant="light" onPress={onCancel}>
+          <Button variant="light" onPress={close}>
             {messages.close}
           </Button>
           <Button color="primary" onPress={submit}>

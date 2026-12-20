@@ -15,6 +15,18 @@ export default function PasswordResetDialog({ isOpen, onCancel, onReset, message
   const [confirmPassword, setConfirmPassword] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
 
+  // The dialog stays mounted between users, so typed passwords must not outlive it
+  const clear = () => {
+    setNewPassword('');
+    setConfirmPassword('');
+    setErrorMessage('');
+  };
+
+  const close = () => {
+    clear();
+    onCancel();
+  };
+
   const validate = async () => {
     if (newPassword !== confirmPassword) {
       setErrorMessage(messages.passwordNotMatch);
@@ -27,15 +39,11 @@ export default function PasswordResetDialog({ isOpen, onCancel, onReset, message
     }
 
     onReset(newPassword);
+    clear();
   };
 
   return (
-    <Modal
-      isOpen={isOpen}
-      onOpenChange={() => {
-        onCancel();
-      }}
-    >
+    <Modal isOpen={isOpen} onOpenChange={close}>
       <ModalContent>
         <ModalHeader className="flex flex-col gap-1">{messages.resetPassword}</ModalHeader>
         <ModalBody>
@@ -63,7 +71,7 @@ export default function PasswordResetDialog({ isOpen, onCancel, onReset, message
           </div>
         </ModalBody>
         <ModalFooter>
-          <Button variant="light" onPress={onCancel}>
+          <Button variant="light" onPress={close}>
             {messages.close}
           </Button>
           <Button color="danger" onPress={validate}>
