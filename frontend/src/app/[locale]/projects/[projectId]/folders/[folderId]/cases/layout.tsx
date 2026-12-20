@@ -64,6 +64,12 @@ export default async function CasesLayout({
     columns: t('columns'),
     groupByFolder: t('group_by_folder'),
     folder: t('folder'),
+    quickCreate: t('quick_create'),
+    duplicate: t('duplicate'),
+    copyTo: t('copy_to'),
+    moveTo: t('move_to'),
+    chooseFolder: t('choose_folder'),
+    untitledCase: t('untitled_case'),
   };
 
   const priorityTranslation = await getTranslations('Priority');

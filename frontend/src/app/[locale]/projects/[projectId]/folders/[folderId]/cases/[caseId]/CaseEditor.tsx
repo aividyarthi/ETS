@@ -1,5 +1,5 @@
 'use client';
-import { useState, useEffect, useContext, ChangeEvent, DragEvent } from 'react';
+import { useState, useEffect, useContext, useCallback, ChangeEvent, DragEvent } from 'react';
 import {
   Input,
   Textarea,
@@ -18,7 +18,6 @@ import { Save, Plus, Circle, ChevronUp, ChevronDown, X, Maximize2, Minimize2 } f
 import { fetchProjectMembersForRun } from '../../../../runs/runsControl';
 import { CaseNavContext } from '../CasesLayoutClient';
 import CaseStepsEditor from './CaseStepsEditor';
-import { updateSteps } from './stepControl';
 import { fetchCreateAttachments, fetchDeleteAttachment } from './attachmentControl';
 import CaseTagsEditor from './CaseTagsEditor';
 import { MemberType } from '@/types/user';
@@ -28,7 +27,7 @@ import AttachmentsEditor from '@/components/AttachmentsEditor';
 import History from '@/components/History';
 import type { HistoryMessages } from '@/types/audit';
 import { fetchDownloadAttachment } from '@/utils/attachmentDownload';
-import { fetchCase, updateCase } from '@/utils/caseControl';
+import { fetchCase, saveCaseFull } from '@/utils/caseControl';
 import { priorities, testTypes, templates } from '@/config/selection';
 import { TokenContext } from '@/utils/TokenProvider';
 import { useFormGuard } from '@/utils/formGuard';
@@ -36,7 +35,6 @@ import { CaseType, AttachmentType, CaseMessages, StepType } from '@/types/case';
 import { PriorityMessages } from '@/types/priority';
 import { TestTypeMessages } from '@/types/testType';
 import { logError } from '@/utils/errorHandler';
-import { updateCaseTags } from '@/utils/caseTagsControls';
 
 const defaultTestCase = {
   id: 0,
@@ -309,29 +307,82 @@ export default function CaseEditor({
     loadPeople();
   }, [tokenContext, projectId, testCase.ownerUserId]);
 
-  useEffect(() => {
-    const fetchAndSetCase = async () => {
-      if (!tokenContext.isSignedIn()) return;
-      try {
-        const data = await fetchCase(tokenContext.token.access_token, Number(caseId));
-        data.Steps.forEach((step: StepType) => {
-          step.editState = 'notChanged';
-        });
+  // the case as the server has it (after a load or a save): steps start unchanged
+  const applyCase = (data: CaseType) => {
+    const steps = data.Steps ?? [];
+    steps.forEach((step: StepType) => {
+      step.editState = 'notChanged';
+    });
+    // set idCounter to the max step id to avoid id conflict for new steps
+    // id is not reflected on database
+    setIdCounter(steps.reduce((maxId: number, step: StepType) => Math.max(maxId, step.id), 0));
+    setTestCase(data);
+    setSelectedTags(Array.isArray(data.Tags) ? data.Tags : []);
+    setIsDirty(false);
+  };
 
-        // set idCounter to the max step id to avoid id conflict for new steps
-        // id is not reflected on database
-        const maxStepId = data.Steps.reduce((maxId: number, step: StepType) => Math.max(maxId, step.id), 0);
-        setIdCounter(maxStepId);
-        setTestCase(data);
-        if (data.Tags) {
-          setSelectedTags(Array.isArray(data.Tags) ? data.Tags : []);
-        }
-      } catch (error: unknown) {
-        logError('Error fetching case data', error);
-      }
-    };
-    fetchAndSetCase();
+  const loadCase = useCallback(async () => {
+    if (!tokenContext.isSignedIn()) return;
+    try {
+      applyCase(await fetchCase(tokenContext.token.access_token, Number(caseId)));
+    } catch (error: unknown) {
+      logError('Error fetching case data', error);
+    }
   }, [tokenContext, caseId]);
+
+  useEffect(() => {
+    loadCase();
+  }, [loadCase]);
+
+  /** One call for fields, steps and tags; false when it was refused or failed. */
+  const save = async () => {
+    setIsUpdating(true);
+    try {
+      const { title, state, priority, type, automationStatus, description, template } = testCase;
+      const { preConditions, expectedResults, ownerUserId } = testCase;
+      const saved = await saveCaseFull(tokenContext.token.access_token, Number(caseId), {
+        fields: {
+          title,
+          state,
+          priority,
+          type,
+          automationStatus,
+          description,
+          template,
+          preConditions,
+          expectedResults,
+          ownerUserId,
+        },
+        steps: testCase.Steps ?? [],
+        tagIds: selectedTags.map((tag) => tag.id),
+        expectedUpdatedAt: testCase.updatedAt ?? '',
+      });
+      applyCase(saved);
+      addToast({ title: 'Success', color: 'success', description: messages.updatedTestCase });
+      nav?.refreshTable();
+      return true;
+    } catch (error) {
+      logError('Error updating test case', error);
+      if (error instanceof Error && error.cause === 409) {
+        addToast({
+          title: 'Error',
+          color: 'danger',
+          description: messages.caseConflict,
+          timeout: 15000,
+          endContent: (
+            <Button size="sm" variant="flat" color="danger" onPress={loadCase}>
+              {messages.reload}
+            </Button>
+          ),
+        });
+      } else {
+        addToast({ title: 'Error', description: messages.errorUpdatingTestCase, color: 'danger' });
+      }
+      return false;
+    } finally {
+      setIsUpdating(false);
+    }
+  };
 
   return (
     <>
@@ -398,38 +449,23 @@ export default function CaseEditor({
             isDisabled={!canEdit}
             color="primary"
             isLoading={isUpdating}
-            onPress={async () => {
-              setIsUpdating(true);
-              try {
-                await updateCase(tokenContext.token.access_token, testCase);
-                if (testCase.Steps) {
-                  await updateSteps(tokenContext.token.access_token, Number(caseId), testCase.Steps);
-                }
-
-                const tagIds = selectedTags.map((tag) => tag.id);
-                await updateCaseTags(tokenContext.token.access_token, Number(caseId), tagIds, projectId);
-
-                addToast({
-                  title: 'Success',
-                  color: 'success',
-                  description: messages.updatedTestCase,
-                });
-                setIsDirty(false);
-                nav?.refreshTable();
-              } catch (error) {
-                logError('Error updating test case', error);
-                addToast({
-                  title: 'Error',
-                  description: messages.errorUpdatingTestCase,
-                  color: 'danger',
-                });
-              } finally {
-                setIsUpdating(false);
-              }
-            }}
+            onPress={save}
           >
             {isUpdating ? messages.updating : messages.update}
           </Button>
+          {nav && nav.newCaseId === Number(caseId) && (
+            <Button
+              size="sm"
+              color="primary"
+              variant="flat"
+              isDisabled={!canEdit || isUpdating}
+              onPress={async () => {
+                if (await save()) await nav.create(testCase.folderId);
+              }}
+            >
+              {messages.createAndNext}
+            </Button>
+          )}
         </div>
       </div>
 

@@ -1,124 +1,90 @@
 'use client';
-import { useState, useContext } from 'react';
-import { Button, Modal, ModalContent, ModalHeader, ModalBody, ModalFooter, Spinner, addToast } from '@heroui/react';
+import { useState, useContext, useEffect } from 'react';
+import { Button, Modal, ModalContent, ModalHeader, ModalBody, ModalFooter, addToast } from '@heroui/react';
 import { Copy, Forward } from 'lucide-react';
+import FolderSelect from './FolderSelect';
 import { CasesMessages } from '@/types/case';
 import { moveCases, cloneCases } from '@/utils/caseControl';
 import { TokenContext } from '@/utils/TokenProvider';
 import { logError } from '@/utils/errorHandler';
 
 type Props = {
-  isOpen: boolean;
+  /** Copy to or Move to; null when closed. */
+  mode: 'copy' | 'move' | null;
   testCaseIds: number[];
   projectId: string;
-  targetFolderId?: number;
   isDisabled: boolean;
   onCancel: () => void;
-  onMoved: () => void;
+  onDone: () => void;
   messages: CasesMessages;
   token: string;
 };
 
-export default function CaseDialog({
-  isOpen,
+export default function CaseMoveDialog({
+  mode,
   testCaseIds,
   projectId,
-  targetFolderId,
   isDisabled,
   onCancel,
-  onMoved,
+  onDone,
   messages,
   token,
 }: Props) {
   const [isProcessing, setIsProcessing] = useState(false);
+  const [targetFolderId, setTargetFolderId] = useState<number | undefined>(undefined);
   const context = useContext(TokenContext);
+  useEffect(() => setTargetFolderId(undefined), [mode]);
 
-  const showActionFailed = (what: string, error: unknown) => {
-    logError(what, error);
-    addToast({ title: 'Error', color: 'danger', description: context.toastMessages.actionFailed });
-  };
-
-  const handleMove = async () => {
-    if (!targetFolderId) {
-      return;
-    }
-
+  const submit = async () => {
+    if (!targetFolderId || !mode) return;
     setIsProcessing(true);
     try {
-      await moveCases(token, testCaseIds, targetFolderId, Number(projectId));
+      if (mode === 'move') await moveCases(token, testCaseIds, targetFolderId, Number(projectId));
+      else await cloneCases(token, testCaseIds, targetFolderId, Number(projectId));
       addToast({
         title: 'Success',
         color: 'success',
-        description: messages.casesMoved,
+        description: mode === 'move' ? messages.casesMoved : messages.casesCloned,
       });
-      onMoved();
+      onDone();
       onCancel();
     } catch (error: unknown) {
-      showActionFailed('Error moving cases', error);
-    } finally {
-      setIsProcessing(false);
-    }
-  };
-
-  const handleClone = async () => {
-    if (!targetFolderId) {
-      return;
-    }
-
-    setIsProcessing(true);
-    try {
-      await cloneCases(token, testCaseIds, targetFolderId, Number(projectId));
-      addToast({ title: 'Success', color: 'success', description: messages.casesCloned });
-      onCancel();
-    } catch (error: unknown) {
-      showActionFailed('Error cloning cases', error);
+      logError(mode === 'move' ? 'Error moving cases' : 'Error cloning cases', error);
+      addToast({ title: 'Error', color: 'danger', description: context.toastMessages.actionFailed });
     } finally {
       setIsProcessing(false);
     }
   };
 
   return (
-    <Modal
-      isOpen={isOpen}
-      onOpenChange={() => {
-        onCancel();
-      }}
-    >
+    <Modal isOpen={mode !== null} onOpenChange={onCancel}>
       <ModalContent>
-        <ModalHeader className="flex flex-col gap-1">{messages.selectAction}</ModalHeader>
+        <ModalHeader className="flex flex-col gap-1">{mode === 'move' ? messages.moveTo : messages.copyTo}</ModalHeader>
         <ModalBody>
           <p>
             {testCaseIds.length} {messages.casesSelected}
           </p>
+          <FolderSelect
+            projectId={projectId}
+            label={messages.chooseFolder}
+            value={targetFolderId}
+            onChange={setTargetFolderId}
+          />
         </ModalBody>
         <ModalFooter>
-          {isProcessing ? (
-            <Spinner />
-          ) : (
-            <>
-              <Button variant="light" size="sm" onPress={onCancel}>
-                {messages.close}
-              </Button>
-              <Button
-                color="primary"
-                size="sm"
-                onPress={handleClone}
-                startContent={<Copy size={16} />}
-                isDisabled={isDisabled}
-              >
-                {messages.clone}
-              </Button>
-              <Button
-                color="primary"
-                size="sm"
-                onPress={handleMove}
-                startContent={<Forward size={16} />}
-                isDisabled={isDisabled}
-              >
-                {messages.move}
-              </Button>
-            </>
-          )}
+          <Button variant="light" size="sm" onPress={onCancel}>
+            {messages.close}
+          </Button>
+          <Button
+            color="primary"
+            size="sm"
+            onPress={submit}
+            isLoading={isProcessing}
+            startContent={mode === 'move' ? <Forward size={16} /> : <Copy size={16} />}
+            isDisabled={isDisabled || !targetFolderId}
+          >
+            {mode === 'move' ? messages.move : messages.clone}
+          </Button>
         </ModalFooter>
       </ModalContent>
     </Modal>

@@ -13,7 +13,7 @@ import DeleteConfirmDialog from '@/components/DeleteConfirmDialog';
 import { FolderType, FoldersMessages, TreeNodeData } from '@/types/folder';
 import { logError } from '@/utils/errorHandler';
 import { buildFolderTree } from '@/utils/buildFolderTree';
-import { emitMoveEvent } from '@/utils/testCaseMoveEvent';
+import { emitMoveEvent, onCasesChanged } from '@/utils/testCaseMoveEvent';
 import TreeItem from '@/components/TreeItem';
 
 type Props = {
@@ -63,6 +63,19 @@ export default function FoldersPane({ projectId, messages, locale }: Props) {
 
     fetchDataEffect();
   }, [context, folderId, locale, pathname, projectId, router]);
+
+  // counts change when cases are created, deleted, moved or copied in the table
+  useEffect(
+    () =>
+      onCasesChanged(async () => {
+        try {
+          setTreeData(buildFolderTree(await fetchFolders(context.token.access_token, Number(projectId))));
+        } catch (error: unknown) {
+          logError('Error fetching folders:', error);
+        }
+      }),
+    [context, projectId]
+  );
 
   const openDialogForCreate = (folderId: number | null = null) => {
     setParentFolderId(folderId);

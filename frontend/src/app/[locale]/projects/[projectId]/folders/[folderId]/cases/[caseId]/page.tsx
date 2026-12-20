@@ -18,6 +18,9 @@ export default async function Page({
   const messages = {
     backToCases: t('back_to_cases'),
     caseDeleted: t('case_deleted'),
+    createAndNext: t('create_and_next'),
+    caseConflict: t('case_conflict'),
+    reload: t('reload'),
     updating: t('updating'),
     update: t('update'),
     updatedTestCase: t('updated_test_case'),
