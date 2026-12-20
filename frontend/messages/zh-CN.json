@@ -188,7 +188,8 @@
     "user_deactivated": "用户已停用",
     "user_reactivated": "用户已重新启用",
     "action_failed": "操作失败",
-    "password_reset": "密码已重置"
+    "password_reset": "密码已重置",
+    "audit_log": "Audit Log"
   },
   "Projects": {
     "project_list": "项目列表",
@@ -476,5 +477,96 @@
     "tag_error_create": "标签创建失败，请重试。",
     "tag_error_update": "标签更新失败，请重试。",
     "tag_error_delete": "标签删除失败，请重试。"
+  },
+  "History": {
+    "title": "History",
+    "no_history": "No history yet",
+    "show_more": "Show more",
+    "show_less": "Show less",
+    "actions": {
+      "project": {
+        "create": "Project created",
+        "update": "Project updated",
+        "delete": "Project deleted"
+      },
+      "folder": {
+        "create": "Folder created",
+        "update": "Folder updated",
+        "delete": "Folder deleted",
+        "clone": "Folder copied"
+      },
+      "case": {
+        "create": "Case created",
+        "update": "Case updated",
+        "delete": "Case deleted",
+        "clone": "Case copied",
+        "move": "Case moved",
+        "import": "Case imported",
+        "steps_update": "Steps updated",
+        "tags_update": "Tags updated"
+      },
+      "tag": {
+        "create": "Tag created",
+        "update": "Tag updated",
+        "delete": "Tag deleted"
+      },
+      "attachment": {
+        "add": "Attachment added",
+        "delete": "Attachment deleted"
+      },
+      "run": {
+        "create": "Run created",
+        "update": "Run updated",
+        "delete": "Run deleted"
+      },
+      "run_case": {
+        "add": "Added to run",
+        "remove": "Removed from run",
+        "status_change": "Status changed",
+        "assign": "Assignee changed"
+      },
+      "comment": {
+        "create": "Comment added",
+        "update": "Comment edited",
+        "delete": "Comment deleted"
+      },
+      "member": {
+        "add": "Member added",
+        "remove": "Member removed",
+        "role_change": "Member role changed"
+      },
+      "user": {
+        "create": "Account created",
+        "update": "Account updated",
+        "role_change": "Role changed",
+        "activate": "Account activated",
+        "deactivate": "Account deactivated",
+        "password_change": "Password changed",
+        "password_reset": "Password reset"
+      },
+      "auth": {
+        "sign_in": "Signed in",
+        "sign_in_failed": "Sign-in failed"
+      }
+    }
+  },
+  "AuditLog": {
+    "audit_log": "Audit Log",
+    "from": "From",
+    "to": "To",
+    "project": "Project",
+    "actor": "Actor",
+    "action": "Action",
+    "action_placeholder": "e.g. case.",
+    "time": "Time",
+    "entity": "Entity",
+    "request_id": "Request ID",
+    "changes": "Changes",
+    "no_events": "No events found",
+    "export_csv": "Export CSV",
+    "verify_chain": "Verify chain",
+    "chain_intact": "Chain intact ({count} events)",
+    "chain_broken": "Chain broken at event #{id}",
+    "action_failed": "The action failed"
   }
 }

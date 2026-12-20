@@ -55,6 +55,7 @@ export default async function Page({ params }: PageType) {
     userReactivated: t('user_reactivated'),
     actionFailed: t('action_failed'),
     passwordReset: t('password_reset'),
+    auditLog: t('audit_log'),
   };
 
   return (

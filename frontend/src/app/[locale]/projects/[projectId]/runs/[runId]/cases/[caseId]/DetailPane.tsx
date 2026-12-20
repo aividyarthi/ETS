@@ -15,6 +15,7 @@ import type { PriorityMessages } from '@/types/priority';
 import type { TestTypeMessages } from '@/types/testType';
 import type { CommentMessages } from '@/types/comment';
 import type { AttachmentMessages } from '@/types/attachment';
+import type { HistoryMessages } from '@/types/audit';
 
 type Props = {
   projectId: string;
@@ -26,6 +27,7 @@ type Props = {
   priorityMessages: PriorityMessages;
   commentMessages: CommentMessages;
   attachmentMessages: AttachmentMessages;
+  historyMessages: HistoryMessages;
 };
 
 export default function TestCaseDetailPane({
@@ -38,6 +40,7 @@ export default function TestCaseDetailPane({
   priorityMessages,
   commentMessages,
   attachmentMessages,
+  historyMessages,
 }: Props) {
   const context = useContext(TokenContext);
   const searchParams = useSearchParams();
@@ -123,7 +126,7 @@ export default function TestCaseDetailPane({
             <RunCaseAttachments projectId={projectId} runCaseId={runCaseId} messages={attachmentMessages} />
           </Tab>
           <Tab key="history" title={messages.history}>
-            <History />
+            <History entityType="run_case" entityId={runCaseId} messages={historyMessages} />
           </Tab>
         </Tabs>
       </div>
