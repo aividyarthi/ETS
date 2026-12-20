@@ -9,8 +9,8 @@ import {
 } from 'sequelize';
 import { sequelize } from '../db.js';
 
-// Typed registry of the models the legacy models/*.js factories define. Model names, table names, columns and
-// association aliases must match them exactly: response JSON keys come from them.
+// Typed registry of every model. Model names, table names, columns and association aliases are part of the API:
+// response JSON keys come from them.
 
 const { INTEGER, STRING, TEXT, BOOLEAN } = DataTypes;
 const int = (allowNull = false) => ({ type: INTEGER, allowNull });
@@ -171,7 +171,7 @@ export class RunCaseAttachment extends Model<
 }
 
 // id, createdAt and updatedAt are added by Sequelize. modelName is the name legacy sequelize.define() uses (CaseTag keeps 'caseTags'); the table names are fixed.
-function init(model: ModelStatic<any>, modelName: string, tableName: string, attributes: ModelAttributes<any>, underscored = false) {
+function init(model: ModelStatic<Model>, modelName: string, tableName: string, attributes: ModelAttributes<Model>, underscored = false) {
   model.init(attributes, { sequelize, modelName, tableName, underscored });
 }
 

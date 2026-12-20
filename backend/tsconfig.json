@@ -13,7 +13,6 @@
     },
     "skipLibCheck": true,
     "strict": true,
-    "noImplicitAny": false,
     "allowJs": true,
     "strictNullChecks": true,
     "strictFunctionTypes": true,

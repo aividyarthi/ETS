@@ -1,5 +1,5 @@
 {
-  "watch": ["**/*.ts", "models/**/*.js", "routes/**/*.js"],
+  "watch": ["**/*.ts", "config/**/*.js"],
   "ignore": ["dist", "node_modules", "controllers/**/*.ts"],
   "exec": "node --env-file-if-exists=.env --import tsx",
   "ext": "ts,js"

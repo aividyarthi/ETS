@@ -1,7 +1,16 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import type { NextFunction, Request, Response } from 'express';
 import multer from 'multer';
+
+declare global {
+  namespace Express {
+    interface Request {
+      claimedUploadNames?: Set<string>;
+    }
+  }
+}
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -18,7 +27,7 @@ if (!fs.existsSync(uploadDir)) {
 }
 
 const storage = multer.diskStorage({
-  destination: (req, file, cb) => {
+  destination: (_req, _file, cb) => {
     cb(null, uploadDir);
   },
   filename: (req, file, cb) => {
@@ -29,16 +38,14 @@ const storage = multer.diskStorage({
     // Names already handed out for this request. Multer resolves every file
     // name before the first byte is written, so checking the disk alone lets
     // two files uploaded together claim the same name and clobber each other.
-    if (!req.claimedUploadNames) {
-      req.claimedUploadNames = new Set();
-    }
+    const claimed = (req.claimedUploadNames ??= new Set());
 
     // Check if a file with the same name already exists
     let fileExists = true;
     let fileIndex = 1;
     while (fileExists) {
       const filePath = path.join(uploadDir, fileName);
-      if (fs.existsSync(filePath) || req.claimedUploadNames.has(fileName)) {
+      if (fs.existsSync(filePath) || claimed.has(fileName)) {
         // If a file with the same name exists, add an index and rename the file
         fileName = `${baseName}_${fileIndex}${ext}`;
         fileIndex++;
@@ -47,7 +54,7 @@ const storage = multer.diskStorage({
       }
     }
 
-    req.claimedUploadNames.add(fileName);
+    claimed.add(fileName);
     cb(null, fileName);
   },
 });
@@ -65,7 +72,7 @@ const upload = multer({
  * Translates multer's own errors into client errors instead of letting them
  * fall through to the default error handler as a 500.
  */
-export function uploadFiles(req, res, next) {
+export function uploadFiles(req: Request, res: Response, next: NextFunction) {
   upload.array('files', maxFileCount)(req, res, (err) => {
     if (err instanceof multer.MulterError) {
       if (err.code === 'LIMIT_FILE_SIZE') {
