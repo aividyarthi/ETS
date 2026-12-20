@@ -11,8 +11,10 @@ export async function createFolder(
   detail: string | null | undefined,
   parentFolderId: number | null | undefined
 ): Promise<Folder> {
-  // the legacy route passed undefined straight through; keep it
-  return Folder.create({ name, detail, projectId, parentFolderId } as never, { transaction: ctx.transaction });
+  return Folder.create(
+    { name, detail: detail ?? null, projectId, parentFolderId: parentFolderId ?? null },
+    { transaction: ctx.transaction }
+  );
 }
 
 export async function updateFolder(
@@ -27,7 +29,8 @@ export async function updateFolder(
   // the parent must be in the folder's own project (PR #3)
   const parent = parentFolderId ? await Folder.findByPk(parentFolderId, { transaction }) : null;
   if (parentFolderId && parent?.projectId !== folder.projectId) throw new HttpError(404, 'Parent folder not found');
-  await folder.update({ name, detail, parentFolderId } as never, { transaction });
+  // name is cast: legacy passes a missing or null name through to the DB (500), not a 400
+  await folder.update({ name: name as string, detail, parentFolderId }, { transaction });
   return folder;
 }
 
@@ -86,7 +89,11 @@ async function cloneFolderRecursive(
   }
 }
 
-export async function cloneFolder(ctx: WriteContext, folderId: number, targetFolderId: number | null | undefined) {
+export async function cloneFolder(
+  ctx: WriteContext,
+  folderId: number,
+  targetFolderId: number | null | undefined
+): Promise<void> {
   const { transaction } = ctx;
   const source = await Folder.findByPk(folderId, { transaction });
   const target = targetFolderId ? await Folder.findByPk(targetFolderId, { transaction }) : null;
