@@ -2,7 +2,7 @@ import { HttpError } from '../http/errors.js';
 import { Comment, User } from '../models/index.js';
 import type { WriteContext } from './context.js';
 
-const withUser = [{ model: User, attributes: ['id', 'username', 'email'] }];
+export const withUser = [{ model: User, attributes: ['id', 'username', 'email'] }];
 
 export async function createComment(
   ctx: WriteContext,
