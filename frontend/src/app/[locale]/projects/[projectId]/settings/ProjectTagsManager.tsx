@@ -175,7 +175,7 @@ export default function ProjectTagsManager({ projectId, messages }: ProjectTagsM
           {tags.map((tag) => (
             <div
               key={tag.id}
-              className="flex items-center justify-between p-2 hover:bg-gray-100 hover:dark:bg-[#2a2a2a] transition-colors rounded-lg"
+              className="flex items-center justify-between p-2 hover:bg-gray-100 dark:hover:bg-[#2a2a2a] transition-colors rounded-lg"
             >
               {editingTag === tag.id ? (
                 <>

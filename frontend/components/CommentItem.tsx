@@ -35,7 +35,7 @@ export default function CommentItem({
       <CardBody>
         <div className="flex items-start gap-3">
           <UserAvatar username={comment.User.username} size={24} />
-          <div className="flex-grow min-w-0">
+          <div className="grow min-w-0">
             <div className="flex items-center justify-between mb-2">
               <div>
                 <span className="font-semibold text-sm">{comment.User.username}</span>

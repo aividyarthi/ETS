@@ -49,7 +49,7 @@ export default function AccountPage({ messages, locale }: Props) {
   return (
     <>
       {context.isSignedIn() && (
-        <div className="container mx-auto max-w-3xl pt-6 px-6 flex-grow">
+        <div className="container mx-auto max-w-3xl pt-6 px-6 grow">
           <div className="w-full p-3 flex items-center justify-between">
             <Card className="w-[600px]">
               <CardHeader className="flex gap-6 justify-between">

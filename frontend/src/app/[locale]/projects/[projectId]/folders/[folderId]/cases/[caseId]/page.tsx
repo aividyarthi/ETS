@@ -1,19 +1,20 @@
-import { useTranslations } from 'next-intl';
+import { getTranslations } from 'next-intl/server';
 import CaseEditor from './CaseEditor';
 import { PriorityMessages } from '@/types/priority';
 import { TestTypeMessages } from '@/types/testType';
 
-export default function Page({
+export default async function Page({
   params,
 }: {
-  params: {
+  params: Promise<{
     projectId: string;
     folderId: string;
     caseId: string;
     locale: string;
-  };
+  }>;
 }) {
-  const t = useTranslations('Case');
+  const { projectId, folderId, caseId, locale } = await params;
+  const t = await getTranslations('Case');
   const messages = {
     backToCases: t('back_to_cases'),
     updating: t('updating'),
@@ -57,7 +58,7 @@ export default function Page({
     noTagsSelected: t('no_tags_selected'),
   };
 
-  const tt = useTranslations('Type');
+  const tt = await getTranslations('Type');
   const testTypeMessages: TestTypeMessages = {
     other: tt('other'),
     security: tt('security'),
@@ -74,7 +75,7 @@ export default function Page({
     manual: tt('manual'),
   };
 
-  const priorityTranslation = useTranslations('Priority');
+  const priorityTranslation = await getTranslations('Priority');
   const priorityMessages: PriorityMessages = {
     critical: priorityTranslation('critical'),
     high: priorityTranslation('high'),
@@ -84,13 +85,13 @@ export default function Page({
 
   return (
     <CaseEditor
-      projectId={params.projectId}
-      folderId={params.folderId}
-      caseId={params.caseId}
+      projectId={projectId}
+      folderId={folderId}
+      caseId={caseId}
       messages={messages}
       testTypeMessages={testTypeMessages}
       priorityMessages={priorityMessages}
-      locale={params.locale}
+      locale={locale}
     />
   );
 }

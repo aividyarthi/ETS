@@ -1,12 +1,12 @@
 import { getTranslations } from 'next-intl/server';
-import { useTranslations } from 'next-intl';
 import AdminPage from './AdminPage';
 import { PageType } from '@/types/base';
 import { LocaleCodeType } from '@/types/locale';
 import { AdminMessages } from '@/types/user';
 import { BRAND } from '@/config/brand';
 
-export async function generateMetadata({ params: { locale } }: { params: { locale: LocaleCodeType } }) {
+export async function generateMetadata({ params }: { params: Promise<{ locale: LocaleCodeType }> }) {
+  const { locale } = await params;
   const t = await getTranslations({ locale, namespace: 'Admin' });
   return {
     title: `${t('user_management')} | ${BRAND.name}`,
@@ -14,8 +14,9 @@ export async function generateMetadata({ params: { locale } }: { params: { local
   };
 }
 
-export default function Page({ params }: PageType) {
-  const t = useTranslations('Admin');
+export default async function Page({ params }: PageType) {
+  const { locale } = await params;
+  const t = await getTranslations('Admin');
   const messages: AdminMessages = {
     userManagement: t('user_management'),
     avatar: t('avatar'),
@@ -57,7 +58,7 @@ export default function Page({ params }: PageType) {
 
   return (
     <div className="w-full flex items-center justify-center">
-      <AdminPage messages={messages} locale={params.locale as LocaleCodeType} />
+      <AdminPage messages={messages} locale={locale as LocaleCodeType} />
     </div>
   );
 }

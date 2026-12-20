@@ -1,5 +1,5 @@
-import { Button } from '@heroui/react';
 import { useTranslations } from 'next-intl';
+import { Button } from '@/components/heroui-client';
 import { title, subtitle } from '@/components/primitives';
 import { LocaleCodeType } from '@/types/locale';
 import ClientLink from '@/components/ClientLink';

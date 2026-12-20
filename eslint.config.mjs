@@ -56,7 +56,9 @@ export default tseslint.config(
     rules: {
       '@typescript-eslint/no-namespace': 'off',
       'react/prop-types': 'off',
-      ...eslintPluginReactHooks.configs.recommended.rules,
+      // react-hooks 7's recommended set adds React Compiler rules; keep the classic two until we revisit them.
+      'react-hooks/rules-of-hooks': 'error',
+      'react-hooks/exhaustive-deps': 'warn',
     },
   },
   {

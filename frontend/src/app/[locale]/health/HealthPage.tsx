@@ -49,7 +49,7 @@ export default function HealthPage({ messages, locale }: Props) {
 
   return (
     <>
-      <div className="container mx-auto max-w-3xl pt-16 px-6 flex-grow">
+      <div className="container mx-auto max-w-3xl pt-16 px-6 grow">
         <div className="w-full p-3 flex items-center justify-between">
           <h3 className="font-bold">{messages.health_check}</h3>
         </div>

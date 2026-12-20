@@ -162,7 +162,7 @@ export default function RunEditor({
         const tree = buildFolderTree(foldersData);
         setTreeData(tree);
         setSelectedFolder(foldersData[0]);
-        initTestCases();
+        await initTestCases();
         const membersData = await fetchProjectMembersForRun(tokenContext.token.access_token, projectId);
         setMembers(membersData || []);
       } catch (error: unknown) {
@@ -330,7 +330,7 @@ export default function RunEditor({
 
   return (
     <>
-      <div className="border-b-1 dark:border-neutral-700 w-full p-3 flex items-center justify-between">
+      <div className="border-b dark:border-neutral-700 w-full p-3 flex items-center justify-between">
         <div className="flex items-center">
           <Tooltip content={messages.backToRuns}>
             <Button
@@ -435,7 +435,7 @@ export default function RunEditor({
         </div>
       </div>
 
-      <div className="container mx-auto max-w-5xl pt-6 px-6 flex-grow">
+      <div className="container mx-auto max-w-5xl pt-6 px-6 grow">
         <div className="flex">
           <div>
             <div className="w-96 h-72">
@@ -460,7 +460,7 @@ export default function RunEditor({
               />
             </div>
           </div>
-          <div className="flex-grow">
+          <div className="grow">
             <Input
               size="sm"
               type="text"
@@ -561,7 +561,7 @@ export default function RunEditor({
         </div>
 
         <div className="mt-3 flex rounded-small border-2 dark:border-neutral-700 mb-12">
-          <div className="w-3/12 border-r-1 dark:border-neutral-700">
+          <div className="w-3/12 border-r dark:border-neutral-700">
             <Tree
               data={treeData}
               className="w-full"

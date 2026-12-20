@@ -81,7 +81,7 @@ export default function TestCaseTable({
   const heroUITableClasses = table();
   const thClassNames = 'bg-transparent text-default-500 border-b border-divider';
   const tdClassNames =
-    '!py-1 group-data-[first=true]:first:before:rounded-none group-data-[first=true]:last:before:rounded-none group-data-[middle=true]:before:rounded-none group-data-[last=true]:first:before:rounded-none group-data-[last=true]:last:before:rounded-none';
+    'py-1! first:group-data-[first=true]:before:rounded-none last:group-data-[first=true]:before:rounded-none group-data-[middle=true]:before:rounded-none first:group-data-[last=true]:before:rounded-none last:group-data-[last=true]:before:rounded-none';
 
   const headerColumns = [
     { name: messages.id, uid: 'id', sortable: true },
@@ -279,7 +279,7 @@ export default function TestCaseTable({
 
   return (
     <>
-      <div className="border-b-1 dark:border-neutral-700 w-full ">
+      <div className="border-b dark:border-neutral-700 w-full ">
         <div className="flex items-center justify-between p-3 ">
           <h3 className="font-bold">{messages.testCaseList}</h3>
           <div className="flex items-center">

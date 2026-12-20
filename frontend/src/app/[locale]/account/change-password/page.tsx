@@ -1,10 +1,11 @@
-import { useTranslations } from 'next-intl';
+import { getTranslations } from 'next-intl/server';
 import ChangePasswordPage from './ChangePasswordPage';
 import { PageType } from '@/types/base';
 import { LocaleCodeType } from '@/types/locale';
 
-export default function Page({ params }: PageType) {
-  const t = useTranslations('Auth');
+export default async function Page({ params }: PageType) {
+  const { locale } = await params;
+  const t = await getTranslations('Auth');
   const messages = {
     heading: t('change_password_heading'),
     intro: t('change_password_intro'),
@@ -18,5 +19,5 @@ export default function Page({ params }: PageType) {
     passwordNotMatch: t('password_not_match'),
   };
 
-  return <ChangePasswordPage messages={messages} locale={params.locale as LocaleCodeType} />;
+  return <ChangePasswordPage messages={messages} locale={locale as LocaleCodeType} />;
 }

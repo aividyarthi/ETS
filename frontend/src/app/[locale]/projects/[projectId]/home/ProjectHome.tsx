@@ -21,7 +21,7 @@ import { logError } from '@/utils/errorHandler';
 
 const apiServer = Config.apiServer;
 
-async function fetchProject(jwt: string, projectId: number) {
+export async function fetchHome(jwt: string, projectId: number) {
   const fetchOptions = {
     method: 'GET',
     headers: {
@@ -32,16 +32,12 @@ async function fetchProject(jwt: string, projectId: number) {
 
   const url = `${apiServer}/home/${projectId}`;
 
-  try {
-    const response = await fetch(url, fetchOptions);
-    if (!response.ok) {
-      throw new Error(`HTTP error! Status: ${response.status}`);
-    }
-    const data = await response.json();
-    return data;
-  } catch (error: unknown) {
-    logError('Error fetching data:', error);
+  const response = await fetch(url, fetchOptions);
+  if (!response.ok) {
+    throw new Error(`HTTP error! Status: ${response.status}`);
   }
+  const data = await response.json();
+  return data;
 }
 
 type Props = {
@@ -87,7 +83,7 @@ export function ProjectHome({
       }
 
       try {
-        const data = await fetchProject(context.token.access_token, Number(projectId));
+        const data = await fetchHome(context.token.access_token, Number(projectId));
         setProject(data);
       } catch (error: unknown) {
         logError('Error in effect:', error);
@@ -122,7 +118,7 @@ export function ProjectHome({
   }, [project, testRunCaseStatusMessages]);
 
   return (
-    <div className="container mx-auto max-w-5xl pt-6 px-6 flex-grow">
+    <div className="container mx-auto max-w-5xl pt-6 px-6 grow">
       <h1 className={title({ size: 'sm' })}>{project.name}</h1>
       <div className="mt-4">
         <Chip variant="flat" startContent={<Folder size={16} />} className="px-3">

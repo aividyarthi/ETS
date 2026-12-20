@@ -1,11 +1,12 @@
-import { useTranslations } from 'next-intl';
+import { getTranslations } from 'next-intl/server';
 import ProjectsPage from './ProjectsPage';
 import { PageType } from '@/types/base';
 import { LocaleCodeType } from '@/types/locale';
 import { ProjectDialogMessages, ProjectsMessages } from '@/types/project';
 
-export default function Page({ params }: PageType) {
-  const t = useTranslations('Projects');
+export default async function Page({ params }: PageType) {
+  const { locale } = await params;
+  const t = await getTranslations('Projects');
   const messages: ProjectsMessages = {
     projectList: t('project_list'),
     newProject: t('new_project'),
@@ -19,7 +20,7 @@ export default function Page({ params }: PageType) {
     noProjectsFound: t('no_projects_found'),
   };
 
-  const pt = useTranslations('ProjectDialog');
+  const pt = await getTranslations('ProjectDialog');
   const projectDialogMessages: ProjectDialogMessages = {
     project: pt('project'),
     projectName: pt('project_name'),
@@ -38,7 +39,7 @@ export default function Page({ params }: PageType) {
       <ProjectsPage
         messages={messages}
         projectDialogMessages={projectDialogMessages}
-        locale={params.locale as LocaleCodeType}
+        locale={locale as LocaleCodeType}
       />
     </>
   );

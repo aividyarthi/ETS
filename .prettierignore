@@ -1,2 +1,3 @@
 frontend/.next
 backend/dist
+frontend/next-env.d.ts

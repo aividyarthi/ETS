@@ -1,12 +1,12 @@
 import { getTranslations } from 'next-intl/server';
-import { useTranslations } from 'next-intl';
 import CasesPane from './CasesPane';
 import { PriorityMessages } from '@/types/priority';
 import { TestTypeMessages } from '@/types/testType';
 import { LocaleCodeType } from '@/types/locale';
 import { BRAND } from '@/config/brand';
 
-export async function generateMetadata({ params: { locale } }: { params: { locale: LocaleCodeType } }) {
+export async function generateMetadata({ params }: { params: Promise<{ locale: LocaleCodeType }> }) {
+  const { locale } = await params;
   const t = await getTranslations({ locale, namespace: 'Cases' });
   return {
     title: `${t('test_case_list')} | ${BRAND.name}`,
@@ -14,8 +14,13 @@ export async function generateMetadata({ params: { locale } }: { params: { local
   };
 }
 
-export default function Page({ params }: { params: { projectId: string; folderId: string; locale: string } }) {
-  const t = useTranslations('Cases');
+export default async function Page({
+  params,
+}: {
+  params: Promise<{ projectId: string; folderId: string; locale: string }>;
+}) {
+  const { projectId, folderId, locale } = await params;
+  const t = await getTranslations('Cases');
   const messages = {
     testCaseList: t('test_case_list'),
     id: t('id'),
@@ -61,7 +66,7 @@ export default function Page({ params }: { params: { projectId: string; folderId
     createMore: t('create_more'),
   };
 
-  const priorityTranslation = useTranslations('Priority');
+  const priorityTranslation = await getTranslations('Priority');
   const priorityMessages: PriorityMessages = {
     critical: priorityTranslation('critical'),
     high: priorityTranslation('high'),
@@ -69,7 +74,7 @@ export default function Page({ params }: { params: { projectId: string; folderId
     low: priorityTranslation('low'),
   };
 
-  const testTypeTranslation = useTranslations('Type');
+  const testTypeTranslation = await getTranslations('Type');
   const testTypeMessages: TestTypeMessages = {
     other: testTypeTranslation('other'),
     security: testTypeTranslation('security'),
@@ -89,9 +94,9 @@ export default function Page({ params }: { params: { projectId: string; folderId
   return (
     <>
       <CasesPane
-        projectId={params.projectId}
-        folderId={params.folderId}
-        locale={params.locale as LocaleCodeType}
+        projectId={projectId}
+        folderId={folderId}
+        locale={locale as LocaleCodeType}
         messages={messages}
         priorityMessages={priorityMessages}
         testTypeMessages={testTypeMessages}

@@ -304,7 +304,7 @@ export default function ProfileSettingsPage({ messages, locale: defaultLocale }:
   }
 
   return (
-    <div className="container mx-auto max-w-xl pt-6 px-6 flex-grow">
+    <div className="container mx-auto max-w-xl pt-6 px-6 grow">
       <h1 className="text-2xl font-bold mb-6">{messages.profileSettings}</h1>
 
       {/* Change Username */}
@@ -346,7 +346,8 @@ export default function ProfileSettingsPage({ messages, locale: defaultLocale }:
         </CardHeader>
         <CardBody>
           <form>
-            <div className="space-y-4">
+            {/* pt-4: Tailwind 3's space-y put this gap after the hidden field; Tailwind 4's doesn't */}
+            <div className="space-y-4 pt-4">
               {/* hidden username field for accessibility */}
               <input
                 type="text"

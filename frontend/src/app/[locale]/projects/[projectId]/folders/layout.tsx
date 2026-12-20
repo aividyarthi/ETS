@@ -1,15 +1,16 @@
-import { useTranslations } from 'next-intl';
+import { getTranslations } from 'next-intl/server';
 import FoldersPane from './FoldersPane';
 import ResizablePanes from '@/components/ResizablePane';
 
-export default function FoldersLayout({
+export default async function FoldersLayout({
   children,
   params,
 }: {
   children: React.ReactNode;
-  params: { projectId: string; locale: string };
+  params: Promise<{ projectId: string; locale: string }>;
 }) {
-  const t = useTranslations('Folders');
+  const { projectId, locale } = await params;
+  const t = await getTranslations('Folders');
   const messages = {
     folder: t('folder'),
     newFolder: t('new_folder'),
@@ -30,7 +31,7 @@ export default function FoldersLayout({
       minLeftWidth={15}
       minRightWidth={40}
       defaultLeftWidth={20}
-      leftPane={<FoldersPane projectId={params.projectId} messages={messages} locale={params.locale} />}
+      leftPane={<FoldersPane projectId={projectId} messages={messages} locale={locale} />}
       rightPane={children}
     />
   );

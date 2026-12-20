@@ -1,15 +1,16 @@
-import { useTranslations } from 'next-intl';
+import { getTranslations } from 'next-intl/server';
 import Sidebar from './Sidebar';
 import { ProjectMessages } from '@/types/project';
 
-export default function SidebarLayout({
+export default async function SidebarLayout({
   children,
-  params: { locale },
+  params,
 }: {
   children: React.ReactNode;
-  params: { locale: string };
+  params: Promise<{ locale: string }>;
 }) {
-  const t = useTranslations('Project');
+  const { locale } = await params;
+  const t = await getTranslations('Project');
   const messages: ProjectMessages = {
     toggleSidebar: t('toggle_sidebar'),
     home: t('home'),
@@ -21,10 +22,10 @@ export default function SidebarLayout({
 
   return (
     <>
-      <div className="flex border-t-1 dark:border-neutral-700 min-h-[calc(100vh-64px)]">
+      <div className="flex border-t dark:border-neutral-700 min-h-[calc(100vh-64px)]">
         <Sidebar messages={messages} locale={locale} />
         <div className="flex w-full">
-          <div className="flex-grow">{children}</div>
+          <div className="grow">{children}</div>
         </div>
       </div>
     </>

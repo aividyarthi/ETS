@@ -1,12 +1,12 @@
 import { getTranslations } from 'next-intl/server';
-import { useTranslations } from 'next-intl';
 import HealthPage from './HealthPage';
 import { PageType } from '@/types/base';
 import { LocaleCodeType } from '@/types/locale';
 import { HealthMessages } from '@/types/health';
 import { BRAND } from '@/config/brand';
 
-export async function generateMetadata({ params: { locale } }: { params: { locale: LocaleCodeType } }) {
+export async function generateMetadata({ params }: { params: Promise<{ locale: LocaleCodeType }> }) {
+  const { locale } = await params;
   const t = await getTranslations({ locale, namespace: 'Health' });
   return {
     title: `${t('health_check')} | ${BRAND.name}`,
@@ -14,8 +14,9 @@ export async function generateMetadata({ params: { locale } }: { params: { local
   };
 }
 
-export default function Page({ params }: PageType) {
-  const t = useTranslations('Health');
+export default async function Page({ params }: PageType) {
+  const { locale } = await params;
+  const t = await getTranslations('Health');
   const messages: HealthMessages = {
     health_check: t('health_check'),
     status: t('status'),
@@ -27,7 +28,7 @@ export default function Page({ params }: PageType) {
 
   return (
     <div className="w-full flex items-center justify-center">
-      <HealthPage messages={messages} locale={params.locale as LocaleCodeType} />
+      <HealthPage messages={messages} locale={locale as LocaleCodeType} />
     </div>
   );
 }

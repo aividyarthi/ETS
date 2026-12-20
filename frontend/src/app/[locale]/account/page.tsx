@@ -1,10 +1,11 @@
-import { useTranslations } from 'next-intl';
+import { getTranslations } from 'next-intl/server';
 import AccountPage from './AccountPage';
 import { PageType } from '@/types/base';
 import { LocaleCodeType } from '@/types/locale';
 
-export default function Page({ params }: PageType) {
-  const t = useTranslations('Auth');
+export default async function Page({ params }: PageType) {
+  const { locale } = await params;
+  const t = await getTranslations('Auth');
   const messages = {
     yourProjects: t('your_projects'),
     public: t('public'),
@@ -14,5 +15,5 @@ export default function Page({ params }: PageType) {
     profileSettings: t('profile_settings'),
   };
 
-  return <AccountPage messages={messages} locale={params.locale as LocaleCodeType} />;
+  return <AccountPage messages={messages} locale={locale as LocaleCodeType} />;
 }

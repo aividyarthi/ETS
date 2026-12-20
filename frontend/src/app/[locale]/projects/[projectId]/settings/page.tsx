@@ -1,12 +1,12 @@
 import { getTranslations } from 'next-intl/server';
-import { useTranslations } from 'next-intl';
 import SettingsPage from './SettingsPage';
 import { LocaleCodeType } from '@/types/locale';
 import { ProjectDialogMessages } from '@/types/project';
 import { SettingsMessages } from '@/types/settings';
 import { BRAND } from '@/config/brand';
 
-export async function generateMetadata({ params: { locale } }: { params: { locale: LocaleCodeType } }) {
+export async function generateMetadata({ params }: { params: Promise<{ locale: LocaleCodeType }> }) {
+  const { locale } = await params;
   const t = await getTranslations({ locale, namespace: 'Settings' });
   return {
     title: `${t('project_management')} | ${BRAND.name}`,
@@ -14,8 +14,9 @@ export async function generateMetadata({ params: { locale } }: { params: { local
   };
 }
 
-export default function Page({ params }: { params: { projectId: string; locale: string } }) {
-  const t = useTranslations('Settings');
+export default async function Page({ params }: { params: Promise<{ projectId: string; locale: string }> }) {
+  const { projectId, locale } = await params;
+  const t = await getTranslations('Settings');
   const messages: SettingsMessages = {
     projectManagement: t('project_management'),
     projectName: t('project_name'),
@@ -46,7 +47,7 @@ export default function Page({ params }: { params: { projectId: string; locale: 
     tagErrorDelete: t('tag_error_delete'),
   };
 
-  const pt = useTranslations('ProjectDialog');
+  const pt = await getTranslations('ProjectDialog');
   const projectDialogMessages: ProjectDialogMessages = {
     project: pt('project'),
     projectName: pt('project_name'),
@@ -63,10 +64,10 @@ export default function Page({ params }: { params: { projectId: string; locale: 
   return (
     <>
       <SettingsPage
-        projectId={params.projectId}
+        projectId={projectId}
         messages={messages}
         projectDialogMessages={projectDialogMessages}
-        locale={params.locale}
+        locale={locale}
       />
     </>
   );

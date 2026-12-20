@@ -1,10 +1,11 @@
-import { useTranslations } from 'next-intl';
+import { getTranslations } from 'next-intl/server';
 import ProfileSettingsPage from './ProfileSettingsPage';
 import { PageType } from '@/types/base';
 import { LocaleCodeType } from '@/types/locale';
 
-export default function Page({ params }: PageType) {
-  const t = useTranslations('Auth');
+export default async function Page({ params }: PageType) {
+  const { locale } = await params;
+  const t = await getTranslations('Auth');
   const messages = {
     profileSettings: t('profile_settings'),
     changeUsername: t('change_username'),
@@ -35,5 +36,5 @@ export default function Page({ params }: PageType) {
     invalidLocale: t('invalid_locale'),
   };
 
-  return <ProfileSettingsPage messages={messages} locale={params.locale as LocaleCodeType} />;
+  return <ProfileSettingsPage messages={messages} locale={locale as LocaleCodeType} />;
 }

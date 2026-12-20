@@ -156,7 +156,7 @@ export default function AuthPage({ isSignup, messages, locale, ssoEnabled, signu
                 className="mt-3"
                 type={isPasswordVisible ? 'text' : 'password'}
                 endContent={
-                  <button className="focus:outline-none" type="button" onClick={togglePasswordVisibility}>
+                  <button className="focus:outline-hidden" type="button" onClick={togglePasswordVisibility}>
                     {isPasswordVisible ? <Eye size={20} /> : <EyeOff size={20} />}
                   </button>
                 }
@@ -175,7 +175,7 @@ export default function AuthPage({ isSignup, messages, locale, ssoEnabled, signu
                   className="mt-3"
                   type={isPasswordVisible ? 'text' : 'password'}
                   endContent={
-                    <button className="focus:outline-none" type="button" onClick={togglePasswordVisibility}>
+                    <button className="focus:outline-hidden" type="button" onClick={togglePasswordVisibility}>
                       {isPasswordVisible ? <Eye size={20} /> : <EyeOff size={20} />}
                     </button>
                   }
@@ -194,9 +194,9 @@ export default function AuthPage({ isSignup, messages, locale, ssoEnabled, signu
               {!isSignup && ssoEnabled && (
                 <>
                   <div className="relative flex items-center my-3">
-                    <div className="flex-grow border-t border-default-200" />
-                    <span className="mx-4 flex-shrink text-sm text-default-400">{messages.or}</span>
-                    <div className="flex-grow border-t border-default-200" />
+                    <div className="grow border-t border-default-200" />
+                    <span className="mx-4 shrink text-sm text-default-400">{messages.or}</span>
+                    <div className="grow border-t border-default-200" />
                   </div>
 
                   <Button
