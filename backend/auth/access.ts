@@ -5,6 +5,7 @@ import {
   CaseAttachment,
   Folder,
   Member,
+  Plan,
   Project,
   Run,
   RunCase,
@@ -14,7 +15,15 @@ import {
 import { roles, memberRoles } from './settings.js';
 
 export type Level = 'owner' | 'manager' | 'developer' | 'reporter' | 'visible';
-export type Source = 'projectId' | 'folderId' | 'caseId' | 'runId' | 'runCaseId' | 'attachmentId' | 'commentable';
+export type Source =
+  | 'projectId'
+  | 'folderId'
+  | 'caseId'
+  | 'runId'
+  | 'runCaseId'
+  | 'planId'
+  | 'attachmentId'
+  | 'commentable';
 
 type Id = string | number;
 type ProjectWithMembers = Project & { Members?: Member[] };
@@ -112,6 +121,13 @@ async function projectOfRun(req: express.Request) {
   return projectId;
 }
 
+async function projectOfPlan(req: express.Request) {
+  const plan = await Plan.findByPk(idFrom(req, 'planId'));
+  const projectId = plan && plan.projectId;
+  if (!projectId) throw new HttpError(404, 'failed to find projectId');
+  return projectId;
+}
+
 async function projectOfRunCase(runCaseId: Id) {
   const runCase = await RunCase.findByPk(runCaseId);
   const runId = runCase && runCase.runId;
@@ -192,6 +208,7 @@ const RULES: Partial<Record<`${Level}:${Source}`, Rule>> = {
   'developer:projectId': byRole('developer', projectIdOf),
   'developer:folderId': byRole('developer', projectOfFolder),
   'developer:caseId': byRole('developer', projectOfCase),
+  'developer:planId': byRole('developer', projectOfPlan),
   'developer:attachmentId': attachment('developer', projectOfCaseAttachment),
   'reporter:projectId': byRole('reporter', projectIdOf),
   'reporter:runId': byRole('reporter', projectOfRun),
@@ -202,6 +219,7 @@ const RULES: Partial<Record<`${Level}:${Source}`, Rule>> = {
   'visible:caseId': byRole('visible', projectOfCase),
   'visible:runId': byRole('visible', projectOfRun),
   'visible:runCaseId': byRole('visible', runCaseOf),
+  'visible:planId': byRole('visible', projectOfPlan),
   'visible:commentable': byRole('visible', projectOfCommentable),
   'visible:attachmentId': attachment('visible', projectOfAnyAttachment),
 };

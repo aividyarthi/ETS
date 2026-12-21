@@ -3,6 +3,8 @@ import { sequelize } from '../db.js';
 import { automationStatus, priorities, testTypes } from '../config/enums.js';
 import { HttpError } from '../http/errors.js';
 import { Case, Folder, Plan, PlanQuery, Tags, User, type PlanConditions, type PlanQueryKind } from '../models/index.js';
+import { record, recordChanges, snapshot } from './audit.js';
+import { caseTableRows } from './cases.js';
 import type { WriteContext } from './context.js';
 import { descendantFolderIds } from './folders.js';
 import { isProjectPerson } from './people.js';
@@ -186,4 +188,158 @@ export async function resolvePlan(planId: number): Promise<ResolvedCase[]> {
   if (!plan) throw new HttpError(404, 'Plan not found');
   const queries = await PlanQuery.findAll({ where: { planId }, order: [['id', 'ASC']] });
   return resolveQueries(plan.projectId, queries);
+}
+
+// ---- writes: every event is recorded against the plan, so its History shows plan and query changes together
+
+export interface PlanBody {
+  title?: string;
+  description?: string | null;
+}
+
+const PLAN_FIELDS = ['id', 'projectId', 'title', 'description', 'createdByUserId'] as const;
+const planSnapshot = (plan: Plan) => Object.fromEntries(PLAN_FIELDS.map((k) => [k, plan[k]]));
+const querySnapshot = (q: PlanQuery | (QueryRow & { id: number })) => ({
+  queryId: q.id, kind: q.kind, title: q.title, caseIds: q.caseIds, folderIds: q.folderIds, conditions: q.conditions,
+});
+const planEntry = (action: string, plan: Plan) =>
+  ({ action, entityType: 'plan', entityId: plan.id, projectId: plan.projectId }) as const;
+
+function title(value: unknown): string {
+  const t = typeof value === 'string' ? value.trim() : '';
+  if (!t) throw bad('title is required');
+  return t;
+}
+
+async function findPlan(ctx: WriteContext, planId: number): Promise<Plan> {
+  const plan = await Plan.findByPk(planId, { transaction: ctx.transaction });
+  if (!plan) throw new HttpError(404, 'Plan not found');
+  return plan;
+}
+
+async function findQuery(ctx: WriteContext, planId: number, queryId: number): Promise<PlanQuery> {
+  const query = await PlanQuery.findOne({ where: { id: queryId, planId }, transaction: ctx.transaction });
+  if (!query) throw new HttpError(404, 'Query not found');
+  return query;
+}
+
+async function insertQuery(ctx: WriteContext, plan: Plan, row: QueryRow): Promise<PlanQuery> {
+  const query = await PlanQuery.create({ ...row, planId: plan.id }, { transaction: ctx.transaction });
+  await record(ctx, { ...planEntry('plan_query.create', plan), after: querySnapshot(query) });
+  return query;
+}
+
+export async function createPlan(
+  ctx: WriteContext,
+  projectId: number,
+  body: PlanBody & { queries?: QueryInput[] }
+): Promise<Plan> {
+  const rows = [];
+  for (const q of body.queries ?? []) rows.push(await validateQuery(ctx, projectId, q));
+  const plan = await Plan.create(
+    { projectId, title: title(body.title), description: body.description ?? null, createdByUserId: ctx.actor.id },
+    { transaction: ctx.transaction }
+  );
+  await record(ctx, { ...planEntry('plan.create', plan), after: snapshot(plan) });
+  for (const row of rows) await insertQuery(ctx, plan, row);
+  return plan;
+}
+
+export async function updatePlan(ctx: WriteContext, planId: number, body: PlanBody): Promise<Plan> {
+  const plan = await findPlan(ctx, planId);
+  const before = planSnapshot(plan);
+  await plan.update(
+    {
+      ...(body.title !== undefined && { title: title(body.title) }),
+      ...(body.description !== undefined && { description: body.description }),
+    },
+    { transaction: ctx.transaction }
+  );
+  await recordChanges(ctx, planEntry('plan.update', plan), before, planSnapshot(plan));
+  return plan;
+}
+
+export async function deletePlan(ctx: WriteContext, planId: number): Promise<void> {
+  const plan = await findPlan(ctx, planId);
+  await PlanQuery.destroy({ where: { planId }, transaction: ctx.transaction });
+  await plan.destroy({ transaction: ctx.transaction });
+  await record(ctx, { ...planEntry('plan.delete', plan), before: snapshot(plan) });
+}
+
+export async function duplicatePlan(ctx: WriteContext, planId: number): Promise<Plan> {
+  const source = await findPlan(ctx, planId);
+  const queries = await PlanQuery.findAll({ where: { planId }, order: [['id', 'ASC']], transaction: ctx.transaction });
+  const plan = await Plan.create(
+    {
+      projectId: source.projectId, title: `${source.title} (copy)`, description: source.description,
+      createdByUserId: ctx.actor.id,
+    },
+    { transaction: ctx.transaction }
+  );
+  await record(ctx, { ...planEntry('plan.duplicate', plan), after: { ...snapshot(plan), sourcePlanId: source.id } });
+  for (const q of queries) {
+    await insertQuery(ctx, plan, { kind: q.kind, title: q.title, caseIds: q.caseIds, folderIds: q.folderIds, conditions: q.conditions });
+  }
+  return plan;
+}
+
+export async function addQuery(ctx: WriteContext, planId: number, q: QueryInput): Promise<PlanQuery> {
+  const plan = await findPlan(ctx, planId);
+  return insertQuery(ctx, plan, await validateQuery(ctx, plan.projectId, q));
+}
+
+export async function updateQuery(ctx: WriteContext, planId: number, queryId: number, q: QueryInput): Promise<PlanQuery> {
+  const plan = await findPlan(ctx, planId);
+  const query = await findQuery(ctx, planId, queryId);
+  const before = querySnapshot(query);
+  // a whole query is replaced: switching kind clears the other kinds' values
+  await query.update(await validateQuery(ctx, plan.projectId, q), { transaction: ctx.transaction });
+  await record(ctx, { ...planEntry('plan_query.update', plan), before, after: querySnapshot(query) });
+  return query;
+}
+
+export async function deleteQuery(ctx: WriteContext, planId: number, queryId: number): Promise<void> {
+  const plan = await findPlan(ctx, planId);
+  const query = await findQuery(ctx, planId, queryId);
+  await query.destroy({ transaction: ctx.transaction });
+  await record(ctx, { ...planEntry('plan_query.delete', plan), before: querySnapshot(query) });
+}
+
+// ---- reads
+
+/** The project's plans, newest first, each with its live case count. */
+export async function listPlans(projectId: number) {
+  const plans = await Plan.findAll({ where: { projectId }, order: [['id', 'DESC']] });
+  // shortcut: one resolve per plan; batch into one statement if a project keeps more than a few dozen plans
+  const counts = await Promise.all(plans.map(async (p) => (await resolvePlan(p.id)).length));
+  return plans.map((p, i) => ({
+    id: p.id, title: p.title, description: p.description, caseCount: counts[i],
+    openRunCount: 0, lastRunAt: null as Date | null, // runs carry no planId until runs-from-plans
+    createdAt: p.createdAt, updatedAt: p.updatedAt,
+  }));
+}
+
+/** The plan with its live queries, oldest query first; 404 when missing or deleted. */
+export async function getPlan(planId: number) {
+  const plan = await Plan.findByPk(planId);
+  if (!plan) throw new HttpError(404, 'Plan not found');
+  const queries = await PlanQuery.findAll({ where: { planId }, order: [['id', 'ASC']] });
+  return { ...plan.get({ plain: true }), queries: queries.map((q) => q.get({ plain: true })) };
+}
+
+/** The plan's resolved cases as case table rows, each with the ids of the queries that brought it in. */
+export async function planCases(planId: number, search?: string) {
+  const plan = await Plan.findByPk(planId);
+  if (!plan) throw new HttpError(404, 'Plan not found');
+  const resolved = await resolvePlan(planId);
+  const origins = new Map(resolved.map((r) => [r.caseId, r.queryIds]));
+  const rows = await caseTableRows(plan.projectId, [...origins.keys()], search);
+  return rows.map((row) => ({ ...row, origins: origins.get(row.id) ?? [] }));
+}
+
+/** The cases an unsaved query would match, for the live list while editing; stores nothing. */
+export async function previewQuery(projectId: number, q: QueryInput) {
+  const row = await validateQuery(null, projectId, q);
+  const resolved = await resolveQueries(projectId, [{ ...row, id: 0 }]);
+  return caseTableRows(projectId, resolved.map((r) => r.caseId));
 }
