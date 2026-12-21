@@ -87,7 +87,16 @@ export async function selectionCaseIds(ctx: WriteContext, projectId: number, sel
   return cases.map((c) => c.id);
 }
 
-export async function createRunWithCases(ctx: WriteContext, projectId: number, body: RunWithCasesBody): Promise<Run> {
+export interface RunExtra {
+  planId?: number | null;
+  rerunOfRunId?: number;
+  /** caseId -> assignee; overrides body.assign. */
+  assignees?: Map<number, number | null>;
+}
+
+export async function createRunWithCases(
+  ctx: WriteContext, projectId: number, body: RunWithCasesBody, extra?: RunExtra
+): Promise<Run> {
   const { transaction } = ctx;
   const caseIds = await selectionCaseIds(ctx, projectId, body.selection);
   if (caseIds.length === 0) throw new HttpError(400, { error: 'No cases to add' });
@@ -102,7 +111,8 @@ export async function createRunWithCases(ctx: WriteContext, projectId: number, b
   const run = await Run.create(
     {
       name: body.name, description: body.description ?? null, configurations: '0', state: 0, projectId,
-      planId: body.selection.kind === 'plan' ? body.selection.planId : null,
+      planId: extra ? (extra.planId ?? null) : body.selection.kind === 'plan' ? body.selection.planId : null,
+      rerunOfRunId: extra?.rerunOfRunId ?? null,
     },
     { transaction }
   );
@@ -113,7 +123,9 @@ export async function createRunWithCases(ctx: WriteContext, projectId: number, b
   const runCases = await RunCase.bulkCreate(
     caseIds.map((caseId) => ({
       runId: run.id, caseId, status: 0,
-      assigneeUserId: owners ? (owners.get(caseId) ?? null) : (body.assign as number | null),
+      assigneeUserId: extra?.assignees
+        ? (extra.assignees.get(caseId) ?? null)
+        : owners ? (owners.get(caseId) ?? null) : (body.assign as number | null),
     })),
     { transaction, returning: true }
   );
@@ -124,4 +136,40 @@ export async function createRunWithCases(ctx: WriteContext, projectId: number, b
     });
   }
   return run;
+}
+
+export interface RerunBody {
+  name: string;
+  /** Results to re-run, e.g. [2, 5] for failed and blocked. */
+  statuses: number[];
+  /** 'keep': each run case's current assignee; a user id: that person for every case; null: nobody. */
+  assign: 'keep' | number | null;
+}
+
+/** A new run with the source run's cases whose result is in statuses (cases deleted since are skipped). */
+export async function createRerun(ctx: WriteContext, runId: number, body: RerunBody): Promise<Run> {
+  const { transaction } = ctx;
+  const source = await Run.findByPk(runId, { transaction });
+  if (!source) throw new HttpError(404, { error: 'Run not found' });
+  const picked = await RunCase.findAll({
+    where: { runId, status: body.statuses },
+    include: [{ model: Case, attributes: [], required: true }], // Case is paranoid: live cases only
+    attributes: ['caseId', 'assigneeUserId'],
+    order: [['caseId', 'ASC']],
+    transaction,
+  });
+  const keep = body.assign === 'keep';
+  return createRunWithCases(
+    ctx,
+    source.projectId,
+    {
+      name: body.name, description: source.description,
+      selection: { kind: 'cases', caseIds: picked.map((rc) => rc.caseId) },
+      assign: body.assign === 'keep' ? null : body.assign,
+    },
+    {
+      planId: source.planId, rerunOfRunId: runId,
+      assignees: keep ? new Map(picked.map((rc) => [rc.caseId, rc.assigneeUserId])) : undefined,
+    }
+  );
 }

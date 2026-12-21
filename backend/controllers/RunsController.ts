@@ -36,6 +36,7 @@ interface RunRow {
   state: number | null;
   projectId: number;
   planId: number | null;
+  rerunOfRunId: number | null;
   createdAt: Date;
   updatedAt: Date;
   deletedAt: Date | null;
@@ -164,6 +165,21 @@ export class RunsController extends Controller {
     return guard(INTERNAL, async () => {
       if (!body.name) throw new HttpError(400, { error: 'Name and projectId are required' });
       return inWrite(req, (ctx) => service.createRunWithCases(ctx, projectId, body));
+    });
+  }
+
+  /** A new run with this run's cases whose result is one of statuses, with no results yet. */
+  @Post('{runId}/rerun')
+  @SuccessResponse(201, 'Created')
+  @Security('jwt', ['reporter:runId'])
+  public async createRerun(
+    @Request() req: express.Request,
+    @Path() runId: Id,
+    @Body() body: service.RerunBody
+  ): Promise<RunRow> {
+    return guard(INTERNAL, async () => {
+      if (!body.name) throw new HttpError(400, { error: 'Name is required' });
+      return inWrite(req, (ctx) => service.createRerun(ctx, runId, body));
     });
   }
 

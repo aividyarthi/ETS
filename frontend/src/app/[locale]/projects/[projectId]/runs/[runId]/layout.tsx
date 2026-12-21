@@ -91,6 +91,18 @@ export default async function RunLayout({
     hideFolders: t('hide_folders'),
     clickStepHint: t('click_step_hint'),
     moreResults: t('more_results'),
+    more: t('more'),
+    createRerun: t('create_rerun'),
+    // {name}, {count}, {plan} are filled in on the page
+    rerunName: t.raw('rerun_name') as string,
+    rerunFrom: t.raw('rerun_from') as string,
+    includeResults: t('include_results'),
+    keepAssignee: t('keep_assignee'),
+    onePerson: t('one_person'),
+    nobody: t('nobody'),
+    casesCount: t.raw('cases_count') as string,
+    keepsPlanLink: t.raw('keeps_plan_link') as string,
+    rerunOf: t('rerun_of'),
   };
 
   const rst = await getTranslations('RunStatus');

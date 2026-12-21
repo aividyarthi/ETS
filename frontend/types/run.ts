@@ -8,6 +8,7 @@ type RunType = {
   state: number;
   projectId: number;
   planId: number | null;
+  rerunOfRunId?: number | null;
   createdAt: string;
   updatedAt: string;
   RunCases?: RunCaseType[];
@@ -176,6 +177,17 @@ type RunMessages = {
   hideFolders: string;
   clickStepHint: string;
   moreResults: string;
+  more: string;
+  createRerun: string;
+  rerunName: string;
+  rerunFrom: string;
+  includeResults: string;
+  keepAssignee: string;
+  onePerson: string;
+  nobody: string;
+  casesCount: string;
+  keepsPlanLink: string;
+  rerunOf: string;
 };
 
 export type {
