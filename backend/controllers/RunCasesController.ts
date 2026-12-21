@@ -1,12 +1,14 @@
 import type express from 'express';
 import { Op, type WhereOptions } from 'sequelize';
-import { Body, Controller, Get, Post, Put, Query, Request, Route, Security, Tags } from '@tsoa/runtime';
+import { Body, Controller, Get, Path, Post, Put, Query, Request, Route, Security, Tags } from '@tsoa/runtime';
 import { testRunCaseStatus } from '../config/enums.js';
 import { HttpError, guard } from '../http/errors.js';
 import type { Id } from '../http/types.js';
 import { RunCase } from '../models/index.js';
 import { inWrite } from '../services/context.js';
 import * as service from '../services/runCases.js';
+import * as steps from '../services/runCaseSteps.js';
+import type { CommentWithUser } from './CommentsController.js';
 
 export interface RunCaseRow {
   id: number;
@@ -34,7 +36,29 @@ interface ResultsBody {
   status?: unknown;
 }
 
+/** A step's result in a run case, with its comments; removed: the step is no longer on the case. */
+export interface RunCaseStepView {
+  id: number;
+  stepId: number;
+  stepNo: number;
+  stepText: string | null;
+  expectedText: string | null;
+  status: number;
+  testedByUserId: number | null;
+  testedAt: Date | null;
+  testedBy: { id: number; username: string } | null;
+  removed: boolean;
+  comments: CommentWithUser[];
+}
+
+/** unknown, so any wrong shape gets the hand-written 400. */
+interface StepResultBody {
+  status?: unknown;
+}
+
 const INTERNAL = 'Internal Server Error';
+const validStatus = (s: unknown): s is number => Number.isInteger(s) && (s as number) >= 0 && (s as number) < testRunCaseStatus.length;
+const asView = (v: steps.RunCaseStepView) => v as unknown as RunCaseStepView;
 const positiveInt = (v: unknown): v is number => Number.isInteger(v) && (v as number) > 0;
 
 // A missing runId is answered by the runId checks (400 'runId is required').
@@ -64,10 +88,8 @@ export class RunCasesController extends Controller {
     if (!Array.isArray(runCaseIds) || runCaseIds.length === 0 || !runCaseIds.every(positiveInt)) {
       throw new HttpError(400, { error: 'runCaseIds must be a non-empty array' });
     }
-    if (!Number.isInteger(status) || (status as number) < 0 || (status as number) >= testRunCaseStatus.length) {
-      throw new HttpError(400, { error: 'status must be one of 0-5' });
-    }
-    return guard(INTERNAL, () => inWrite(req, (ctx) => service.setRunCaseResults(ctx, runId, runCaseIds, status as number)));
+    if (!validStatus(status)) throw new HttpError(400, { error: 'status must be one of 0-5' });
+    return guard(INTERNAL, () => inWrite(req, (ctx) => service.setRunCaseResults(ctx, runId, runCaseIds, status)));
   }
 
   @Post('assignee')
@@ -104,5 +126,40 @@ export class RunCasesController extends Controller {
       where.assigneeUserId = assigneeId;
     }
     return guard(INTERNAL, () => RunCase.findAll({ where }));
+  }
+
+  /** The run case's step results (every step that has a result or a comment), with their comments. */
+  @Get('{runCaseId}/steps')
+  @Security('jwt', ['visible:runCaseId'])
+  public async listSteps(@Path() runCaseId: Id): Promise<RunCaseStepView[]> {
+    return guard(INTERNAL, async () => (await steps.listSteps(runCaseId)).map(asView));
+  }
+
+  /** Set one step's result; an Untested case, or one filled in from steps, is worked out again. */
+  @Put('{runCaseId}/steps/{stepId}/result')
+  @Security('jwt', ['reporter:runCaseId'])
+  public async setStepResult(
+    @Request() req: express.Request,
+    @Path() runCaseId: Id,
+    @Path() stepId: Id,
+    @Body() body: StepResultBody
+  ): Promise<{ step: RunCaseStepView; runCase: RunCaseRow }> {
+    const { status } = body;
+    if (!validStatus(status)) throw new HttpError(400, { error: 'status must be one of 0-5' });
+    return guard(INTERNAL, async () => {
+      const result = await inWrite(req, (ctx) => steps.setStepResult(ctx, runCaseId, stepId, status));
+      return { step: asView(result.step), runCase: result.runCase };
+    });
+  }
+
+  /** The step's row, created as Untested if it has none: comments on a step hang on it. */
+  @Post('{runCaseId}/steps/{stepId}')
+  @Security('jwt', ['reporter:runCaseId'])
+  public async ensureStep(
+    @Request() req: express.Request,
+    @Path() runCaseId: Id,
+    @Path() stepId: Id
+  ): Promise<RunCaseStepView> {
+    return guard(INTERNAL, async () => asView(await inWrite(req, (ctx) => steps.ensureStep(ctx, runCaseId, stepId))));
   }
 }

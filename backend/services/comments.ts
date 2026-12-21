@@ -1,16 +1,23 @@
 import { HttpError } from '../http/errors.js';
-import { Comment, User } from '../models/index.js';
+import { Comment, RunCaseStep, User } from '../models/index.js';
 import { record } from './audit.js';
 import type { WriteContext } from './context.js';
 import { runCaseProjectId } from './runCases.js';
 
-// Comments exist only on run cases, so their events are recorded on the run case.
-const commentEvent = async (ctx: WriteContext, action: string, c: Comment, before: string | null, after: string | null) =>
-  record(ctx, {
-    action, entityType: 'run_case', entityId: c.commentableId, projectId: await runCaseProjectId(ctx, c.commentableId),
-    before: before === null ? null : { commentId: c.id, content: before },
-    after: after === null ? null : { commentId: c.id, content: after },
+// Comments exist only on run cases and their steps, so their events are recorded on the run case.
+async function commentEvent(ctx: WriteContext, action: string, c: Comment, before: string | null, after: string | null) {
+  const step =
+    c.commentableType === 'RunCaseStep'
+      ? await RunCaseStep.findByPk(c.commentableId, { paranoid: false, transaction: ctx.transaction })
+      : null;
+  const runCaseId = step ? step.runCaseId : c.commentableId;
+  const on = step ? { commentId: c.id, stepId: step.stepId } : { commentId: c.id };
+  await record(ctx, {
+    action, entityType: 'run_case', entityId: runCaseId, projectId: await runCaseProjectId(ctx, runCaseId),
+    before: before === null ? null : { ...on, content: before },
+    after: after === null ? null : { ...on, content: after },
   });
+}
 
 export const withUser = [{ model: User, attributes: ['id', 'username', 'email'] }];
 

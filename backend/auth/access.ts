@@ -10,6 +10,7 @@ import {
   Run,
   RunCase,
   RunCaseAttachment,
+  RunCaseStep,
   type User,
 } from '../models/index.js';
 import { roles, memberRoles } from './settings.js';
@@ -142,9 +143,12 @@ async function projectOfCommentable(req: express.Request) {
   const required = 'commentableType and commentableId are required';
   const commentableType = valueFrom(req, 'commentableType', required);
   const commentableId = valueFrom(req, 'commentableId', required);
-  // Only run case comments exist in the app; other types are refused rather than left unchecked
-  if (commentableType !== 'RunCase') throw new HttpError(400, { error: 'unsupported commentableType' });
-  return projectOfRunCase(numeric(commentableId));
+  // Only run case and run case step comments exist in the app; other types are refused rather than left unchecked
+  if (commentableType === 'RunCase') return projectOfRunCase(numeric(commentableId));
+  if (commentableType !== 'RunCaseStep') throw new HttpError(400, { error: 'unsupported commentableType' });
+  const step = await RunCaseStep.findByPk(numeric(commentableId));
+  if (!step) throw new HttpError(404, 'failed to find runCaseId');
+  return projectOfRunCase(step.runCaseId);
 }
 
 async function projectOfCaseAttachmentRow(caseAttachment: CaseAttachment | null) {

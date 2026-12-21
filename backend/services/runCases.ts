@@ -1,5 +1,5 @@
 import { HttpError } from '../http/errors.js';
-import { Case, Folder, Run, RunCase } from '../models/index.js';
+import { Case, Folder, Run, RunCase, RunCaseStep } from '../models/index.js';
 import { isProjectPerson } from './people.js';
 import { record, snapshot } from './audit.js';
 import type { WriteContext } from './context.js';
@@ -24,7 +24,7 @@ export interface RunCaseEdit {
 }
 
 // Who and when follow the result: set to the caller and now, or cleared for Untested.
-const testedFields = (ctx: WriteContext, status: number) =>
+export const testedFields = (ctx: WriteContext, status: number) =>
   status === 0
     ? { testedByUserId: null, testedAt: null }
     : { testedByUserId: ctx.actor.id, testedAt: new Date() };
@@ -107,6 +107,17 @@ export async function setRunCaseResults(
       action: 'run_case.status_change', entityType: 'run_case', entityId: rc.id, projectId: run.projectId,
       before, after: { status, testedByUserId: tested.testedByUserId, runId, caseId: rc.caseId },
     });
+    // Reset: step results go back to Untested; the rows stay so their comments do
+    if (status !== 0) continue;
+    const steps = await RunCaseStep.findAll({ where: { runCaseId: rc.id }, order: [['stepNo', 'ASC'], ['id', 'ASC']], transaction });
+    for (const step of steps.filter((s) => s.status !== 0)) {
+      const stepBefore = { stepId: step.stepId, status: step.status };
+      await step.update({ status: 0, ...tested }, { transaction });
+      await record(ctx, {
+        action: 'run_case_step.status_change', entityType: 'run_case', entityId: rc.id, projectId: run.projectId,
+        before: stepBefore, after: { stepId: step.stepId, stepNo: step.stepNo, status: 0, testedByUserId: null },
+      });
+    }
   }
   return runCases;
 }
