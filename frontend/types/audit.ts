@@ -24,7 +24,7 @@ type AuditFilters = {
 
 type AuditPage = { events: AuditEventType[]; total: number; page: number; pageSize: number };
 
-type HistoryEntityType = 'case' | 'run' | 'run_case';
+type HistoryEntityType = 'case' | 'run' | 'run_case' | 'plan';
 
 type HistoryMessages = {
   title: string;

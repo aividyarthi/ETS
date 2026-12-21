@@ -15,6 +15,7 @@ export default async function SidebarLayout({
     toggleSidebar: t('toggle_sidebar'),
     home: t('home'),
     testCases: t('test_cases'),
+    testPlans: t('test_plans'),
     testRuns: t('test_runs'),
     members: t('members'),
     settings: t('settings'),

@@ -6,6 +6,7 @@ import {
   PanelLeftOpen,
   ChartColumnStacked,
   ClipboardList,
+  ListChecks,
   FlaskConical,
   UserRound,
   Settings,
@@ -37,6 +38,8 @@ export default function Sidebar({ messages, locale }: Props) {
       router.push(`/projects/${projectId}/home`, { locale: locale });
     } else if (key === 'cases') {
       router.push(`/projects/${projectId}/folders`, { locale: locale });
+    } else if (key === 'plans') {
+      router.push(`/projects/${projectId}/plans`, { locale: locale });
     } else if (key === 'runs') {
       router.push(`/projects/${projectId}/runs`, { locale: locale });
     } else if (key === 'members') {
@@ -52,6 +55,8 @@ export default function Sidebar({ messages, locale }: Props) {
         setCurrentKey('home');
       } else if (currentPath.includes('folders')) {
         setCurrentKey('cases');
+      } else if (currentPath.includes('plans')) {
+        setCurrentKey('plans');
       } else if (currentPath.includes('runs')) {
         setCurrentKey('runs');
       } else if (currentPath.includes('members')) {
@@ -74,6 +79,11 @@ export default function Sidebar({ messages, locale }: Props) {
       key: 'cases',
       text: messages.testCases,
       startContent: <ClipboardList strokeWidth={ICON_STROKE_WIDTH} size={ICON_SIZE} />,
+    },
+    {
+      key: 'plans',
+      text: messages.testPlans,
+      startContent: <ListChecks strokeWidth={ICON_STROKE_WIDTH} size={ICON_SIZE} />,
     },
     {
       key: 'runs',
