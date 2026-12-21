@@ -1,7 +1,9 @@
 import { HttpError } from '../http/errors.js';
-import { Run } from '../models/index.js';
+import { Case, Folder, Run, RunCase } from '../models/index.js';
 import { record, recordChanges, snapshot } from './audit.js';
 import type { WriteContext } from './context.js';
+import { descendantFolderIds } from './folders.js';
+import { isProjectPerson } from './people.js';
 
 export interface RunFields {
   name?: string | null;
@@ -44,4 +46,71 @@ export async function deleteRun(ctx: WriteContext, runId: number): Promise<void>
   await run.destroy({ transaction });
   const entry = { action: 'run.delete', entityType: 'run', entityId: runId, projectId: run.projectId };
   await record(ctx, { ...entry, before: snapshot(run) });
+}
+
+export type CaseSelection =
+  | { kind: 'project' }
+  | { kind: 'folder'; folderId: number; subfolders: boolean }
+  | { kind: 'cases'; caseIds: number[] };
+
+export interface RunWithCasesBody {
+  name: string;
+  description?: string | null;
+  selection: CaseSelection;
+  /** 'owner': each case's owner; a user id: that person for every case; null: nobody. */
+  assign: 'owner' | number | null;
+}
+
+/** The selection's live cases in the project, sorted by id; a folder or case outside the project is a 404. */
+export async function selectionCaseIds(ctx: WriteContext, projectId: number, selection: CaseSelection): Promise<number[]> {
+  const { transaction } = ctx;
+  const folders = await Folder.findAll({ where: { projectId }, attributes: ['id', 'parentFolderId'], transaction });
+  let where: { folderId: number[]; id?: number[] } = { folderId: folders.map((f) => f.id) };
+  if (selection.kind === 'folder') {
+    if (!folders.some((f) => f.id === selection.folderId)) throw new HttpError(404, { error: 'Folder not found' });
+    where.folderId = selection.subfolders ? descendantFolderIds(folders, [selection.folderId]) : [selection.folderId];
+  } else if (selection.kind === 'cases') {
+    where = { ...where, id: selection.caseIds };
+  }
+  const cases = await Case.findAll({ where, attributes: ['id'], order: [['id', 'ASC']], transaction });
+  if (selection.kind === 'cases' && cases.length !== new Set(selection.caseIds).size) {
+    throw new HttpError(404, { error: 'Case not found' });
+  }
+  return cases.map((c) => c.id);
+}
+
+export async function createRunWithCases(ctx: WriteContext, projectId: number, body: RunWithCasesBody): Promise<Run> {
+  const { transaction } = ctx;
+  const caseIds = await selectionCaseIds(ctx, projectId, body.selection);
+  if (caseIds.length === 0) throw new HttpError(400, { error: 'No cases to add' });
+  if (typeof body.assign === 'number' && !(await isProjectPerson(ctx, projectId, body.assign))) {
+    throw new HttpError(400, { error: 'assigneeUserId is not a member of this project' });
+  }
+  const owners =
+    body.assign === 'owner'
+      ? new Map((await Case.findAll({ where: { id: caseIds }, attributes: ['id', 'ownerUserId'], transaction }))
+          .map((c) => [c.id, c.ownerUserId]))
+      : null;
+  const run = await Run.create(
+    { name: body.name, description: body.description ?? null, configurations: '0', state: 0, projectId },
+    { transaction }
+  );
+  await record(ctx, {
+    action: 'run.create', entityType: 'run', entityId: run.id, projectId,
+    after: { ...snapshot(run), planId: null, caseIds },
+  });
+  const runCases = await RunCase.bulkCreate(
+    caseIds.map((caseId) => ({
+      runId: run.id, caseId, status: 0,
+      assigneeUserId: owners ? (owners.get(caseId) ?? null) : (body.assign as number | null),
+    })),
+    { transaction, returning: true }
+  );
+  for (const rc of runCases) {
+    await record(ctx, {
+      action: 'run_case.add', entityType: 'run_case', entityId: rc.id, projectId,
+      after: { runId: run.id, caseId: rc.caseId, status: 0, assigneeUserId: rc.assigneeUserId },
+    });
+  }
+  return run;
 }
