@@ -31,6 +31,34 @@ type ProgressSeriesType = {
   data: number[];
 };
 
+/** Which cases a new run gets (POST /runs/with-cases). */
+type CaseSelection =
+  | { kind: 'project' }
+  | { kind: 'folder'; folderId: number; subfolders: boolean }
+  | { kind: 'cases'; caseIds: number[] };
+
+type CreateRunMessages = {
+  createTestRun: string;
+  allCasesInProject: string;
+  thisFolderOnly: string;
+  thisFolderAndSubfolders: string;
+  selectedCases: string;
+  shownCases: string;
+  casesCount: string;
+  runName: string;
+  runDescription: string;
+  assignTo: string;
+  caseOwners: string;
+  onePerson: string;
+  nobody: string;
+  pickPerson: string;
+  searchMembers: string;
+  noCasesToAdd: string;
+  pleaseEnter: string;
+  close: string;
+  create: string;
+};
+
 type RunsMessages = {
   runList: string;
   run: string;
@@ -126,6 +154,8 @@ export type {
   RunCaseType,
   RunStatusCountType,
   ProgressSeriesType,
+  CaseSelection,
+  CreateRunMessages,
   RunsMessages,
   RunMessages,
   RunDetailMessages,

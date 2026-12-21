@@ -4,6 +4,7 @@ import {
   addToast,
   Badge,
   Button,
+  ButtonGroup,
   Dropdown,
   DropdownItem,
   DropdownMenu,
@@ -26,10 +27,12 @@ import {
   Filter,
   Forward,
   Pencil,
+  Play,
   Plus,
   Trash,
 } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import CreateRunPanel from '../../../runs/CreateRunPanel';
 import CaseTable, { CaseAction, PICKABLE_COLUMNS } from './CaseTable';
 import CaseMoveDialog from './CaseMoveDialog';
 import BulkEditDialog from './BulkEditDialog';
@@ -46,6 +49,7 @@ import { PriorityMessages } from '@/types/priority';
 import { TestTypeMessages } from '@/types/testType';
 import { TestRunCaseStatusMessages } from '@/types/status';
 import { LocaleCodeType } from '@/types/locale';
+import { CaseSelection, CreateRunMessages } from '@/types/run';
 import { logError } from '@/utils/errorHandler';
 import { parseQueryParam } from '@/utils/parseQueryParam';
 import { emitCasesChanged, onMoveEvent } from '@/utils/testCaseMoveEvent';
@@ -64,6 +68,7 @@ type Props = {
   priorityMessages: PriorityMessages;
   testTypeMessages: TestTypeMessages;
   runCaseStatusMessages: TestRunCaseStatusMessages;
+  createRunMessages: CreateRunMessages;
   locale: LocaleCodeType;
 };
 
@@ -78,10 +83,12 @@ export default function CasesPane({
   priorityMessages,
   testTypeMessages,
   runCaseStatusMessages,
+  createRunMessages,
   locale,
 }: Props) {
   const isAll = folderId === 'all';
   const [cases, setCases] = useState<CaseTableRowType[]>([]);
+  const [total, setTotal] = useState(0);
   const [settings, setSettings] = useState<TableSettings>({ groupByFolder: true, hiddenColumns: [] });
   const [selectedKeys, setSelectedKeys] = useState<Set<number>>(new Set());
   const [quickTitle, setQuickTitle] = useState('');
@@ -132,6 +139,7 @@ export default function CasesPane({
         tag: parseQueryParam(searchParams.get('tag')),
       });
       setCases(data.cases);
+      setTotal(data.total);
     } catch (error: unknown) {
       logError('Error fetching cases:', error);
     }
@@ -255,6 +263,50 @@ export default function CasesPane({
     setIsImportDialogOpen(false);
     addToast({ title: 'Success', color: 'success', description: messages.casesImported });
   };
+
+  // **************************************************************************
+  // Create test run: from the project, this folder (and subfolders), the selected or the shown cases
+  // **************************************************************************
+  const [runChoice, setRunChoice] = useState<{ selection: CaseSelection; count: number | null; label: string } | null>(
+    null
+  );
+  // counts come from the table, so only while no filter hides cases and the 2000-row cap is not hit
+  const fullTable = activeFilterNum === 0 && total === cases.length;
+  const runOptions = {
+    project: {
+      selection: { kind: 'project' } as const,
+      count: isAll && fullTable ? total : null,
+      label: createRunMessages.allCasesInProject,
+    },
+    folder: {
+      selection: { kind: 'folder', folderId: Number(folderId), subfolders: false } as const,
+      count: fullTable ? cases.filter((c) => c.folderId === Number(folderId)).length : null,
+      label: createRunMessages.thisFolderOnly,
+    },
+    subfolders: {
+      selection: { kind: 'folder', folderId: Number(folderId), subfolders: true } as const,
+      count: fullTable ? total : null,
+      label: createRunMessages.thisFolderAndSubfolders,
+    },
+    selected: {
+      selection: { kind: 'cases', caseIds: Array.from(selectedKeys) } as const,
+      count: selectedKeys.size,
+      label: createRunMessages.selectedCases,
+    },
+  };
+  // the main button takes what the table shows
+  const defaultRunChoice = () => {
+    if (selectedKeys.size > 0) return runOptions.selected;
+    if (activeFilterNum > 0) {
+      return {
+        selection: { kind: 'cases', caseIds: cases.map((c) => c.id) } as const,
+        count: cases.length,
+        label: createRunMessages.shownCases,
+      };
+    }
+    return isAll ? runOptions.project : runOptions.subfolders;
+  };
+  const canCreateRun = context.isProjectReporter(Number(projectId));
 
   const columnLabels: Record<(typeof PICKABLE_COLUMNS)[number], string> = {
     owner: messages.owner,
@@ -424,6 +476,31 @@ export default function CasesPane({
             >
               {messages.import}
             </Button>
+            <ButtonGroup size="sm" variant="bordered" isDisabled={!canCreateRun}>
+              <Button startContent={<Play size={16} />} onPress={() => setRunChoice(defaultRunChoice())}>
+                {createRunMessages.createTestRun}
+              </Button>
+              <Dropdown placement="bottom-end">
+                <DropdownTrigger>
+                  <Button isIconOnly aria-label={createRunMessages.createTestRun}>
+                    <ChevronDown size={16} />
+                  </Button>
+                </DropdownTrigger>
+                <DropdownMenu
+                  aria-label={createRunMessages.createTestRun}
+                  disabledKeys={[
+                    ...(isAll ? ['folder', 'subfolders'] : []),
+                    ...(selectedKeys.size ? [] : ['selected']),
+                  ]}
+                  onAction={(key) => setRunChoice(runOptions[key as keyof typeof runOptions])}
+                >
+                  <DropdownItem key="project">{createRunMessages.allCasesInProject}</DropdownItem>
+                  <DropdownItem key="folder">{createRunMessages.thisFolderOnly}</DropdownItem>
+                  <DropdownItem key="subfolders">{createRunMessages.thisFolderAndSubfolders}</DropdownItem>
+                  <DropdownItem key="selected">{createRunMessages.selectedCases}</DropdownItem>
+                </DropdownMenu>
+              </Dropdown>
+            </ButtonGroup>
             <Button
               startContent={<Plus size={16} />}
               size="sm"
@@ -519,6 +596,19 @@ export default function CasesPane({
           onCancel={() => setIsImportDialogOpen(false)}
           messages={messages}
           token={context.token.access_token}
+        />
+      )}
+
+      {runChoice && (
+        <CreateRunPanel
+          projectId={projectId}
+          selection={runChoice.selection}
+          caseCount={runChoice.count}
+          scopeLabel={runChoice.label}
+          open
+          onClose={() => setRunChoice(null)}
+          messages={createRunMessages}
+          locale={locale}
         />
       )}
 
