@@ -15,7 +15,7 @@ type RunStatusMessages = {
 };
 
 // The status of each test case in test run
-type TestRunCaseStatusUidType = 'untested' | 'passed' | 'failed' | 'retest' | 'skipped';
+type TestRunCaseStatusUidType = 'untested' | 'passed' | 'failed' | 'retest' | 'skipped' | 'blocked';
 
 type TestRunCaseStatusType = {
   uid: TestRunCaseStatusUidType;
@@ -29,6 +29,7 @@ type TestRunCaseStatusMessages = {
   failed: string;
   retest: string;
   skipped: string;
+  blocked: string;
 };
 
 export type {

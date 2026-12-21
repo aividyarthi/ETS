@@ -20,6 +20,10 @@ type RunCaseType = {
   createdAt: string;
   updatedAt: string;
   assigneeUserId: number | null;
+  testedByUserId?: number | null;
+  testedAt?: string | null;
+  statusFromSteps?: boolean;
+  testedBy?: { id: number; username: string } | null;
 };
 
 type RunStatusCountType = {
@@ -132,6 +136,14 @@ type RunMessages = {
   selectAssignee: string;
   searchAssignee: string;
   fromPlan: string;
+  testedBy: string;
+  addCases: string;
+  backToRun: string;
+  setResult: string;
+  resetResults: string;
+  remove: string;
+  removeCases: string;
+  removeCasesConfirm: string;
 };
 
 type RunDetailMessages = {

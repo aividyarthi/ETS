@@ -6,7 +6,7 @@ import { fetchPlanOverview } from '../plansControl';
 import { runCaseStatusColors } from '../../runs/[runId]/RunCaseStatus';
 import CoverageDonut from './CoverageDonut';
 import FailureGrid from './FailureGrid';
-import { testRunCaseStatus, testRunStatus } from '@/config/selection';
+import { RESULT_ORDER, testRunCaseStatus, testRunStatus } from '@/config/selection';
 import { Link, NextUiLinkClasses } from '@/src/i18n/routing';
 import { TokenContext } from '@/utils/TokenProvider';
 import { logError } from '@/utils/errorHandler';
@@ -143,10 +143,10 @@ export default function PlanOverviewTab({
                   <TableCell>{run.state === null ? '-' : runStatusMessages[testRunStatus[run.state].uid]}</TableCell>
                   <TableCell>
                     <div className="flex h-2 w-32 rounded-full overflow-hidden bg-default-100">
-                      {testRunCaseStatus.map((s, status) => (
+                      {RESULT_ORDER.map((status) => (
                         <div
-                          key={s.uid}
-                          title={`${runCaseStatusMessages[s.uid]}: ${run.counts[status] ?? 0}`}
+                          key={status}
+                          title={`${runCaseStatusMessages[testRunCaseStatus[status].uid]}: ${run.counts[status] ?? 0}`}
                           style={{
                             width: `${run.total ? ((run.counts[status] ?? 0) / run.total) * 100 : 0}%`,
                             backgroundColor: runCaseStatusColors[status],

@@ -12,7 +12,8 @@
     "passed": "通过",
     "failed": "失败",
     "retest": "重测",
-    "skipped": "跳过"
+    "skipped": "跳过",
+    "blocked": "Blocked"
   },
   "Priority": {
     "critical": "严重",
@@ -521,7 +522,15 @@
     "filter_by_assignee": "按负责人筛选",
     "select_assignee": "选择负责人",
     "search_assignee": "搜索…",
-    "from_plan": "From plan"
+    "from_plan": "From plan",
+    "tested_by": "Tested by",
+    "add_cases": "Add cases",
+    "back_to_run": "Back to run",
+    "set_result": "Set result",
+    "reset_results": "Reset results",
+    "remove": "Remove",
+    "remove_cases": "Remove cases",
+    "remove_cases_confirm": "Remove {count} cases and their results from this run?"
   },
   "Comments": {
     "comments": "评论",

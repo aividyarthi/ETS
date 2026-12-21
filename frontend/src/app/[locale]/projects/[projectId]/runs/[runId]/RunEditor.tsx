@@ -33,6 +33,10 @@ import {
   ChevronRight,
   Folder,
   Filter,
+  ListPlus,
+  Undo2,
+  Trash2,
+  CircleCheckBig,
 } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { NodeApi, Tree } from 'react-arborist';
@@ -42,7 +46,7 @@ import {
   updateRunCases,
   fetchProjectCases,
   includeExcludeTestCases,
-  changeStatus,
+  setRunCaseResults,
   exportRun,
   assignRunCases,
   fetchProjectMembersForRun,
@@ -52,12 +56,14 @@ import { formatPlanId } from '../../plans/plansControl';
 import RunProgressChart from './RunPregressDonutChart';
 import TestCaseSelector from './TestCaseSelector';
 import AssigneePicker from './AssigneePicker';
+import RunCaseStatus from './RunCaseStatus';
 import TestRunFilter from './TestRunFilter';
+import DeleteConfirmDialog from '@/components/DeleteConfirmDialog';
 import { Link, NextUiLinkClasses, useRouter } from '@/src/i18n/routing';
-import { testRunStatus } from '@/config/selection';
+import { RESULT_ORDER, testRunCaseStatus, testRunStatus } from '@/config/selection';
 import { RunType, RunStatusCountType, RunMessages } from '@/types/run';
 import { LocaleCodeType } from '@/types/locale';
-import { CaseType } from '@/types/case';
+import { CaseType, RunCaseType } from '@/types/case';
 import { FolderType, TreeNodeData } from '@/types/folder';
 import { TokenContext } from '@/utils/TokenProvider';
 import { useFormGuard } from '@/utils/formGuard';
@@ -126,9 +132,17 @@ export default function RunEditor({
   const [tagFilter, setTagFilter] = useState<number[]>([]);
   const [assigneeFilter, setAssigneeFilter] = useState<string>('');
   const [members, setMembers] = useState<MemberType[]>([]);
-  const [pendingAssignees, setPendingAssignees] = useState<Map<number, number | null>>(new Map());
+  const [view, setView] = useState<'run' | 'add'>('run');
+  const [isRemoveOpen, setIsRemoveOpen] = useState(false);
   const router = useRouter();
   const isManager = tokenContext.isProjectManager(Number(projectId));
+  const isReporter = tokenContext.isProjectReporter(Number(projectId));
+
+  // the run view lists saved run cases only; unsaved additions show in the Add cases view
+  const isInRun = (testCase: CaseType) => {
+    const rc = testCase.RunCases?.[0];
+    return !!rc && rc.id > 0 && rc.editState !== 'deleted';
+  };
 
   // not show warning when navigating to test case detail page
   useFormGuard(isDirty, messages.areYouSureLeave, [`/projects/${projectId}/runs/${runId}/cases/\\d+`]);
@@ -198,10 +212,12 @@ export default function RunEditor({
     function onFilter() {
       if (selectedFolder && selectedFolder.id) {
         try {
-          const filteredData = testCases.filter((testCase) =>
-            selectedFolder.id === DELETED_FOLDERS
-              ? !folderIds.has(testCase.folderId.toString())
-              : testCase.folderId.toString() === selectedFolder.id
+          const filteredData = testCases.filter(
+            (testCase) =>
+              (view === 'add' || isInRun(testCase)) &&
+              (selectedFolder.id === DELETED_FOLDERS
+                ? !folderIds.has(testCase.folderId.toString())
+                : testCase.folderId.toString() === selectedFolder.id)
           );
           setFilteredTestCases(filteredData);
         } catch (error: unknown) {
@@ -211,7 +227,7 @@ export default function RunEditor({
     }
 
     onFilter();
-  }, [selectedFolder, testCases, folderIds]);
+  }, [selectedFolder, testCases, folderIds, view]);
 
   // Cases of this run whose folder was deleted are listed under one extra tree entry, so their results stay reachable.
   const hasDeletedFolders = folderIds.size > 0 && testCases.some((c) => !folderIds.has(c.folderId.toString()));
@@ -229,10 +245,103 @@ export default function RunEditor({
       ]
     : treeData;
 
-  const handleChangeStatus = async (changeCaseId: number, newStatus: number) => {
-    setIsDirty(true);
-    const newTestCases = changeStatus(changeCaseId, newStatus, testCases);
-    setTestCases(newTestCases);
+  const jwt = tokenContext.token.access_token;
+  const selectedCaseIds = () =>
+    selectedKeys === 'all' ? filteredTestCases.map((item) => item.id) : Array.from(selectedKeys).map(Number);
+  const selectedRunCaseIds = () =>
+    selectedCaseIds()
+      .map((caseId) => testCases.find((t) => t.id === caseId)?.RunCases?.[0]?.id)
+      .filter((id): id is number => typeof id === 'number' && id > 0);
+  // Defer clearing selection so an open dropdown finishes closing before the bulk bar unmounts
+  const clearSelection = () => setTimeout(() => setSelectedKeys(new Set([])), 0);
+
+  const reloadCases = async () => {
+    const assignee = assigneeFilter === 'me' ? String(tokenContext.token.user?.id ?? '') : assigneeFilter;
+    await initTestCases(searchFilter, statusFilter.map(String), tagFilter.map(String), assignee || undefined);
+    await fetchRunAndStatusCount();
+  };
+
+  const mergeRunCases = (rows: RunCaseType[], change: (row: RunCaseType) => Partial<RunCaseType>) =>
+    setTestCases((current) =>
+      current.map((tc) => {
+        const rc = tc.RunCases?.[0];
+        const row = rc && rows.find((r) => r.id === rc.id);
+        return rc && row ? { ...tc, RunCases: [{ ...rc, ...change(row) }] } : tc;
+      })
+    );
+
+  const actionFailed = async (what: string, error: unknown) => {
+    logError(what, error);
+    addToast({ title: 'Error', color: 'danger', description: tokenContext.toastMessages.actionFailed });
+    try {
+      await reloadCases();
+    } catch (reloadError: unknown) {
+      logError('Error reloading run cases', reloadError);
+    }
+  };
+
+  // Results save at once; who and when come back from the server.
+  const saveResults = async (runCaseIds: number[], status: number) => {
+    if (runCaseIds.length === 0) return;
+    try {
+      const rows: RunCaseType[] = await setRunCaseResults(jwt, Number(runId), runCaseIds, status);
+      const user = tokenContext.token.user;
+      const me = user?.id ? { id: user.id, username: user.username } : null;
+      mergeRunCases(rows, (row) => ({
+        status: row.status,
+        testedByUserId: row.testedByUserId,
+        testedAt: row.testedAt,
+        statusFromSteps: row.statusFromSteps,
+        testedBy: row.testedByUserId ? me : null,
+      }));
+      await fetchRunAndStatusCount();
+    } catch (error: unknown) {
+      await actionFailed('Error saving results', error);
+    }
+  };
+
+  const saveAssignee = async (runCaseIds: number[], userId: number | null) => {
+    if (runCaseIds.length === 0) return;
+    try {
+      const rows: RunCaseType[] = await assignRunCases(jwt, Number(runId), runCaseIds, userId);
+      mergeRunCases(rows, (row) => ({ assigneeUserId: row.assigneeUserId }));
+    } catch (error: unknown) {
+      await actionFailed('Error assigning run cases', error);
+    }
+  };
+
+  const handleChangeStatus = (changeCaseId: number, newStatus: number) => {
+    const runCaseId = testCases.find((tc) => tc.id === changeCaseId)?.RunCases?.[0]?.id;
+    if (runCaseId && runCaseId > 0) saveResults([runCaseId], newStatus);
+  };
+
+  const handleBulkResult = (status: number) => {
+    saveResults(selectedRunCaseIds(), status);
+    clearSelection();
+  };
+
+  const handleBulkAssignCases = (userId: number | null) => {
+    saveAssignee(selectedRunCaseIds(), userId);
+    clearSelection();
+  };
+
+  const handleRemoveCases = async () => {
+    setIsRemoveOpen(false);
+    const ids = new Set(selectedRunCaseIds());
+    const removed = testCases
+      .filter((tc) => ids.has(tc.RunCases?.[0]?.id ?? 0))
+      .map((tc) => ({ ...tc, RunCases: [{ ...(tc.RunCases?.[0] as RunCaseType), editState: 'deleted' as const }] }));
+    if (removed.length === 0) return;
+    try {
+      await updateRunCases(jwt, Number(runId), removed);
+      setTestCases((current) =>
+        current.map((tc) => (ids.has(tc.RunCases?.[0]?.id ?? 0) ? { ...tc, RunCases: [] } : tc))
+      );
+      setSelectedKeys(new Set([]));
+      await fetchRunAndStatusCount();
+    } catch (error: unknown) {
+      await actionFailed('Error removing run cases', error);
+    }
   };
 
   const handleIncludeExcludeCase = async (isInclude: boolean, clickedTestCaseId: number) => {
@@ -244,64 +353,19 @@ export default function RunEditor({
 
   const handleBulkIncludeExcludeCases = async (isInclude: boolean) => {
     setIsDirty(true);
-    let keys: number[] = [];
-    if (selectedKeys === 'all') {
-      keys = filteredTestCases.map((item) => item.id);
-    } else {
-      keys = Array.from(selectedKeys).map(Number);
-    }
-
-    const newTestCases = includeExcludeTestCases(isInclude, keys, Number(runId), testCases);
+    const newTestCases = includeExcludeTestCases(isInclude, selectedCaseIds(), Number(runId), testCases);
     setTestCases(newTestCases);
     setSelectedKeys(new Set([]));
   };
 
-  const handleAssignCase = (runCaseId: number, userId: number | null) => {
+  const editRun = (changes: Partial<RunType>) => {
     setIsDirty(true);
-    setTestCases((current) =>
-      current.map((tc) => {
-        if (tc.RunCases && tc.RunCases[0]?.id === runCaseId) {
-          return { ...tc, RunCases: [{ ...tc.RunCases[0], assigneeUserId: userId }] };
-        }
-        return tc;
-      })
-    );
-    setPendingAssignees((prev) => new Map(prev).set(runCaseId, userId));
+    setTestRun({ ...testRun, ...changes });
   };
 
-  const handleBulkAssignCases = (userId: number | null) => {
-    let keys: number[] = [];
-    if (selectedKeys === 'all') {
-      keys = filteredTestCases.map((item) => item.id);
-    } else {
-      keys = Array.from(selectedKeys).map(Number);
-    }
-
-    const runCaseIds = keys
-      .map((caseId) => {
-        const tc = testCases.find((t) => t.id === caseId);
-        return tc?.RunCases?.[0]?.id;
-      })
-      .filter((id): id is number => typeof id === 'number' && id > 0);
-
-    if (runCaseIds.length === 0) return;
-
-    setIsDirty(true);
-    setTestCases((current) =>
-      current.map((tc) => {
-        if (tc.RunCases?.[0] && runCaseIds.includes(tc.RunCases[0].id)) {
-          return { ...tc, RunCases: [{ ...tc.RunCases[0], assigneeUserId: userId }] };
-        }
-        return tc;
-      })
-    );
-    setPendingAssignees((prev) => {
-      const next = new Map(prev);
-      runCaseIds.forEach((id) => next.set(id, userId));
-      return next;
-    });
-    // Defer clearing selection so the picker dropdown finishes closing before unmounting
-    setTimeout(() => setSelectedKeys(new Set([])), 0);
+  const switchView = (next: 'run' | 'add') => {
+    setSelectedKeys(new Set([]));
+    setView(next);
   };
 
   const onSave = async () => {
@@ -309,20 +373,7 @@ export default function RunEditor({
     try {
       await updateRun(tokenContext.token.access_token, testRun);
       await updateRunCases(tokenContext.token.access_token, Number(runId), testCases);
-
-      if (pendingAssignees.size > 0) {
-        const grouped = new Map<number | null, number[]>();
-        pendingAssignees.forEach((userId, runCaseId) => {
-          const existing = grouped.get(userId) ?? [];
-          grouped.set(userId, [...existing, runCaseId]);
-        });
-        for (const [userId, ids] of Array.from(grouped.entries())) {
-          await assignRunCases(tokenContext.token.access_token, Number(runId), ids, userId);
-        }
-        setPendingAssignees(new Map());
-      }
-
-      await initTestCases();
+      await reloadCases();
 
       addToast({
         title: 'Success',
@@ -497,6 +548,18 @@ export default function RunEditor({
                 theme={theme}
               />
             </div>
+            <div className="flex flex-wrap gap-x-3 gap-y-1 text-sm w-96" data-testid="result-counts">
+              {RESULT_ORDER.map((status) => {
+                const uid = testRunCaseStatus[status].uid;
+                return (
+                  <span key={uid} className="flex items-center gap-1" data-testid={`result-count-${uid}`}>
+                    <RunCaseStatus uid={uid} />
+                    {testRunCaseStatusMessages[uid]}
+                    <span className="font-bold">{runStatusCounts.find((c) => c.status === status)?.count ?? 0}</span>
+                  </span>
+                );
+              })}
+            </div>
           </div>
           <div className="grow">
             <Input
@@ -507,9 +570,7 @@ export default function RunEditor({
               value={testRun.name}
               isInvalid={isNameInvalid}
               errorMessage={isNameInvalid ? messages.pleaseEnter : ''}
-              onChange={(e) => {
-                setTestRun({ ...testRun, name: e.target.value });
-              }}
+              onChange={(e) => editRun({ name: e.target.value })}
               className="mt-3"
             />
 
@@ -518,9 +579,7 @@ export default function RunEditor({
               variant="bordered"
               label={messages.description}
               value={testRun.description}
-              onValueChange={(changeValue) => {
-                setTestRun({ ...testRun, description: changeValue });
-              }}
+              onValueChange={(changeValue) => editRun({ description: changeValue })}
               className="mt-3"
             />
 
@@ -533,7 +592,7 @@ export default function RunEditor({
                   if (newSelection !== 'all' && newSelection.size !== 0) {
                     const selectedUid = Array.from(newSelection)[0];
                     const index = testRunStatus.findIndex((template) => template.uid === selectedUid);
-                    setTestRun({ ...testRun, state: index });
+                    editRun({ state: index });
                   }
                 }}
                 label={messages.status}
@@ -549,10 +608,46 @@ export default function RunEditor({
 
         <Divider className="my-6" />
         <div className="flex items-center justify-between">
-          <h6 className="h-8 font-bold">{messages.selectTestCase}</h6>
           <div className="flex items-center gap-2">
-            {(selectedKeys === 'all' || selectedKeys.size > 0) && (
+            <h6 className="h-8 font-bold flex items-center">{messages.selectTestCase}</h6>
+            <Button
+              size="sm"
+              variant="bordered"
+              isDisabled={!isReporter}
+              startContent={view === 'run' ? <ListPlus size={16} /> : <ArrowLeft size={16} />}
+              onPress={() => switchView(view === 'run' ? 'add' : 'run')}
+              data-testid="toggle-add-cases"
+            >
+              {view === 'run' ? messages.addCases : messages.backToRun}
+            </Button>
+          </div>
+          <div className="flex items-center gap-2">
+            {(selectedKeys === 'all' || selectedKeys.size > 0) && view === 'run' && (
               <>
+                <Dropdown>
+                  <DropdownTrigger>
+                    <Button
+                      size="sm"
+                      color="primary"
+                      isDisabled={!isReporter}
+                      startContent={<CircleCheckBig size={16} />}
+                      endContent={<ChevronDown size={16} />}
+                    >
+                      {messages.setResult}
+                    </Button>
+                  </DropdownTrigger>
+                  <DropdownMenu aria-label={messages.setResult}>
+                    {RESULT_ORDER.map((status) => (
+                      <DropdownItem
+                        key={testRunCaseStatus[status].uid}
+                        startContent={<RunCaseStatus uid={testRunCaseStatus[status].uid} />}
+                        onPress={() => handleBulkResult(status)}
+                      >
+                        {testRunCaseStatusMessages[testRunCaseStatus[status].uid]}
+                      </DropdownItem>
+                    ))}
+                  </DropdownMenu>
+                </Dropdown>
                 {isManager && (
                   <AssigneePicker
                     isAvatarOnly={false}
@@ -565,38 +660,62 @@ export default function RunEditor({
                     onAssign={(userId) => handleBulkAssignCases(userId)}
                   />
                 )}
-                <Dropdown>
-                  <DropdownTrigger>
-                    <Button
-                      size="sm"
-                      isDisabled={!tokenContext.isProjectReporter(Number(projectId))}
-                      color="primary"
-                      endContent={<ChevronDown size={16} />}
-                    >
-                      {messages.testCaseSelection}
-                    </Button>
-                  </DropdownTrigger>
-                  <DropdownMenu aria-label="test case select actions">
-                    <DropdownItem
-                      key="include"
-                      startContent={<CopyPlus size={16} />}
-                      onPress={() => handleBulkIncludeExcludeCases(true)}
-                    >
-                      {messages.includeInRun}
-                    </DropdownItem>
-                    <DropdownItem
-                      key="exclude"
-                      startContent={<CopyMinus size={16} />}
-                      onPress={() => handleBulkIncludeExcludeCases(false)}
-                    >
-                      {messages.excludeFromRun}
-                    </DropdownItem>
-                  </DropdownMenu>
-                </Dropdown>
+                <Button
+                  size="sm"
+                  variant="bordered"
+                  isDisabled={!isReporter}
+                  startContent={<Undo2 size={16} />}
+                  onPress={() => handleBulkResult(0)}
+                >
+                  {messages.resetResults}
+                </Button>
+                <Button
+                  size="sm"
+                  color="danger"
+                  variant="bordered"
+                  isDisabled={!isReporter}
+                  startContent={<Trash2 size={16} />}
+                  onPress={() => setIsRemoveOpen(true)}
+                >
+                  {messages.remove}
+                </Button>
               </>
+            )}
+            {(selectedKeys === 'all' || selectedKeys.size > 0) && view === 'add' && (
+              <Dropdown>
+                <DropdownTrigger>
+                  <Button size="sm" isDisabled={!isReporter} color="primary" endContent={<ChevronDown size={16} />}>
+                    {messages.testCaseSelection}
+                  </Button>
+                </DropdownTrigger>
+                <DropdownMenu aria-label="test case select actions">
+                  <DropdownItem
+                    key="include"
+                    startContent={<CopyPlus size={16} />}
+                    onPress={() => handleBulkIncludeExcludeCases(true)}
+                  >
+                    {messages.includeInRun}
+                  </DropdownItem>
+                  <DropdownItem
+                    key="exclude"
+                    startContent={<CopyMinus size={16} />}
+                    onPress={() => handleBulkIncludeExcludeCases(false)}
+                  >
+                    {messages.excludeFromRun}
+                  </DropdownItem>
+                </DropdownMenu>
+              </Dropdown>
             )}
           </div>
         </div>
+        <DeleteConfirmDialog
+          isOpen={isRemoveOpen}
+          onCancel={() => setIsRemoveOpen(false)}
+          onConfirm={handleRemoveCases}
+          closeText={messages.close}
+          confirmText={messages.removeCasesConfirm.replace('{count}', String(selectedRunCaseIds().length))}
+          deleteText={messages.removeCases}
+        />
 
         <div className="mt-3 flex rounded-small border-2 dark:border-neutral-700 mb-12">
           <div className="w-3/12 border-r dark:border-neutral-700">
@@ -650,6 +769,7 @@ export default function RunEditor({
               runId={runId}
               locale={locale}
               cases={filteredTestCases}
+              view={view}
               isDisabled={!tokenContext.isProjectReporter(Number(projectId))}
               isManager={isManager}
               members={members}
@@ -658,7 +778,7 @@ export default function RunEditor({
               onChangeStatus={handleChangeStatus}
               onIncludeCase={(includeTestId) => handleIncludeExcludeCase(true, includeTestId)}
               onExcludeCase={(excludeCaseId) => handleIncludeExcludeCase(false, excludeCaseId)}
-              onAssignCase={handleAssignCase}
+              onAssignCase={(runCaseId, userId) => saveAssignee([runCaseId], userId)}
               messages={messages}
               testRunCaseStatusMessages={testRunCaseStatusMessages}
               priorityMessages={priorityMessages}

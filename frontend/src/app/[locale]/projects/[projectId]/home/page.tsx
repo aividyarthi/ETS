@@ -45,6 +45,7 @@ export default async function Page({ params }: { params: Promise<{ projectId: st
     failed: rcst('failed'),
     retest: rcst('retest'),
     skipped: rcst('skipped'),
+    blocked: rcst('blocked'),
   };
 
   const tt = await getTranslations('Type');

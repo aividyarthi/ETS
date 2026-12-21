@@ -284,10 +284,12 @@ function includeExcludeTestCases(
   return updatedTestCases;
 }
 
+// Only additions and removals: results and assignees save on their own, so a status here could overwrite a newer one.
 async function updateRunCases(jwt: string, runId: number, testCases: CaseType[]) {
   const runCases: RunCaseType[] = [];
   testCases.forEach((itr) => {
-    if (itr.RunCases && itr.RunCases.length > 0) {
+    const editState = itr.RunCases?.[0]?.editState;
+    if (itr.RunCases && (editState === 'new' || editState === 'deleted')) {
       runCases.push({
         id: itr.RunCases[0].id,
         caseId: itr.id,
@@ -370,6 +372,16 @@ async function fetchProjectCases(
   return data;
 }
 
+async function setRunCaseResults(jwt: string, runId: number, runCaseIds: number[], status: number) {
+  const response = await fetch(`${apiServer}/runcases/results?runId=${runId}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jwt}` },
+    body: JSON.stringify({ runCaseIds, status }),
+  });
+  if (!response.ok) throw new Error(`HTTP error! Status: ${response.status}`);
+  return response.json();
+}
+
 async function assignRunCases(jwt: string, runId: number, runCaseIds: number[], assigneeUserId: number | null) {
   const fetchOptions = {
     method: 'POST',
@@ -418,6 +430,7 @@ async function fetchProjectMembersForRun(jwt: string, projectId: string) {
 }
 
 export {
+  setRunCaseResults,
   fetchRun,
   fetchRuns,
   createRun,

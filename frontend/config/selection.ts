@@ -34,17 +34,18 @@ const testRunStatus: RunStatusType[] = [
 ];
 
 // The status of each test case in test run
+// Indexed by the stored code, so append-only (blocked came last). RESULT_ORDER is the display order.
 const testRunCaseStatus: TestRunCaseStatusType[] = [
-  {
-    uid: 'untested',
-    color: 'primary',
-    chartColor: '#3ac6e1',
-  },
+  { uid: 'untested', color: 'default', chartColor: '#3ac6e1' },
   { uid: 'passed', color: 'success', chartColor: '#6ea56c' },
   { uid: 'failed', color: 'danger', chartColor: '#f15f47' },
-  { uid: 'retest', color: 'warning', chartColor: '#fba91e' },
-  { uid: 'skipped', color: 'primary', chartColor: '#805aab' },
+  { uid: 'retest', color: 'secondary', chartColor: '#9353d3' },
+  { uid: 'skipped', color: 'default', chartColor: '#a1a1aa' },
+  { uid: 'blocked', color: 'warning', chartColor: '#f5a524' },
 ];
+
+// Untested, Passed, Failed, Blocked, Retest, Skipped
+const RESULT_ORDER = [0, 1, 2, 5, 3, 4];
 
 const priorities: PriorityType[] = [
   { uid: 'critical', color: '#bb3e03', chartColor: '#bb3e03' },
@@ -88,4 +89,5 @@ export {
   templates,
   testRunStatus,
   testRunCaseStatus,
+  RESULT_ORDER,
 };
