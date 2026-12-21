@@ -162,6 +162,9 @@ export class RunCase extends Model<InferAttributes<RunCase>, InferCreationAttrib
   declare caseId: number;
   declare status: number;
   declare assigneeUserId: CreationOptional<number | null>;
+  declare testedByUserId: CreationOptional<number | null>;
+  declare testedAt: CreationOptional<Date | null>;
+  declare statusFromSteps: CreationOptional<boolean>;
   declare createdAt: CreationOptional<Date>;
   declare updatedAt: CreationOptional<Date>;
   declare deletedAt: CreationOptional<Date | null>;
@@ -279,6 +282,9 @@ init(Run, 'Run', 'runs', {
 }, paranoid);
 init(RunCase, 'RunCase', 'runCases', {
   runId: int(), caseId: int(), status: int(), assigneeUserId: { type: INTEGER, allowNull: true, defaultValue: null },
+  testedByUserId: { type: INTEGER, allowNull: true, defaultValue: null },
+  testedAt: { type: DataTypes.DATE, allowNull: true, defaultValue: null },
+  statusFromSteps: { type: BOOLEAN, allowNull: false, defaultValue: false },
 }, paranoid);
 init(RunCaseAttachment, 'RunCaseAttachment', 'runCaseAttachments', { ...id, runCaseId: int(), attachmentId: int() });
 init(Plan, 'Plan', 'plans', {
@@ -362,6 +368,7 @@ RunCase.belongsTo(Run, { foreignKey: 'runId', onDelete: cascade });
 RunCase.belongsTo(Case, { foreignKey: 'caseId', onDelete: cascade });
 RunCase.hasMany(Comment, { foreignKey: 'commentableId', onDelete: cascade });
 RunCase.belongsTo(User, { as: 'assignee', foreignKey: 'assigneeUserId', onDelete: 'SET NULL' });
+RunCase.belongsTo(User, { as: 'testedBy', foreignKey: 'testedByUserId', onDelete: 'SET NULL' });
 RunCase.belongsToMany(Attachment, { through: RunCaseAttachment, foreignKey: 'runCaseId', otherKey: 'attachmentId' });
 Attachment.belongsToMany(RunCase, { through: RunCaseAttachment, foreignKey: 'attachmentId', otherKey: 'runCaseId' });
 RunCaseAttachment.belongsTo(RunCase, { foreignKey: 'runCaseId', onDelete: cascade });
