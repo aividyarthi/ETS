@@ -66,6 +66,15 @@ export default async function RunLayout({
     selectAssignee: t('select_assignee'),
     searchAssignee: t('search_assignee'),
     fromPlan: t('from_plan'),
+    testedBy: t('tested_by'),
+    addCases: t('add_cases'),
+    backToRun: t('back_to_run'),
+    setResult: t('set_result'),
+    resetResults: t('reset_results'),
+    remove: t('remove'),
+    removeCases: t('remove_cases'),
+    // {count} is filled in on the page
+    removeCasesConfirm: t.raw('remove_cases_confirm') as string,
   };
 
   const rst = await getTranslations('RunStatus');
@@ -85,6 +94,7 @@ export default async function RunLayout({
     failed: rcst('failed'),
     retest: rcst('retest'),
     skipped: rcst('skipped'),
+    blocked: rcst('blocked'),
   };
 
   const pt = await getTranslations('Priority');

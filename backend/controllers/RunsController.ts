@@ -19,7 +19,7 @@ import {
 } from '@tsoa/runtime';
 import { HttpError, guard } from '../http/errors.js';
 import type { Id } from '../http/types.js';
-import { Case, Folder, Run, RunCase } from '../models/index.js';
+import { Case, Folder, Run, RunCase, User } from '../models/index.js';
 import { contentDisposition, toSafeFileName } from '../config/contentDisposition.js';
 import { automationStatus, priorities, testRunCaseStatus, testRunStatus, testTypes } from '../config/enums.js';
 import { inWrite } from '../services/context.js';
@@ -43,14 +43,15 @@ interface RunRow {
 
 interface ExportedRunCase extends RunCaseRow {
   Case: CaseWithTags;
+  testedBy: { id: number; username: string } | null;
 }
 
 const INTERNAL = 'Internal Server Error';
 
-// JUnit has passed, failed and skipped only: untested (0) and retest (3) are left out.
+// JUnit has passed, failed and skipped only: blocked (5) is skipped with message "blocked"; untested (0) and retest (3) are left out.
 function toJUnit(runCases: ExportedRunCase[], folderNames: Map<number, string>): string {
   const byFolder = new Map<number, ExportedRunCase[]>();
-  for (const rc of runCases.filter((r) => [1, 2, 4].includes(r.status))) {
+  for (const rc of runCases.filter((r) => [1, 2, 4, 5].includes(r.status))) {
     byFolder.set(rc.Case.folderId, [...(byFolder.get(rc.Case.folderId) ?? []), rc]);
   }
   const root = create({ version: '1.0' }).ele('testsuites');
@@ -60,12 +61,13 @@ function toJUnit(runCases: ExportedRunCase[], folderNames: Map<number, string>):
       name: folderName,
       tests: cases.length,
       failures: cases.filter((c) => c.status === 2).length,
-      skipped: cases.filter((c) => c.status === 4).length,
+      skipped: cases.filter((c) => c.status === 4 || c.status === 5).length,
     });
     for (const rc of cases) {
       const testCase = suite.ele('testcase', { name: rc.Case.title, classname: folderName, time: '0' });
       if (rc.status === 2) testCase.ele('failure', { message: 'Test failed' }).txt('Test case failed.');
       else if (rc.status === 4) testCase.ele('skipped', { message: 'skipped' });
+      else if (rc.status === 5) testCase.ele('skipped', { message: 'blocked' });
     }
   }
   return root.end({ prettyPrint: true });
@@ -81,6 +83,8 @@ const toCsvRow = (rc: ExportedRunCase) => ({
   tags: rc.Case.Tags.map((tag) => tag.name).join(', '),
   status: testRunCaseStatus[rc.status] || rc.status,
   caseDeleted: rc.Case.deletedAt ? 'yes' : '',
+  testedBy: rc.testedBy?.username ?? '',
+  testedAt: rc.testedAt ? new Date(rc.testedAt).toISOString() : '',
 });
 
 // Static paths first: tsoa registers in declaration order.
@@ -107,7 +111,10 @@ export class RunsController extends Controller {
         where: { runId },
         order: [['id', 'ASC']],
         // paranoid: false keeps a deleted case's results in the export, marked by deletedAt
-        include: [{ model: Case, paranoid: false, include: [tagInclude(undefined)] }],
+        include: [
+          { model: Case, paranoid: false, include: [tagInclude(undefined)] },
+          { model: User, as: 'testedBy', attributes: ['id', 'username'] },
+        ],
       })) as unknown as ExportedRunCase[];
 
       if (type === 'xml') {

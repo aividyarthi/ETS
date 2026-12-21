@@ -12,7 +12,7 @@ import {
 import { SearchIcon, ChevronDown } from 'lucide-react';
 import RunCaseStatus from './RunCaseStatus';
 import { RunMessages } from '@/types/run';
-import { testRunCaseStatus } from '@/config/selection';
+import { RESULT_ORDER, testRunCaseStatus } from '@/config/selection';
 import { TagType } from '@/types/tag';
 import { fetchTags } from '@/utils/tagsControls';
 import { TokenContext } from '@/utils/TokenProvider';
@@ -170,7 +170,7 @@ export default function TestRunFilter({
               selectedKeys={selectedStatuses}
               onSelectionChange={handleStatusSelectionChange}
             >
-              {testRunCaseStatus.map((status) => (
+              {RESULT_ORDER.map((i) => testRunCaseStatus[i]).map((status) => (
                 <DropdownItem
                   key={status.uid}
                   textValue={testRunCaseStatusMessages[status.uid]}

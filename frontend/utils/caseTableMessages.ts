@@ -116,6 +116,7 @@ export async function getCaseTableMessages() {
     failed: rcst('failed'),
     retest: rcst('retest'),
     skipped: rcst('skipped'),
+    blocked: rcst('blocked'),
   };
 
   return { messages, priorityMessages, testTypeMessages, runCaseStatusMessages };

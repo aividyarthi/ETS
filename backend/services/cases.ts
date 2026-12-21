@@ -138,6 +138,9 @@ export function listProjectCases(
           'runId',
           'status',
           'assigneeUserId',
+          'testedByUserId',
+          'testedAt',
+          'statusFromSteps',
           [
             sequelize.literal(
               `(SELECT COUNT(*)::int FROM "comments" WHERE "comments"."commentableType" = ${sequelize.escape('RunCase')}` +
@@ -146,6 +149,7 @@ export function listProjectCases(
             'commentCount',
           ],
         ],
+        include: [{ model: User, as: 'testedBy', attributes: ['id', 'username'] }],
         // required when filtering by status or assignee, otherwise every case is returned
         required: Boolean(status || assignee),
         where: { [Op.and]: [{ runId }, status && { status }, assignee].filter(Boolean) as WhereOptions[] },

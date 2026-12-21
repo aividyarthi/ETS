@@ -1,8 +1,8 @@
 // Enum mappings for database numeric values to human-readable labels
 // These correspond to the frontend config/selection.ts configurations
 
-// The status of each test case in test run
-const testRunCaseStatus = ['untested', 'passed', 'failed', 'retest', 'skipped'];
+// The status of each test case in test run. Append-only: the index is stored (blocked came last).
+const testRunCaseStatus = ['untested', 'passed', 'failed', 'retest', 'skipped', 'blocked'];
 
 // The status of each test run
 const testRunStatus = ['new', 'inProgress', 'underReview', 'rejected', 'done', 'closed'];

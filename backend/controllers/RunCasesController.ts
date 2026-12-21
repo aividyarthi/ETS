@@ -1,6 +1,7 @@
 import type express from 'express';
 import { Op, type WhereOptions } from 'sequelize';
-import { Body, Controller, Get, Post, Query, Request, Route, Security, Tags } from '@tsoa/runtime';
+import { Body, Controller, Get, Post, Put, Query, Request, Route, Security, Tags } from '@tsoa/runtime';
+import { testRunCaseStatus } from '../config/enums.js';
 import { HttpError, guard } from '../http/errors.js';
 import type { Id } from '../http/types.js';
 import { RunCase } from '../models/index.js';
@@ -13,6 +14,9 @@ export interface RunCaseRow {
   caseId: number;
   status: number;
   assigneeUserId: number | null;
+  testedByUserId: number | null;
+  testedAt: Date | null;
+  statusFromSteps: boolean;
   createdAt: Date;
   updatedAt: Date;
   deletedAt: Date | null;
@@ -22,6 +26,12 @@ export interface RunCaseRow {
 interface AssigneeBody {
   runCaseIds?: unknown;
   assigneeUserId?: unknown;
+}
+
+/** Both unknown, so any wrong shape gets the hand-written 400. */
+interface ResultsBody {
+  runCaseIds?: unknown;
+  status?: unknown;
 }
 
 const INTERNAL = 'Internal Server Error';
@@ -40,6 +50,24 @@ export class RunCasesController extends Controller {
     @Body() body: service.RunCaseEdit[]
   ): Promise<(RunCaseRow | service.RunCaseEdit | undefined)[]> {
     return guard(INTERNAL, () => inWrite(req, (ctx) => service.updateRunCases(ctx, runId, body)));
+  }
+
+  /** Set one result on the given run cases; who and when are the caller and now. */
+  @Put('results')
+  @Security('jwt', ['reporter:runId'])
+  public async setResults(
+    @Request() req: express.Request,
+    @Query() runId: Id,
+    @Body() body: ResultsBody
+  ): Promise<RunCaseRow[]> {
+    const { runCaseIds, status } = body;
+    if (!Array.isArray(runCaseIds) || runCaseIds.length === 0 || !runCaseIds.every(positiveInt)) {
+      throw new HttpError(400, { error: 'runCaseIds must be a non-empty array' });
+    }
+    if (!Number.isInteger(status) || (status as number) < 0 || (status as number) >= testRunCaseStatus.length) {
+      throw new HttpError(400, { error: 'status must be one of 0-5' });
+    }
+    return guard(INTERNAL, () => inWrite(req, (ctx) => service.setRunCaseResults(ctx, runId, runCaseIds, status as number)));
   }
 
   @Post('assignee')

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import { ProgressSeriesType } from '@/types/run';
-import { testRunCaseStatus } from '@/config/selection';
+import { testRunCaseStatus, RESULT_ORDER } from '@/config/selection';
 import { ChartDataType } from '@/types/chart';
 const Chart = dynamic(() => import('react-apexcharts'), { ssr: false });
 
@@ -48,9 +48,7 @@ export default function TestProgressBarChart({ progressSeries, progressCategorie
                 colors: legendsLabelColors,
               },
             },
-            colors: testRunCaseStatus.map((itr) => {
-              return itr.chartColor;
-            }),
+            colors: RESULT_ORDER.map((i) => testRunCaseStatus[i].chartColor),
             xaxis: {
               type: 'datetime',
               categories: progressCategories,

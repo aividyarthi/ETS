@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import dynamic from 'next/dynamic';
-import { testRunCaseStatus } from '@/config/selection';
+import { testRunCaseStatus, RESULT_ORDER } from '@/config/selection';
 import { RunStatusCountType } from '@/types/run';
 import { TestRunCaseStatusMessages } from '@/types/status';
 import { ChartDataType } from '@/types/chart';
@@ -24,13 +24,13 @@ export default function RunProgressDounut({ statusCounts, testRunCaseStatusMessa
   useEffect(() => {
     const updateChartDate = () => {
       if (statusCounts) {
-        const series = testRunCaseStatus.map((entry, index) => {
+        const series = RESULT_ORDER.map((index) => {
           const found = statusCounts.find((itr) => itr.status === index);
           return found ? found.count : 0;
         });
 
-        const labels = testRunCaseStatus.map((entry) => testRunCaseStatusMessages[entry.uid]);
-        const colors = testRunCaseStatus.map((entry) => entry.chartColor);
+        const labels = RESULT_ORDER.map((i) => testRunCaseStatusMessages[testRunCaseStatus[i].uid]);
+        const colors = RESULT_ORDER.map((i) => testRunCaseStatus[i].chartColor);
         const legend = {
           labels: {
             colors: testRunCaseStatus.map(() => {

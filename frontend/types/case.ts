@@ -58,6 +58,10 @@ type RunCaseType = {
   editState: 'notChanged' | 'changed' | 'new' | 'deleted';
   commentCount?: number;
   assigneeUserId: number | null;
+  testedByUserId?: number | null;
+  testedAt?: string | null;
+  statusFromSteps?: boolean;
+  testedBy?: { id: number; username: string } | null;
 };
 
 type CaseAttachmentType = {
@@ -222,6 +226,7 @@ type CaseMessages = {
 
 export type {
   CaseType,
+  RunCaseType,
   CaseTableRowType,
   CaseTableFilters,
   StepType,

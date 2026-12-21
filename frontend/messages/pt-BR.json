@@ -12,7 +12,8 @@
     "passed": "Aprovado",
     "failed": "Reprovado",
     "retest": "Retestar",
-    "skipped": "Ignorado"
+    "skipped": "Ignorado",
+    "blocked": "Blocked"
   },
   "Priority": {
     "critical": "Crítico",
@@ -521,7 +522,15 @@
     "filter_by_assignee": "Filtrar por responsável",
     "select_assignee": "Selecionar responsável",
     "search_assignee": "Buscar…",
-    "from_plan": "From plan"
+    "from_plan": "From plan",
+    "tested_by": "Tested by",
+    "add_cases": "Add cases",
+    "back_to_run": "Back to run",
+    "set_result": "Set result",
+    "reset_results": "Reset results",
+    "remove": "Remove",
+    "remove_cases": "Remove cases",
+    "remove_cases_confirm": "Remove {count} cases and their results from this run?"
   },
   "Comments": {
     "comments": "Comentários",

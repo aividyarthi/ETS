@@ -1,5 +1,5 @@
 import { ProjectType } from '@/types/project';
-import { testTypes, priorities, testRunCaseStatus } from '@/config/selection';
+import { testTypes, priorities, testRunCaseStatus, RESULT_ORDER } from '@/config/selection';
 import { TestRunCaseStatusMessages } from '@/types/status';
 import { CasePriorityCountType, CaseTypeCountType } from '@/types/chart';
 
@@ -97,7 +97,8 @@ function aggregateProgress(project: ProjectType, testRunCaseStatusMessages: Test
     });
   });
 
-  return { series, categories };
+  // series are built by stored code, shown in display order
+  return { series: RESULT_ORDER.map((i) => series[i]), categories };
 }
 
 export { aggregateBasicInfo, aggregateTestType, aggregateTestPriority, aggregateProgress };

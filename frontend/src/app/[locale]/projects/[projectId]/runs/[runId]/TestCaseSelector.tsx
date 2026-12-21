@@ -19,7 +19,7 @@ import { MoreVertical, CopyPlus, CopyMinus, MessageCircle } from 'lucide-react';
 import RunCaseStatus from './RunCaseStatus';
 import AssigneePicker from './AssigneePicker';
 import { Link, NextUiLinkClasses } from '@/src/i18n/routing';
-import { testRunCaseStatus } from '@/config/selection';
+import { RESULT_ORDER, testRunCaseStatus } from '@/config/selection';
 import { CaseType } from '@/types/case';
 import { RunMessages } from '@/types/run';
 import { PriorityMessages } from '@/types/priority';
@@ -33,6 +33,8 @@ type Props = {
   runId: string;
   locale: string;
   cases: CaseType[];
+  /** run: the run's cases, results save at once; add: every project case with include/exclude, saved by Update */
+  view: 'run' | 'add';
   isDisabled: boolean;
   isManager: boolean;
   members: MemberType[];
@@ -53,6 +55,7 @@ export default function TestCaseSelector({
   runId,
   locale,
   cases,
+  view,
   isDisabled,
   isManager,
   members,
@@ -72,9 +75,10 @@ export default function TestCaseSelector({
     { name: messages.priority, uid: 'priority', sortable: true },
     { name: messages.tags, uid: 'tags', sortable: false },
     { name: messages.status, uid: 'runStatus', sortable: true },
+    ...(view === 'run' ? [{ name: messages.testedBy, uid: 'testedBy', sortable: false }] : []),
     { name: messages.assignee, uid: 'assignee', sortable: true },
     { name: messages.comments, uid: 'comments', sortable: false },
-    { name: messages.actions, uid: 'actions' },
+    ...(view === 'add' ? [{ name: messages.actions, uid: 'actions', sortable: false }] : []),
   ];
 
   const [disabledStatusKeys, setDisabledStatusKeys] = useState<string[]>([]);
@@ -200,24 +204,36 @@ export default function TestCaseSelector({
                 size="sm"
                 variant="light"
                 title={isIncluded ? testRunCaseStatusMessages[testRunCaseStatus[runStatus].uid] : undefined}
-                isDisabled={!isIncluded}
+                isDisabled={!isIncluded || view === 'add'}
               >
                 {isIncluded ? <RunCaseStatus uid={testRunCaseStatus[runStatus].uid} /> : '-'}
               </Button>
             </DropdownTrigger>
             <DropdownMenu disabledKeys={disabledStatusKeys} aria-label="test case actions">
-              {testRunCaseStatus.map((runCaseStatus, index) => (
+              {RESULT_ORDER.map((index) => (
                 <DropdownItem
-                  key={runCaseStatus.uid}
-                  startContent={<RunCaseStatus uid={runCaseStatus.uid} />}
+                  key={testRunCaseStatus[index].uid}
+                  startContent={<RunCaseStatus uid={testRunCaseStatus[index].uid} />}
                   onPress={() => onChangeStatus(testCase.id, index)}
                 >
-                  {testRunCaseStatusMessages[runCaseStatus.uid]}
+                  {testRunCaseStatusMessages[testRunCaseStatus[index].uid]}
                 </DropdownItem>
               ))}
             </DropdownMenu>
           </Dropdown>
         );
+      case 'testedBy': {
+        const rc = testCase.RunCases?.[0];
+        if (!rc?.testedAt) return <span className="text-default-400">—</span>;
+        return (
+          <div className="text-xs leading-tight">
+            <div>{rc.testedBy?.username ?? '—'}</div>
+            <div className="text-default-500">
+              {new Date(rc.testedAt).toLocaleString(locale, { dateStyle: 'short', timeStyle: 'short' })}
+            </div>
+          </div>
+        );
+      }
       case 'assignee': {
         const runCaseId = testCase.RunCases && testCase.RunCases.length > 0 ? testCase.RunCases[0].id : null;
         const currentAssignee =
@@ -230,7 +246,7 @@ export default function TestCaseSelector({
             isAvatarOnly={true}
             assigneeUserId={currentAssignee ?? null}
             members={members}
-            isDisabled={!isManager}
+            isDisabled={!isManager || view === 'add'}
             unassignedLabel={messages.unassigned}
             searchPlaceholder={messages.searchAssignee}
             onAssign={(userId) => onAssignCase(runCaseId, userId)}
