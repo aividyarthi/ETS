@@ -376,28 +376,30 @@ export async function planOverview(planId: number, gridRuns = 10) {
   });
   const runs = await Run.findAll({ where: { planId }, order: [['createdAt', 'DESC'], ['id', 'DESC']] });
   const runIds = runs.map((r) => r.id);
-  const statuses = runIds.length
-    ? await sequelize.query<{ runId: number; caseId: number; status: number; title: string }>(
-        // deleted cases included: a run's results stay evidence
-        `SELECT rc."runId", rc."caseId", rc.status, c.title
-         FROM "runCases" rc JOIN cases c ON c.id = rc."caseId"
-         WHERE rc."runId" IN (:runIds) AND rc."deletedAt" IS NULL`,
-        { replacements: { runIds }, type: QueryTypes.SELECT }
-      )
-    : [];
+  const gridIds = runIds.slice(0, gridRuns);
+  const select = <T extends object>(sql: string, ids: number[]) =>
+    ids.length ? sequelize.query<T>(sql, { replacements: { ids }, type: QueryTypes.SELECT }) : Promise.resolve([] as T[]);
+  const tallies = await select<{ runId: number; status: number; n: number }>(
+    `SELECT "runId", status, COUNT(*)::int AS n FROM "runCases"
+     WHERE "runId" IN (:ids) AND "deletedAt" IS NULL GROUP BY "runId", status`,
+    runIds
+  );
+  // only the grid's runs: a plan run nightly by CI keeps every older run too
+  const statuses = await select<{ runId: number; caseId: number; status: number; title: string }>(
+    // deleted cases included: a run's results stay evidence
+    `SELECT rc."runId", rc."caseId", rc.status, c.title
+     FROM "runCases" rc JOIN cases c ON c.id = rc."caseId"
+     WHERE rc."runId" IN (:ids) AND rc."deletedAt" IS NULL`,
+    gridIds
+  );
 
   const counts = new Map(runIds.map((id) => [id, {} as Record<number, number>]));
-  for (const s of statuses) {
-    const c = counts.get(s.runId) as Record<number, number>;
-    c[s.status] = (c[s.status] ?? 0) + 1;
-  }
+  for (const t of tallies) (counts.get(t.runId) as Record<number, number>)[t.status] = t.n;
 
-  const gridIds = runIds.slice(0, gridRuns);
   const column = new Map(gridIds.map((id, i) => [id, i]));
   const rows = new Map<number, { caseId: number; title: string; failCount: number; cells: (number | null)[] }>();
   for (const s of statuses) {
-    const i = column.get(s.runId);
-    if (i === undefined) continue;
+    const i = column.get(s.runId) as number;
     let row = rows.get(s.caseId);
     if (!row) rows.set(s.caseId, (row = { caseId: s.caseId, title: s.title, failCount: 0, cells: gridIds.map(() => null) }));
     row.cells[i] = s.status;
