@@ -1,6 +1,6 @@
 type CommentType = {
   id: number;
-  commentableType: 'RunCase' | 'Run' | 'Case';
+  commentableType: 'RunCase' | 'RunCaseStep' | 'Run' | 'Case';
   commentableId: number;
   userId: number;
   content: string;

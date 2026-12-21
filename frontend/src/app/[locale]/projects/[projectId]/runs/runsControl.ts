@@ -1,7 +1,7 @@
 import { getFilenameFromContentDisposition } from '@/utils/request';
 import { logError } from '@/utils/errorHandler';
 import { CaseType } from '@/types/case';
-import { RunType, RunCaseType, CaseSelection } from '@/types/run';
+import { RunType, RunCaseType, CaseSelection, RunCaseStepView } from '@/types/run';
 import Config from '@/config/config';
 import { testRunCaseStatus } from '@/config/selection';
 const apiServer = Config.apiServer;
@@ -382,6 +382,31 @@ async function setRunCaseResults(jwt: string, runId: number, runCaseIds: number[
   return response.json();
 }
 
+// Step results of one run case (PUT/POST answer with the step's view).
+async function runCaseStepsRequest(jwt: string, path: string, method = 'GET', body?: object) {
+  const response = await fetch(`${apiServer}/runcases/${path}`, {
+    method,
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jwt}` },
+    body: body && JSON.stringify(body),
+  });
+  if (!response.ok) throw new Error(`HTTP error! Status: ${response.status}`);
+  return response.json();
+}
+
+const fetchRunCaseSteps = (jwt: string, runCaseId: number): Promise<RunCaseStepView[]> =>
+  runCaseStepsRequest(jwt, `${runCaseId}/steps`);
+
+const setStepResult = (
+  jwt: string,
+  runCaseId: number,
+  stepId: number,
+  status: number
+): Promise<{ step: RunCaseStepView; runCase: RunCaseType }> =>
+  runCaseStepsRequest(jwt, `${runCaseId}/steps/${stepId}/result`, 'PUT', { status });
+
+const ensureStep = (jwt: string, runCaseId: number, stepId: number): Promise<RunCaseStepView> =>
+  runCaseStepsRequest(jwt, `${runCaseId}/steps/${stepId}`, 'POST');
+
 async function assignRunCases(jwt: string, runId: number, runCaseIds: number[], assigneeUserId: number | null) {
   const fetchOptions = {
     method: 'POST',
@@ -431,6 +456,9 @@ async function fetchProjectMembersForRun(jwt: string, projectId: string) {
 
 export {
   setRunCaseResults,
+  fetchRunCaseSteps,
+  setStepResult,
+  ensureStep,
   fetchRun,
   fetchRuns,
   createRun,

@@ -1,11 +1,11 @@
 import { getTranslations } from 'next-intl/server';
 import RunEditor from './RunEditor';
 import { getHistoryMessages } from '@/utils/historyMessages';
-import ResizablePanes from '@/components/ResizablePane';
 import { RunMessages } from '@/types/run';
 import { PriorityMessages } from '@/types/priority';
 import { RunStatusMessages, TestRunCaseStatusMessages } from '@/types/status';
 import { TestTypeMessages } from '@/types/testType';
+import type { AttachmentMessages } from '@/types/attachment';
 
 export default async function RunLayout({
   children,
@@ -75,6 +75,22 @@ export default async function RunLayout({
     removeCases: t('remove_cases'),
     // {count} is filled in on the page
     removeCasesConfirm: t.raw('remove_cases_confirm') as string,
+    // {result}, {step}, {stepResult} are filled in on the page
+    attachments: t('attachments'),
+    history: t('history'),
+    executeRun: t('execute_run'),
+    jumpToNext: t('jump_to_next'),
+    caseResult: t('case_result'),
+    removedFromCase: t('removed_from_case'),
+    setFromSteps: t.raw('set_from_steps') as string,
+    stepN: t.raw('step_n') as string,
+    previousCase: t('previous_case'),
+    nextCase: t('next_case'),
+    closePanel: t('close_panel'),
+    showFolders: t('show_folders'),
+    hideFolders: t('hide_folders'),
+    clickStepHint: t('click_step_hint'),
+    moreResults: t('more_results'),
   };
 
   const rst = await getTranslations('RunStatus');
@@ -122,22 +138,57 @@ export default async function RunLayout({
     manual: tt('manual'),
   };
 
+  const ct = await getTranslations('Comments');
+  const commentMessages = {
+    comments: ct('comments'),
+    noComments: ct('no_comments'),
+    addComment: ct('add_comment'),
+    save: ct('save'),
+    cancel: ct('cancel'),
+    placeholder: ct('placeholder'),
+    notIncludedInRun: ct('not_included_in_run'),
+    commentAdded: ct('comment_added'),
+    failedToAddComment: ct('failed_to_add_comment'),
+    commentUpdated: ct('comment_updated'),
+    failedToUpdateComment: ct('failed_to_update_comment'),
+    commentDeleted: ct('comment_deleted'),
+    failedToDeleteComment: ct('failed_to_delete_comment'),
+  };
+
+  const at = await getTranslations('Attachments');
+  const attachmentMessages: AttachmentMessages = {
+    attachments: at('attachments'),
+    noAttachments: at('no_attachments'),
+    clickToUpload: at('click_to_upload'),
+    orDragAndDrop: at('or_drag_and_drop'),
+    maxFileSize: at('max_file_size'),
+    download: at('download'),
+    close: at('close'),
+    delete: at('delete'),
+    notIncludedInRun: at('not_included_in_run'),
+    attachmentUploaded: at('attachment_uploaded'),
+    failedToUploadAttachment: at('failed_to_upload_attachment'),
+    attachmentDeleted: at('attachment_deleted'),
+    failedToDeleteAttachment: at('failed_to_delete_attachment'),
+  };
+
+  // children: the run page renders nothing; the old case links redirect to ?case=
   return (
-    <ResizablePanes
-      leftPane={
-        <RunEditor
-          projectId={projectId}
-          runId={runId}
-          messages={messages}
-          runStatusMessages={runStatusMessages}
-          testRunCaseStatusMessages={testRunCaseStatusMessages}
-          priorityMessages={priorityMessages}
-          testTypeMessages={testTypeMessages}
-          historyMessages={await getHistoryMessages()}
-          locale={locale}
-        />
-      }
-      rightPane={children}
-    />
+    <>
+      <RunEditor
+        projectId={projectId}
+        runId={runId}
+        messages={messages}
+        runStatusMessages={runStatusMessages}
+        testRunCaseStatusMessages={testRunCaseStatusMessages}
+        priorityMessages={priorityMessages}
+        testTypeMessages={testTypeMessages}
+        commentMessages={commentMessages}
+        attachmentMessages={attachmentMessages}
+        historyMessages={await getHistoryMessages()}
+        locale={locale}
+      />
+      {children}
+    </>
   );
 }

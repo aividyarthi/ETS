@@ -9,12 +9,16 @@ import type { CommentMessages, CommentType } from '@/types/comment';
 
 type Props = {
   projectId: string;
-  commentableType: 'RunCase' | 'Run' | 'Case';
+  commentableType: 'RunCase' | 'RunCaseStep' | 'Run' | 'Case';
   commentableId?: number;
+  /** Creates the commentable on the first comment (a run case step has no row until it is used). */
+  ensureId?: () => Promise<number>;
+  /** Called after a comment is added, changed or deleted. */
+  onChanged?: () => void;
   messages: CommentMessages;
 };
 
-export default function Comments({ projectId, commentableType, commentableId, messages }: Props) {
+export default function Comments({ projectId, commentableType, commentableId, ensureId, onChanged, messages }: Props) {
   const context = useContext(TokenContext);
   const [comments, setComments] = useState<CommentType[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -42,17 +46,19 @@ export default function Comments({ projectId, commentableType, commentableId, me
   }, [commentableType, commentableId, context]);
 
   const handleAddComment = async () => {
-    if (!newComment.trim() || !commentableType || !commentableId) return;
+    if (!newComment.trim() || !commentableType || (!commentableId && !ensureId)) return;
 
     setIsSubmitting(true);
     try {
-      const comment = await createComment(context.token.access_token, commentableType, commentableId, newComment);
+      const id = commentableId ?? (await (ensureId as () => Promise<number>)());
+      const comment = await createComment(context.token.access_token, commentableType, id, newComment);
       if (!comment) {
         throw new Error('Failed to create comment');
       }
       const updatedComments = [...comments, comment];
       setComments(updatedComments);
       setNewComment('');
+      onChanged?.();
       addToast({
         title: 'Success',
         color: 'success',
@@ -92,6 +98,7 @@ export default function Comments({ projectId, commentableType, commentableId, me
       setComments(comments.map((c) => (c.id === id ? { ...c, content: editContent } : c)));
       setEditingId(null);
       setEditContent('');
+      onChanged?.();
       addToast({
         title: 'Success',
         color: 'success',
@@ -115,6 +122,7 @@ export default function Comments({ projectId, commentableType, commentableId, me
       await deleteComment(context.token.access_token, id);
       const updatedComments = comments.filter((c) => c.id !== id);
       setComments(updatedComments);
+      onChanged?.();
       addToast({
         title: 'Success',
         color: 'success',
@@ -132,7 +140,7 @@ export default function Comments({ projectId, commentableType, commentableId, me
     }
   };
 
-  if (!commentableType || !commentableId) {
+  if (!commentableType || (!commentableId && !ensureId)) {
     return (
       <div className="text-default-500 text-sm">
         {commentableType === 'RunCase' && !commentableId ? <p>{messages.notIncludedInRun}</p> : <p>Unknown state</p>}

@@ -5,7 +5,7 @@ const apiServer = Config.apiServer;
 
 export async function fetchComments(
   jwt: string,
-  commentableType: 'RunCase' | 'Run' | 'Case',
+  commentableType: CommentType['commentableType'],
   commentableId: number
 ): Promise<CommentType[]> {
   const fetchOptions = {
@@ -33,7 +33,7 @@ export async function fetchComments(
 
 export async function createComment(
   jwt: string,
-  commentableType: 'RunCase' | 'Run' | 'Case',
+  commentableType: CommentType['commentableType'],
   commentableId: number,
   content: string
 ): Promise<CommentType | null> {
