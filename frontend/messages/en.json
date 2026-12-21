@@ -208,6 +208,7 @@
     "toggle_sidebar": "Toggle Sidebar",
     "home": "Home",
     "test_cases": "Test Cases",
+    "test_plans": "Test Plans",
     "test_runs": "Test Runs",
     "members": "Members",
     "settings": "Settings"
@@ -314,6 +315,57 @@
     "no_changes": "Nothing would change.",
     "cases_updated": "Cases updated",
     "changes": "Changes"
+  },
+  "Plans": {
+    "plan_list": "Test Plans",
+    "new_plan": "New plan",
+    "edit_plan": "Edit plan",
+    "delete_plan": "Delete plan",
+    "id": "ID",
+    "title": "Title",
+    "description": "Description",
+    "cases": "Cases",
+    "open_runs": "Open runs",
+    "last_run": "Last run",
+    "actions": "Actions",
+    "edit": "Edit",
+    "duplicate": "Duplicate",
+    "delete": "Delete",
+    "no_plans_found": "No plans found",
+    "filter_by_title": "Filter by title",
+    "close": "Close",
+    "create": "Create",
+    "update": "Update",
+    "save": "Save",
+    "please_enter": "Please enter",
+    "are_you_sure": "Are you sure?",
+    "overview": "Overview",
+    "test_cases": "Test cases",
+    "details": "Details",
+    "created": "Created",
+    "updated": "Updated",
+    "add_by_condition": "Add by condition",
+    "add_by_folder": "Add by folder",
+    "add_from_list": "Add from list",
+    "queries": "Queries",
+    "no_queries": "No queries yet. Add cases by condition, by folder or from the list.",
+    "origin": "Origin",
+    "query_title": "Title (optional)",
+    "query_title_hint": "Leave empty to use a title made from the query",
+    "matching_cases": "Matching cases",
+    "priority": "Priority",
+    "type": "Type",
+    "automation": "Automation",
+    "owner": "Owner",
+    "tags": "Tags",
+    "folders": "Folders",
+    "nobody": "Nobody",
+    "search": "Search",
+    "group_by_folder": "Group by folder",
+    "never": "Never",
+    "selected_cases": "Selected cases",
+    "choose_at_least_one": "Choose at least one value",
+    "plan_copied": "Plan duplicated"
   },
   "Case": {
     "back_to_cases": "Back to test cases",
@@ -606,6 +658,17 @@
       "auth": {
         "sign_in": "Signed in",
         "sign_in_failed": "Sign-in failed"
+      },
+      "plan": {
+        "create": "Plan created",
+        "update": "Plan updated",
+        "delete": "Plan deleted",
+        "duplicate": "Plan duplicated"
+      },
+      "plan_query": {
+        "create": "Query added",
+        "update": "Query changed",
+        "delete": "Query removed"
       }
     }
   },

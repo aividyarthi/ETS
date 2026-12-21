@@ -233,19 +233,39 @@ export async function listCaseTable(
         type ? { type } : {},
       ],
     },
-    include: [tagInclude(filters.tag), { model: User, as: 'owner', attributes: ['id', 'username', 'avatarPath'] }],
+    include: tableCaseIncludes(filters.tag),
     order: [['id', 'ASC']],
   });
   // shortcut: no paging, 2000-row cap; page when a project passes ~2000 cases
-  const page = all.slice(0, TABLE_CAP);
+  return { cases: await tableRows(folders, all.slice(0, TABLE_CAP)), total: all.length };
+}
+
+const tableCaseIncludes = (tag?: string) => [
+  tagInclude(tag),
+  { model: User, as: 'owner', attributes: ['id', 'username', 'avatarPath'] },
+];
+
+async function tableRows(folders: Folder[], cases: Case[]) {
   const byId = new Map(folders.map((f) => [f.id, f]));
-  const last = await lastResults(page.map((c) => c.id));
-  const cases = page.map((c) => ({
+  const last = await lastResults(cases.map((c) => c.id));
+  return cases.map((c) => ({
     ...(c.get({ plain: true }) as Record<string, unknown>),
+    id: c.id,
     folderPath: folderPath(byId, c.folderId),
     lastResult: last.get(c.id) ?? null,
   }));
-  return { cases, total: all.length };
+}
+
+/** Case table rows for the given live cases of the project, ordered by id, optionally narrowed by a search term. */
+export async function caseTableRows(projectId: number, caseIds: number[], search?: string) {
+  if (caseIds.length === 0) return [];
+  const folders = await Folder.findAll({ where: { projectId }, attributes: ['id', 'name', 'parentFolderId'] });
+  const cases = await Case.findAll({
+    where: { [Op.and]: [{ id: caseIds, folderId: folders.map((f) => f.id) }, searchWhere(search)] },
+    include: tableCaseIncludes(),
+    order: [['id', 'ASC']],
+  });
+  return tableRows(folders, cases);
 }
 
 async function checkOwner(ctx: WriteContext, projectId: number | null, ownerUserId: number | null | undefined) {

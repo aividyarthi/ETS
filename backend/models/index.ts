@@ -177,6 +177,40 @@ export class RunCaseAttachment extends Model<
   declare updatedAt: CreationOptional<Date>;
 }
 
+export class Plan extends Model<InferAttributes<Plan>, InferCreationAttributes<Plan>> {
+  declare id: CreationOptional<number>;
+  declare projectId: number;
+  declare title: string;
+  declare description: string | null;
+  declare createdByUserId: number | null;
+  declare createdAt: CreationOptional<Date>;
+  declare updatedAt: CreationOptional<Date>;
+  declare deletedAt: CreationOptional<Date | null>;
+}
+
+export type PlanQueryKind = 'list' | 'folders' | 'conditions';
+export type PlanConditions = {
+  priority?: number[];
+  type?: number[];
+  automationStatus?: number[];
+  ownerUserId?: (number | null)[];
+  tagIds?: number[];
+  folderIds?: number[];
+};
+
+export class PlanQuery extends Model<InferAttributes<PlanQuery>, InferCreationAttributes<PlanQuery>> {
+  declare id: CreationOptional<number>;
+  declare planId: number;
+  declare kind: PlanQueryKind;
+  declare title: string;
+  declare caseIds: CreationOptional<number[]>;
+  declare folderIds: CreationOptional<number[]>;
+  declare conditions: CreationOptional<PlanConditions>;
+  declare createdAt: CreationOptional<Date>;
+  declare updatedAt: CreationOptional<Date>;
+  declare deletedAt: CreationOptional<Date | null>;
+}
+
 // Append-only (the app role cannot UPDATE or DELETE it); written only by services/audit.ts.
 export class AuditEvent extends Model<InferAttributes<AuditEvent>, InferCreationAttributes<AuditEvent>> {
   declare id: CreationOptional<string>; // BIGINT comes back as a string
@@ -245,6 +279,16 @@ init(RunCase, 'RunCase', 'runCases', {
   runId: int(), caseId: int(), status: int(), assigneeUserId: { type: INTEGER, allowNull: true, defaultValue: null },
 }, paranoid);
 init(RunCaseAttachment, 'RunCaseAttachment', 'runCaseAttachments', { ...id, runCaseId: int(), attachmentId: int() });
+init(Plan, 'Plan', 'plans', {
+  projectId: int(), title: { type: TEXT, allowNull: false }, description: { type: TEXT, allowNull: true },
+  createdByUserId: int(true),
+}, paranoid);
+init(PlanQuery, 'PlanQuery', 'planQueries', {
+  planId: int(), kind: { type: TEXT, allowNull: false }, title: { type: TEXT, allowNull: false },
+  caseIds: { type: DataTypes.ARRAY(INTEGER), allowNull: false, defaultValue: [] },
+  folderIds: { type: DataTypes.ARRAY(INTEGER), allowNull: false, defaultValue: [] },
+  conditions: { type: DataTypes.JSONB, allowNull: false, defaultValue: {} },
+}, paranoid);
 
 AuditEvent.init(
   {
@@ -320,3 +364,7 @@ RunCase.belongsToMany(Attachment, { through: RunCaseAttachment, foreignKey: 'run
 Attachment.belongsToMany(RunCase, { through: RunCaseAttachment, foreignKey: 'attachmentId', otherKey: 'runCaseId' });
 RunCaseAttachment.belongsTo(RunCase, { foreignKey: 'runCaseId', onDelete: cascade });
 RunCaseAttachment.belongsTo(Attachment, { foreignKey: 'attachmentId', onDelete: cascade });
+
+Plan.belongsTo(Project, { foreignKey: 'projectId', onDelete: cascade });
+Plan.hasMany(PlanQuery, { foreignKey: 'planId', onDelete: cascade });
+PlanQuery.belongsTo(Plan, { foreignKey: 'planId', onDelete: cascade });

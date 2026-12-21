@@ -219,6 +219,16 @@ export default function CaseTable({
   };
   const allSelected = rows.length > 0 && rows.every((r) => selectedKeys.has(r.id));
   const toggleAll = () => onSelectionChange(allSelected ? new Set() : new Set(rows.map((r) => r.id)));
+  // a folder group's box picks the cases it holds now
+  const toggleFolder = (groupRows: CaseTableRowType[]) => {
+    const next = new Set(selectedKeys);
+    const all = groupRows.every((r) => next.has(r.id));
+    for (const r of groupRows) {
+      if (all) next.delete(r.id);
+      else next.add(r.id);
+    }
+    onSelectionChange(next);
+  };
 
   const handleSort = (uid: string) =>
     setSort((prev) => ({
@@ -279,15 +289,22 @@ export default function CaseTable({
               {groupByFolder && (
                 <tr className="bg-default-50 dark:bg-default-100/30" data-testid="folder-group">
                   <td colSpan={columns.length + 1} className="py-1 px-2">
-                    <button
-                      type="button"
-                      className="flex items-center gap-1 text-sm font-semibold"
-                      onClick={() => toggleGroup(group.key)}
-                    >
-                      {collapsed.has(group.key) ? <ChevronRight size={16} /> : <ChevronDown size={16} />}
-                      {group.key}
-                      <span className="text-default-400 font-normal">({group.rows.length})</span>
-                    </button>
+                    <div className="flex items-center gap-2">
+                      <Checkbox
+                        aria-label={`select folder ${group.key}`}
+                        isSelected={group.rows.every((r) => selectedKeys.has(r.id))}
+                        onChange={() => toggleFolder(group.rows)}
+                      />
+                      <button
+                        type="button"
+                        className="flex items-center gap-1 text-sm font-semibold"
+                        onClick={() => toggleGroup(group.key)}
+                      >
+                        {collapsed.has(group.key) ? <ChevronRight size={16} /> : <ChevronDown size={16} />}
+                        {group.key}
+                        <span className="text-default-400 font-normal">({group.rows.length})</span>
+                      </button>
+                    </div>
                   </td>
                 </tr>
               )}

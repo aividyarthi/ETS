@@ -10,7 +10,7 @@ import type { AuditEventRow } from './AuditController.js';
 /** An audit event as record history shows it: the actor's ip and user agent are left out. */
 type HistoryEventRow = Omit<AuditEventRow, 'ip' | 'userAgent'>;
 
-type EntityType = 'project' | 'folder' | 'case' | 'tag' | 'run' | 'run_case' | 'member' | 'user';
+type EntityType = 'project' | 'folder' | 'case' | 'tag' | 'run' | 'run_case' | 'member' | 'user' | 'plan';
 
 @Route('history')
 @Tags('audit')
