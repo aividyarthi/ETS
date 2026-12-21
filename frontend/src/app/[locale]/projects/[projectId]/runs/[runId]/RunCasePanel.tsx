@@ -138,11 +138,9 @@ export default function RunCasePanel({
     }
   };
 
-  const ensure = async (stepId: number) => {
-    const step = await ensureStep(jwt, runCase.id, stepId);
-    setViews((current) => (current.some((v) => v.id === step.id) ? current : [...current, step]));
-    return step.id;
-  };
+  // the step list reloads after the comment is saved (onCommentsChanged): reloading it here would make the
+  // step's Comments fetch before the new comment exists
+  const ensure = async (stepId: number) => (await ensureStep(jwt, runCase.id, stepId)).id;
 
   const setJump = (on: boolean) => {
     setJumpToNext(on);
