@@ -48,13 +48,15 @@ import {
   fetchProjectMembersForRun,
 } from '../runsControl';
 import { fetchFolders } from '../../folders/foldersControl';
+import { formatPlanId } from '../../plans/plansControl';
 import RunProgressChart from './RunPregressDonutChart';
 import TestCaseSelector from './TestCaseSelector';
 import AssigneePicker from './AssigneePicker';
 import TestRunFilter from './TestRunFilter';
-import { useRouter } from '@/src/i18n/routing';
+import { Link, NextUiLinkClasses, useRouter } from '@/src/i18n/routing';
 import { testRunStatus } from '@/config/selection';
 import { RunType, RunStatusCountType, RunMessages } from '@/types/run';
+import { LocaleCodeType } from '@/types/locale';
 import { CaseType } from '@/types/case';
 import { FolderType, TreeNodeData } from '@/types/folder';
 import { TokenContext } from '@/utils/TokenProvider';
@@ -76,6 +78,7 @@ const defaultTestRun = {
   description: '',
   state: 0,
   projectId: 0,
+  planId: null,
   createdAt: '',
   updatedAt: '',
 };
@@ -380,6 +383,16 @@ export default function RunEditor({
             </Button>
           </Tooltip>
           <h3 className="font-bold ms-2">{testRun.name}</h3>
+          {testRun.planId && (
+            <Link
+              href={`/projects/${projectId}/plans/${testRun.planId}`}
+              locale={locale as LocaleCodeType}
+              className={`${NextUiLinkClasses} ms-3 text-sm`}
+              data-testid="run-from-plan"
+            >
+              {messages.fromPlan} {formatPlanId(testRun.planId)}
+            </Link>
+          )}
         </div>
         <div className="flex items-center">
           <Popover placement="bottom" isOpen={showFilter} onOpenChange={(open) => setShowFilter(open)}>

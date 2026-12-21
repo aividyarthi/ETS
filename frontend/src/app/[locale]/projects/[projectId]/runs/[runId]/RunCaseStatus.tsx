@@ -1,19 +1,22 @@
 import { Circle, CircleCheck, CircleDashed, CircleX, CircleSlash2 } from 'lucide-react';
 
+/** Each run-case status's colour, by status code (untested, passed, failed, retest, skipped). */
+export const runCaseStatusColors = ['#d4d4d8', '#17c964', '#f31260', '#f5a524', '#52525b'];
+
 type Props = {
   uid: string;
 };
 
 export default function RunCaseStatus({ uid }: Props) {
   if (uid === 'untested') {
-    return <Circle size={16} color="#d4d4d8" />;
+    return <Circle size={16} color={runCaseStatusColors[0]} />;
   } else if (uid === 'passed') {
-    return <CircleCheck size={16} color="#17c964" />;
+    return <CircleCheck size={16} color={runCaseStatusColors[1]} />;
   } else if (uid === 'retest') {
-    return <CircleDashed size={16} color="#f5a524" />;
+    return <CircleDashed size={16} color={runCaseStatusColors[3]} />;
   } else if (uid === 'failed') {
-    return <CircleX size={16} color="#f31260" />;
+    return <CircleX size={16} color={runCaseStatusColors[2]} />;
   } else if (uid === 'skipped') {
-    return <CircleSlash2 size={16} color="#52525b" />;
+    return <CircleSlash2 size={16} color={runCaseStatusColors[4]} />;
   }
 }

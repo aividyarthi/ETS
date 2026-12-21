@@ -1,6 +1,14 @@
 import Config from '@/config/config';
 import { CaseTableRowType } from '@/types/case';
-import { PlanCaseRowType, PlanDetailType, PlanListRowType, PlanQueryType, PlanType, QueryInput } from '@/types/plan';
+import {
+  PlanCaseRowType,
+  PlanDetailType,
+  PlanListRowType,
+  PlanOverviewType,
+  PlanQueryType,
+  PlanType,
+  QueryInput,
+} from '@/types/plan';
 const apiServer = Config.apiServer;
 
 export const formatPlanId = (id: number) => `TP-${id}`;
@@ -28,6 +36,9 @@ export const createPlan = (jwt: string, projectId: string, body: { title: string
   call<PlanType>(jwt, 'POST', `/plans?projectId=${projectId}`, body);
 
 export const fetchPlan = (jwt: string, planId: string) => call<PlanDetailType>(jwt, 'GET', `/plans/${planId}`);
+
+export const fetchPlanOverview = (jwt: string, planId: string) =>
+  call<PlanOverviewType>(jwt, 'GET', `/plans/${planId}/overview`);
 
 export const updatePlan = (jwt: string, planId: number, body: { title: string; description: string }) =>
   call<PlanType>(jwt, 'PUT', `/plans/${planId}`, body);

@@ -65,6 +65,7 @@ export default async function RunLayout({
     filterByAssignee: t('filter_by_assignee'),
     selectAssignee: t('select_assignee'),
     searchAssignee: t('search_assignee'),
+    fromPlan: t('from_plan'),
   };
 
   const rst = await getTranslations('RunStatus');
