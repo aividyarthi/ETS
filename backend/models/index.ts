@@ -150,6 +150,7 @@ export class Run extends Model<InferAttributes<Run>, InferCreationAttributes<Run
   declare description: string | null;
   declare state: number | null;
   declare projectId: number;
+  declare planId: CreationOptional<number | null>;
   declare createdAt: CreationOptional<Date>;
   declare updatedAt: CreationOptional<Date>;
   declare deletedAt: CreationOptional<Date | null>;
@@ -274,6 +275,7 @@ init(Comment, 'Comment', 'comments', {
 init(Member, 'Member', 'members', { userId: int(), projectId: int(), role: int() });
 init(Run, 'Run', 'runs', {
   name: str(), configurations: str(true), description: str(true), state: int(true), projectId: int(),
+  planId: { type: INTEGER, allowNull: true, defaultValue: null },
 }, paranoid);
 init(RunCase, 'RunCase', 'runCases', {
   runId: int(), caseId: int(), status: int(), assigneeUserId: { type: INTEGER, allowNull: true, defaultValue: null },
@@ -367,4 +369,6 @@ RunCaseAttachment.belongsTo(Attachment, { foreignKey: 'attachmentId', onDelete: 
 
 Plan.belongsTo(Project, { foreignKey: 'projectId', onDelete: cascade });
 Plan.hasMany(PlanQuery, { foreignKey: 'planId', onDelete: cascade });
+Plan.hasMany(Run, { foreignKey: 'planId' });
+Run.belongsTo(Plan, { foreignKey: 'planId', onDelete: 'SET NULL' });
 PlanQuery.belongsTo(Plan, { foreignKey: 'planId', onDelete: cascade });

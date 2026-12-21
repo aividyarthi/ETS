@@ -35,6 +35,7 @@ interface RunRow {
   description: string | null;
   state: number | null;
   projectId: number;
+  planId: number | null;
   createdAt: Date;
   updatedAt: Date;
   deletedAt: Date | null;

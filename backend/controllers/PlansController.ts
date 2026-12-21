@@ -58,6 +58,31 @@ interface PlanListRow {
 
 type PlanCaseRow = CaseTableRow & { origins: number[] };
 
+interface PlanOverview {
+  plan: {
+    id: number;
+    title: string;
+    description: string | null;
+    createdByUserId: number | null;
+    createdByName: string | null;
+    createdAt: Date;
+  };
+  caseCount: number;
+  projectCaseCount: number;
+  /** Every live run made from the plan, newest first; counts are run cases by status. */
+  runs: {
+    id: number;
+    name: string;
+    state: number | null;
+    createdAt: Date;
+    updatedAt: Date;
+    total: number;
+    counts: Record<number, number>;
+  }[];
+  /** cells[i] is the case's status in runIds[i], or null when the case is not in that run. */
+  failureGrid: { runIds: number[]; cases: { caseId: number; title: string; failCount: number; cells: (number | null)[] }[] };
+}
+
 const INTERNAL = 'Internal Server Error';
 
 // Static paths (preview-query) are declared before the {planId} routes: tsoa registers in declaration order.
@@ -124,6 +149,13 @@ export class PlansController extends Controller {
   @Security('jwt', ['visible:planId'])
   public async planCases(@Path() planId: Id, @Query() search?: string): Promise<{ cases: PlanCaseRow[] }> {
     return guard(INTERNAL, async () => ({ cases: (await service.planCases(planId, search)) as unknown as PlanCaseRow[] }));
+  }
+
+  /** Details, coverage, runs made from the plan and the failure grid over the newest `runs` runs (default 10, max 50). */
+  @Get('{planId}/overview')
+  @Security('jwt', ['visible:planId'])
+  public async planOverview(@Path() planId: Id, @Query() runs?: number): Promise<PlanOverview> {
+    return guard(INTERNAL, () => service.planOverview(planId, runs));
   }
 
   @Post('{planId}/queries')

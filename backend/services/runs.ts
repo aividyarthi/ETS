@@ -1,9 +1,10 @@
 import { HttpError } from '../http/errors.js';
-import { Case, Folder, Run, RunCase } from '../models/index.js';
+import { Case, Folder, Plan, PlanQuery, Run, RunCase } from '../models/index.js';
 import { record, recordChanges, snapshot } from './audit.js';
 import type { WriteContext } from './context.js';
 import { descendantFolderIds } from './folders.js';
 import { isProjectPerson } from './people.js';
+import { resolveQueries } from './plans.js';
 
 export interface RunFields {
   name?: string | null;
@@ -51,7 +52,8 @@ export async function deleteRun(ctx: WriteContext, runId: number): Promise<void>
 export type CaseSelection =
   | { kind: 'project' }
   | { kind: 'folder'; folderId: number; subfolders: boolean }
-  | { kind: 'cases'; caseIds: number[] };
+  | { kind: 'cases'; caseIds: number[] }
+  | { kind: 'plan'; planId: number };
 
 export interface RunWithCasesBody {
   name: string;
@@ -61,9 +63,15 @@ export interface RunWithCasesBody {
   assign: 'owner' | number | null;
 }
 
-/** The selection's live cases in the project, sorted by id; a folder or case outside the project is a 404. */
+/** The selection's live cases in the project, sorted by id; a folder, case or plan outside the project is a 404. */
 export async function selectionCaseIds(ctx: WriteContext, projectId: number, selection: CaseSelection): Promise<number[]> {
   const { transaction } = ctx;
+  if (selection.kind === 'plan') {
+    const plan = await Plan.findOne({ where: { id: selection.planId, projectId }, transaction });
+    if (!plan) throw new HttpError(404, { error: 'Plan not found' });
+    const queries = await PlanQuery.findAll({ where: { planId: plan.id }, order: [['id', 'ASC']], transaction });
+    return (await resolveQueries(projectId, queries, transaction)).map((r) => r.caseId);
+  }
   const folders = await Folder.findAll({ where: { projectId }, attributes: ['id', 'parentFolderId'], transaction });
   let where: { folderId: number[]; id?: number[] } = { folderId: folders.map((f) => f.id) };
   if (selection.kind === 'folder') {
@@ -92,12 +100,15 @@ export async function createRunWithCases(ctx: WriteContext, projectId: number, b
           .map((c) => [c.id, c.ownerUserId]))
       : null;
   const run = await Run.create(
-    { name: body.name, description: body.description ?? null, configurations: '0', state: 0, projectId },
+    {
+      name: body.name, description: body.description ?? null, configurations: '0', state: 0, projectId,
+      planId: body.selection.kind === 'plan' ? body.selection.planId : null,
+    },
     { transaction }
   );
   await record(ctx, {
     action: 'run.create', entityType: 'run', entityId: run.id, projectId,
-    after: { ...snapshot(run), planId: null, caseIds },
+    after: { ...snapshot(run), caseIds },
   });
   const runCases = await RunCase.bulkCreate(
     caseIds.map((caseId) => ({
