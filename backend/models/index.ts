@@ -231,6 +231,25 @@ export class PlanQuery extends Model<InferAttributes<PlanQuery>, InferCreationAt
   declare deletedAt: CreationOptional<Date | null>;
 }
 
+// One sign-off of a run: the frozen evidence and its hash. Fixed except one reopen (a trigger enforces it); never removed.
+export class RunSignOff extends Model<InferAttributes<RunSignOff>, InferCreationAttributes<RunSignOff>> {
+  declare id: CreationOptional<number>;
+  declare runId: number;
+  declare projectId: number;
+  declare signedByUserId: number;
+  declare signedByLabel: string;
+  declare signedAt: Date;
+  declare comment: string | null;
+  declare payload: object;
+  declare hash: string;
+  declare reopenedByUserId: CreationOptional<number | null>;
+  declare reopenedByLabel: CreationOptional<string | null>;
+  declare reopenedAt: CreationOptional<Date | null>;
+  declare reopenReason: CreationOptional<string | null>;
+  declare createdAt: CreationOptional<Date>;
+  declare updatedAt: CreationOptional<Date>;
+}
+
 // Append-only (the app role cannot UPDATE or DELETE it); written only by services/audit.ts.
 export class AuditEvent extends Model<InferAttributes<AuditEvent>, InferCreationAttributes<AuditEvent>> {
   declare id: CreationOptional<string>; // BIGINT comes back as a string
@@ -320,6 +339,15 @@ init(PlanQuery, 'PlanQuery', 'planQueries', {
   folderIds: { type: DataTypes.ARRAY(INTEGER), allowNull: false, defaultValue: [] },
   conditions: { type: DataTypes.JSONB, allowNull: false, defaultValue: {} },
 }, paranoid);
+init(RunSignOff, 'RunSignOff', 'runSignOffs', {
+  runId: int(), projectId: int(), signedByUserId: int(), signedByLabel: { type: TEXT, allowNull: false },
+  signedAt: { type: DataTypes.DATE, allowNull: false }, comment: { type: TEXT, allowNull: true },
+  payload: { type: DataTypes.JSONB, allowNull: false }, hash: { type: TEXT, allowNull: false },
+  reopenedByUserId: { type: INTEGER, allowNull: true, defaultValue: null },
+  reopenedByLabel: { type: TEXT, allowNull: true, defaultValue: null },
+  reopenedAt: { type: DataTypes.DATE, allowNull: true, defaultValue: null },
+  reopenReason: { type: TEXT, allowNull: true, defaultValue: null },
+});
 
 AuditEvent.init(
   {
@@ -405,3 +433,6 @@ Plan.hasMany(PlanQuery, { foreignKey: 'planId', onDelete: cascade });
 Plan.hasMany(Run, { foreignKey: 'planId' });
 Run.belongsTo(Plan, { foreignKey: 'planId', onDelete: 'SET NULL' });
 PlanQuery.belongsTo(Plan, { foreignKey: 'planId', onDelete: cascade });
+
+Run.hasMany(RunSignOff, { foreignKey: 'runId' });
+RunSignOff.belongsTo(Run, { foreignKey: 'runId' });
