@@ -126,6 +126,21 @@ export class RunsController extends Controller {
     });
   }
 
+  /** A run and its run cases in one call: the whole project, a folder (and subfolders) or picked cases. */
+  @Post('with-cases')
+  @SuccessResponse(201, 'Created')
+  @Security('jwt', ['reporter:projectId'])
+  public async createRunWithCases(
+    @Request() req: express.Request,
+    @Query() projectId: Id,
+    @Body() body: service.RunWithCasesBody
+  ): Promise<RunRow> {
+    return guard(INTERNAL, async () => {
+      if (!body.name) throw new HttpError(400, { error: 'Name and projectId are required' });
+      return inWrite(req, (ctx) => service.createRunWithCases(ctx, projectId, body));
+    });
+  }
+
   // a missing projectId is answered by the visible:projectId check (400 'projectId is required')
   @Get()
   @Security('jwt', ['visible:projectId'])

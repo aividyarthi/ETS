@@ -1,7 +1,7 @@
 import { getFilenameFromContentDisposition } from '@/utils/request';
 import { logError } from '@/utils/errorHandler';
 import { CaseType } from '@/types/case';
-import { RunType, RunCaseType } from '@/types/run';
+import { RunType, RunCaseType, CaseSelection } from '@/types/run';
 import Config from '@/config/config';
 import { testRunCaseStatus } from '@/config/selection';
 const apiServer = Config.apiServer;
@@ -74,6 +74,24 @@ async function createRun(jwt: string, projectId: number, name: string, descripti
     logError('Error creating new test run:', error);
     throw error;
   }
+}
+
+/** A run and its run cases in one call; a 400 'No cases to add' is thrown as that message. */
+async function createRunWithCases(
+  jwt: string,
+  projectId: string,
+  body: { name: string; description: string; selection: CaseSelection; assign: 'owner' | number | null }
+): Promise<RunType> {
+  const response = await fetch(`${apiServer}/runs/with-cases?projectId=${projectId}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jwt}` },
+    body: JSON.stringify(body),
+  });
+  if (!response.ok) {
+    const data = await response.json().catch(() => null);
+    throw new Error(data?.error ?? `HTTP error! Status: ${response.status}`);
+  }
+  return response.json();
 }
 
 async function updateRun(jwt: string, updateTestRun: RunType) {
@@ -403,6 +421,7 @@ export {
   fetchRun,
   fetchRuns,
   createRun,
+  createRunWithCases,
   updateRun,
   deleteRun,
   exportRun,

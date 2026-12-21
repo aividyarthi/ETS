@@ -388,7 +388,21 @@
     "update": "Aktualisieren",
     "please_enter": "Bitte Name des Testlaufs eingeben",
     "are_you_sure": "Möchtest du den Testlauf wirklich löschen?",
-    "delete": "Löschen"
+    "delete": "Löschen",
+    "create_test_run": "Create test run",
+    "all_cases_in_project": "All cases in the project",
+    "this_folder_only": "This folder only",
+    "this_folder_and_subfolders": "This folder and its subfolders",
+    "selected_cases": "Selected cases",
+    "shown_cases": "Cases shown in the table",
+    "cases_count": "cases",
+    "assign_to": "Assign to",
+    "case_owners": "Case owners",
+    "one_person": "One person",
+    "nobody": "Nobody",
+    "pick_person": "Pick a person",
+    "search_members": "Search members",
+    "no_cases_to_add": "No cases to add"
   },
   "Run": {
     "back_to_runs": "Zurück zu Testläufen",

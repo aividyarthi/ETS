@@ -10,6 +10,7 @@ import { PriorityMessages } from '@/types/priority';
 import { TestTypeMessages } from '@/types/testType';
 import { TestRunCaseStatusMessages } from '@/types/status';
 import { LocaleCodeType } from '@/types/locale';
+import { CreateRunMessages } from '@/types/run';
 import { TokenContext } from '@/utils/TokenProvider';
 import { createCase } from '@/utils/caseControl';
 import { logError } from '@/utils/errorHandler';
@@ -39,6 +40,7 @@ type Props = {
   priorityMessages: PriorityMessages;
   testTypeMessages: TestTypeMessages;
   runCaseStatusMessages: TestRunCaseStatusMessages;
+  createRunMessages: CreateRunMessages;
   children: ReactNode;
 };
 
