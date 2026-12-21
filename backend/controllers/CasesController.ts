@@ -126,6 +126,10 @@ interface MoveBody {
 }
 
 const INTERNAL = 'Internal Server Error';
+
+class DryRun {
+  constructor(readonly diffs: service.BulkDiff[]) {}
+}
 const MOVE_REQUIRED = { error: 'caseIds(array) and targetFolderId are required' };
 
 function checkMove({ caseIds, targetFolderId }: MoveBody): { caseIds: number[]; targetFolderId: number } {
@@ -237,6 +241,32 @@ export class CasesController extends Controller {
       const { caseIds, targetFolderId } = checkMove(body);
       await inWrite(req, (ctx) => service.cloneCases(ctx, projectId, caseIds, targetFolderId));
       return { message: 'Cases cloned successfully' };
+    });
+  }
+
+  /** One edit across many cases, all or nothing; dryRun answers the same diffs and saves nothing. */
+  @Put('bulk')
+  @Security('jwt', ['developer:projectId'])
+  public async bulkEditCases(
+    @Request() req: express.Request,
+    @Query() projectId: Id,
+    @Body() body: { caseIds: Id[]; changes: service.BulkChanges },
+    @Query() dryRun?: boolean
+  ): Promise<{ diffs: service.BulkDiff[] }> {
+    return guard(INTERNAL, async () => {
+      if (body.caseIds.length === 0) throw new HttpError(400, { error: 'caseIds must not be empty' });
+      try {
+        const diffs = await inWrite(req, async (ctx) => {
+          const result = await service.bulkEditCases(ctx, projectId, body.caseIds, body.changes);
+          // rolls the preview back, so it runs exactly the code the save runs
+          if (dryRun) throw new DryRun(result);
+          return result;
+        });
+        return { diffs };
+      } catch (err) {
+        if (err instanceof DryRun) return { diffs: err.diffs };
+        throw err;
+      }
     });
   }
 

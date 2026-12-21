@@ -25,12 +25,14 @@ import {
   FileUp,
   Filter,
   Forward,
+  Pencil,
   Plus,
   Trash,
 } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import CaseTable, { CaseAction, PICKABLE_COLUMNS } from './CaseTable';
 import CaseMoveDialog from './CaseMoveDialog';
+import BulkEditDialog from './BulkEditDialog';
 import FolderSelect from './FolderSelect';
 import { CaseNavContext } from './CasesLayoutClient';
 import CaseImportDialog from './CaseImportDialog';
@@ -90,6 +92,7 @@ export default function CasesPane({
   const [showFilter, setShowFilter] = useState(false);
   const [isDeleteConfirmDialogOpen, setIsDeleteConfirmDialogOpen] = useState(false);
   const [deleteCaseIds, setDeleteCaseIds] = useState<number[]>([]);
+  const [isBulkEditOpen, setIsBulkEditOpen] = useState(false);
 
   const context = useContext(TokenContext);
   const router = useRouter();
@@ -270,6 +273,18 @@ export default function CasesPane({
           <div className="flex flex-wrap items-center gap-2">
             {selectedKeys.size > 0 && (
               <>
+                <span className="text-sm text-default-500">
+                  {selectedKeys.size} {messages.selected}
+                </span>
+                <Button
+                  startContent={<Pencil size={16} />}
+                  size="sm"
+                  variant="bordered"
+                  isDisabled={isDisabled}
+                  onPress={() => setIsBulkEditOpen(true)}
+                >
+                  {messages.edit}
+                </Button>
                 <Button
                   startContent={<CopyPlus size={16} />}
                   size="sm"
@@ -478,6 +493,21 @@ export default function CasesPane({
         }}
         messages={messages}
         token={context.token.access_token}
+      />
+
+      <BulkEditDialog
+        isOpen={isBulkEditOpen}
+        projectId={projectId}
+        caseIds={Array.from(selectedKeys)}
+        rows={cases.filter((c) => selectedKeys.has(c.id))}
+        onClose={() => setIsBulkEditOpen(false)}
+        onDone={() => {
+          setSelectedKeys(new Set());
+          changed();
+        }}
+        messages={messages}
+        priorityMessages={priorityMessages}
+        testTypeMessages={testTypeMessages}
       />
 
       {!isAll && (

@@ -143,6 +143,26 @@ type CasesMessages = {
   moveTo: string;
   chooseFolder: string;
   untitledCase: string;
+  edit: string;
+  bulkEdit: string;
+  automationStatus: string;
+  automated: string;
+  automationNotRequired: string;
+  cannotBeAutomated: string;
+  obsolete: string;
+  template: string;
+  text: string;
+  step: string;
+  noOwner: string;
+  addTags: string;
+  removeTags: string;
+  multipleValues: string;
+  preview: string;
+  confirm: string;
+  back: string;
+  noChanges: string;
+  casesUpdated: string;
+  changes: string;
 };
 
 type CaseMessages = {

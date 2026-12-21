@@ -9,7 +9,8 @@ import {
 import { sequelize } from '../db.js';
 import { HttpError } from '../http/errors.js';
 import type { Id } from '../http/types.js';
-import { Case, CaseStep, Folder, RunCase, Step, Tags, User } from '../models/index.js';
+import { automationStatus, priorities, templates, testTypes } from '../config/enums.js';
+import { Case, CaseStep, CaseTag, Folder, RunCase, Step, Tags, User } from '../models/index.js';
 import { record, recordChanges, snapshot } from './audit.js';
 import { descendantFolderIds } from './folders.js';
 import { isProjectPerson } from './people.js';
@@ -389,6 +390,110 @@ export async function deleteCases(ctx: WriteContext, projectId: number, caseIds:
   for (const c of cases) {
     await record(ctx, { action: 'case.delete', entityType: 'case', entityId: c.id, projectId, before: snapshot(c) });
   }
+}
+
+/** One bulk edit; an absent key means unchanged. */
+export interface BulkChanges {
+  ownerUserId?: number | null;
+  priority?: number;
+  type?: number;
+  automationStatus?: number;
+  template?: number;
+  addTagIds?: number[];
+  removeTagIds?: number[];
+}
+
+export interface BulkDiff {
+  caseId: number;
+  title: string;
+  changes: Record<string, { from: unknown; to: unknown }>;
+}
+
+const BULK_ENUMS = { priority: priorities, type: testTypes, automationStatus, template: templates } as const;
+
+/** Applies one edit to every listed case, all or nothing; answers each changed case's diff. */
+export async function bulkEditCases(
+  ctx: WriteContext,
+  projectId: number,
+  caseIds: number[],
+  changes: BulkChanges
+): Promise<BulkDiff[]> {
+  const { transaction } = ctx;
+  const fields: Partial<Record<keyof typeof BULK_ENUMS | 'ownerUserId', number | null>> = {};
+  for (const [key, labels] of Object.entries(BULK_ENUMS) as [keyof typeof BULK_ENUMS, readonly string[]][]) {
+    const value = changes[key];
+    if (value === undefined) continue;
+    if (!Number.isInteger(value) || value < 0 || value >= labels.length)
+      throw new HttpError(400, { error: `${key} is not a valid value` });
+    fields[key] = value;
+  }
+  if (changes.ownerUserId !== undefined) {
+    await checkOwner(ctx, projectId, changes.ownerUserId);
+    fields.ownerUserId = changes.ownerUserId;
+  }
+  const add = [...new Set(changes.addTagIds ?? [])];
+  const remove = new Set(changes.removeTagIds ?? []);
+  const named = [...new Set([...add, ...remove])];
+  if (named.length > 0) {
+    const found = await Tags.count({ where: { id: named, projectId }, transaction });
+    if (found !== named.length) throw new HttpError(400, { error: 'Some tags not found' });
+  }
+
+  const unique = [...new Set(caseIds)];
+  const folderId = await projectFolderIds(ctx, projectId);
+  const cases = await Case.findAll({
+    where: { id: unique, folderId },
+    order: [['id', 'ASC']],
+    lock: transaction.LOCK.UPDATE,
+    transaction,
+  });
+  if (cases.length !== unique.length) throw new HttpError(404, { error: 'Some cases not found' });
+  const links = await CaseTag.findAll({ where: { caseId: unique }, transaction });
+
+  const diffs: BulkDiff[] = [];
+  for (const c of cases) {
+    const diff: BulkDiff['changes'] = {};
+    const before: Record<string, unknown> = {};
+    const after: Record<string, unknown> = {};
+    const updates: typeof fields = {};
+    for (const [key, to] of Object.entries(fields) as [keyof typeof fields, number | null][]) {
+      if (c[key] === to) continue;
+      diff[key] = { from: c[key], to };
+      before[key] = c[key];
+      after[key] = updates[key] = to;
+    }
+    const tagsBefore = links
+      .filter((l) => l.caseId === c.id)
+      .map((l) => l.tagId)
+      .sort((a, b) => a - b);
+    const tagsAfter = [...new Set([...tagsBefore, ...add])].filter((id) => !remove.has(id)).sort((a, b) => a - b);
+    const tagsChanged = tagsBefore.join() !== tagsAfter.join();
+    if (tagsChanged) {
+      if (tagsAfter.length > 5) throw new HttpError(400, { error: 'Maximum of 5 tags allowed' });
+      diff.tags = { from: tagsBefore, to: tagsAfter };
+      before.tagIds = tagsBefore;
+      after.tagIds = tagsAfter;
+    }
+    if (Object.keys(diff).length === 0) continue;
+
+    // cast: the enum checks above keep these in range; ownerUserId may be null
+    if (Object.keys(updates).length > 0) await c.update(updates as Partial<InferAttributes<Case>>, { transaction });
+    if (tagsChanged) {
+      const added = tagsAfter.filter((id) => !tagsBefore.includes(id));
+      const removed = tagsBefore.filter((id) => !tagsAfter.includes(id));
+      if (added.length > 0)
+        await CaseTag.bulkCreate(
+          added.map((tagId) => ({ caseId: c.id, tagId })),
+          { transaction }
+        );
+      if (removed.length > 0) await CaseTag.destroy({ where: { caseId: c.id, tagId: removed }, transaction });
+      await touchCase(ctx, c.id);
+    }
+    const entry = { action: 'case.update', entityType: 'case', entityId: c.id, projectId };
+    await record(ctx, { ...entry, before, after: { ...after, bulk: true } });
+    diffs.push({ caseId: c.id, title: c.title, changes: diff });
+  }
+  return diffs;
 }
 
 // The target folder and every case must be in the query project (PR #3).
