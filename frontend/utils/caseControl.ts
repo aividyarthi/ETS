@@ -160,6 +160,36 @@ export async function saveCaseFull(
   return response.json();
 }
 
+/** One bulk edit; an absent key means unchanged. */
+export type BulkChanges = {
+  ownerUserId?: number | null;
+  priority?: number;
+  type?: number;
+  automationStatus?: number;
+  template?: number;
+  addTagIds?: number[];
+  removeTagIds?: number[];
+};
+
+export type BulkDiff = { caseId: number; title: string; changes: Record<string, { from: unknown; to: unknown }> };
+
+/** dryRun answers the diffs the edit would make and saves nothing. */
+export async function bulkEditCases(
+  jwt: string,
+  projectId: number,
+  caseIds: number[],
+  changes: BulkChanges,
+  dryRun: boolean
+): Promise<{ diffs: BulkDiff[] }> {
+  const response = await fetch(`${apiServer}/cases/bulk?projectId=${projectId}${dryRun ? '&dryRun=true' : ''}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jwt}` },
+    body: JSON.stringify({ caseIds, changes }),
+  });
+  if (!response.ok) throw new Error(`HTTP error! Status: ${response.status}`, { cause: response.status });
+  return response.json();
+}
+
 export async function moveCases(jwt: string, moveCaseIds: number[], targetFolderId: number, projectId: number) {
   const fetchOptions = {
     method: 'PUT',
