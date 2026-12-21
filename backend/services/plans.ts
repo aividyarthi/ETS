@@ -1,0 +1,189 @@
+import { QueryTypes } from 'sequelize';
+import { sequelize } from '../db.js';
+import { automationStatus, priorities, testTypes } from '../config/enums.js';
+import { HttpError } from '../http/errors.js';
+import { Case, Folder, Plan, PlanQuery, Tags, User, type PlanConditions, type PlanQueryKind } from '../models/index.js';
+import type { WriteContext } from './context.js';
+import { descendantFolderIds } from './folders.js';
+import { isProjectPerson } from './people.js';
+
+export type { PlanConditions };
+
+export type QueryInput =
+  | { kind: 'list'; title?: string; caseIds: number[] }
+  | { kind: 'folders'; title?: string; folderIds: number[] }
+  | { kind: 'conditions'; title?: string; conditions: PlanConditions };
+
+export interface QueryRow {
+  kind: PlanQueryKind;
+  title: string;
+  caseIds: number[];
+  folderIds: number[];
+  conditions: PlanConditions;
+}
+
+export type ResolvedCase = { caseId: number; queryIds: number[] };
+
+const enums = { priority: priorities, type: testTypes, automationStatus } as const;
+const labels = { priority: 'Priority', type: 'Type', automationStatus: 'Automation' } as const;
+const conditionKeys = ['priority', 'type', 'automationStatus', 'ownerUserId', 'tagIds', 'folderIds'] as const;
+
+const bad = (error: string) => new HttpError(400, { error });
+const outside = (field: string) => bad(`${field} has a value outside this project`);
+const unique = <T>(values: T[]) => [...new Set(values)];
+const isId = (v: unknown): v is number => Number.isInteger(v) && (v as number) > 0;
+// 'smokeSanity' -> 'Smoke sanity', 'automation-not-required' -> 'Automation not required'
+const words = (code: string) => {
+  const s = code.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/-/g, ' ').toLowerCase();
+  return s.charAt(0).toUpperCase() + s.slice(1);
+};
+
+function idList(field: string, values: unknown): number[] {
+  if (!Array.isArray(values) || !values.every(isId)) throw bad(`${field} must be a list of ids`);
+  return unique(values);
+}
+
+/** The project's live folders whose ids are all in the project, by id; 400 otherwise. */
+async function projectFolders(ctx: WriteContext | null, projectId: number, field: string, ids: number[]) {
+  const folders = await Folder.findAll({ where: { id: ids, projectId }, transaction: ctx?.transaction });
+  if (folders.length !== ids.length) throw outside(field);
+  const byId = new Map(folders.map((f) => [f.id, f.name]));
+  return ids.map((id) => byId.get(id) as string);
+}
+
+/** Checks a query against its project and returns the row to store, with a default title. */
+export async function validateQuery(ctx: WriteContext | null, projectId: number, q: QueryInput): Promise<QueryRow> {
+  const transaction = ctx?.transaction;
+  const given = typeof q?.title === 'string' ? q.title.trim() : '';
+  const row = (kind: PlanQueryKind, title: string, rest: Partial<QueryRow>): QueryRow => ({
+    kind, title: given || title, caseIds: [], folderIds: [], conditions: {}, ...rest,
+  });
+
+  if (q?.kind === 'list') {
+    const caseIds = idList('caseIds', q.caseIds);
+    if (caseIds.length === 0) throw bad('The query is empty');
+    // a deleted case may stay on a list (it drops out when resolved); it must still be one of the project's
+    const found = await Case.count({
+      where: { id: caseIds },
+      include: [{ model: Folder, where: { projectId }, paranoid: false, attributes: [] }],
+      paranoid: false,
+      transaction,
+    });
+    if (found !== caseIds.length) throw outside('caseIds');
+    return row('list', 'List', { caseIds });
+  }
+
+  if (q?.kind === 'folders') {
+    const folderIds = idList('folderIds', q.folderIds);
+    if (folderIds.length === 0) throw bad('The query is empty');
+    const names = await projectFolders(ctx, projectId, 'folderIds', folderIds);
+    return row('folders', `Folders: ${names.join(', ')}`, { folderIds });
+  }
+
+  if (q?.kind === 'conditions') {
+    const input = (q.conditions ?? {}) as Record<string, unknown>;
+    const conditions: PlanConditions = {};
+    const parts: string[] = [];
+    for (const key of conditionKeys) {
+      const values = input[key];
+      if (values === undefined || (Array.isArray(values) && values.length === 0)) continue;
+      if (!Array.isArray(values)) throw bad(`${key} must be a list`);
+      if (key === 'priority' || key === 'type' || key === 'automationStatus') {
+        const codes = enums[key];
+        if (!values.every((v) => Number.isInteger(v) && v >= 0 && v < codes.length)) throw bad(`${key} has an unknown value`);
+        conditions[key] = unique(values as number[]);
+        parts.push(`${labels[key]} is ${conditions[key].map((v) => words(codes[v])).join(' or ')}`);
+      } else if (key === 'ownerUserId') {
+        const owners = unique(values as unknown[]);
+        if (!owners.every((v) => v === null || isId(v))) throw bad('ownerUserId must be a list of ids or null');
+        const people = owners.filter((v): v is number => v !== null);
+        for (const userId of people) {
+          if (!(await isProjectPerson(ctx, projectId, userId))) throw outside('ownerUserId');
+        }
+        const names = new Map(
+          (await User.findAll({ where: { id: people }, attributes: ['id', 'username'], transaction })).map((u) => [u.id, u.username])
+        );
+        conditions.ownerUserId = owners as (number | null)[];
+        parts.push(`Owner is ${conditions.ownerUserId.map((v) => (v === null ? 'nobody' : names.get(v))).join(' or ')}`);
+      } else if (key === 'tagIds') {
+        const tagIds = idList('tagIds', values);
+        const tags = await Tags.findAll({ where: { id: tagIds, projectId }, transaction });
+        if (tags.length !== tagIds.length) throw outside('tagIds');
+        const names = new Map(tags.map((t) => [t.id, t.name]));
+        conditions.tagIds = tagIds;
+        parts.push(`Tags has any of ${tagIds.map((id) => names.get(id)).join(', ')}`);
+      } else {
+        const folderIds = idList('folderIds', values);
+        const names = await projectFolders(ctx, projectId, 'folderIds', folderIds);
+        conditions.folderIds = folderIds;
+        parts.push(`Folder is ${names.join(' or ')}`);
+      }
+    }
+    if (parts.length === 0) throw bad('The query is empty');
+    return row('conditions', parts.join(' and '), { conditions });
+  }
+
+  throw bad('kind must be list, folders or conditions');
+}
+
+/**
+ * Each live case of the project that any query matches, once, with the ids of the queries that match it.
+ * One statement: a UNION ALL of one SELECT per query; every value is a replacement.
+ */
+export async function resolveQueries(
+  projectId: number,
+  queries: (Pick<QueryRow, 'kind' | 'caseIds' | 'folderIds' | 'conditions'> & { id: number })[]
+): Promise<ResolvedCase[]> {
+  if (queries.length === 0) return [];
+  const folders = await Folder.findAll({ where: { projectId }, attributes: ['id', 'parentFolderId'] });
+  const replacements: Record<string, unknown> = { projectId };
+  let n = 0;
+  const bind = (value: unknown) => {
+    const name = `v${n++}`;
+    replacements[name] = value;
+    return `:${name}`;
+  };
+  // an empty set matches nothing (IN () is not valid SQL)
+  const inSet = (column: string, ids: number[]) => (ids.length ? `${column} IN (${bind(ids)})` : 'FALSE');
+  const expand = (ids: number[]) => descendantFolderIds(folders, ids);
+
+  const selects = queries.map((q) => {
+    const where: string[] = [];
+    if (q.kind === 'list') where.push(inSet('c.id', q.caseIds));
+    else if (q.kind === 'folders') where.push(inSet('c."folderId"', expand(q.folderIds)));
+    else {
+      const c = q.conditions;
+      for (const key of ['priority', 'type', 'automationStatus'] as const) {
+        if (c[key]?.length) where.push(inSet(`c."${key}"`, c[key]));
+      }
+      if (c.ownerUserId?.length) {
+        const people = c.ownerUserId.filter((v): v is number => v !== null);
+        const either = [...(people.length ? [inSet('c."ownerUserId"', people)] : [])];
+        if (c.ownerUserId.includes(null)) either.push('c."ownerUserId" IS NULL');
+        where.push(`(${either.join(' OR ')})`);
+      }
+      if (c.tagIds?.length) {
+        where.push(`EXISTS (SELECT 1 FROM "caseTags" ct WHERE ct."caseId" = c.id AND ${inSet('ct."tagId"', c.tagIds)})`);
+      }
+      if (c.folderIds?.length) where.push(inSet('c."folderId"', expand(c.folderIds)));
+      if (where.length === 0) where.push('FALSE'); // a stored query with no conditions matches nothing
+    }
+    return `SELECT c.id AS "caseId", ${bind(q.id)}::int AS "queryId"
+      FROM cases c JOIN folders f ON f.id = c."folderId"
+      WHERE f."projectId" = :projectId AND c."deletedAt" IS NULL AND f."deletedAt" IS NULL AND ${where.join(' AND ')}`;
+  });
+
+  return sequelize.query<ResolvedCase>(
+    `SELECT "caseId", array_agg(DISTINCT "queryId" ORDER BY "queryId") AS "queryIds"
+     FROM (${selects.join('\nUNION ALL\n')}) matches GROUP BY "caseId" ORDER BY "caseId"`,
+    { replacements, type: QueryTypes.SELECT }
+  );
+}
+
+/** The plan's cases, worked out now from its live queries. */
+export async function resolvePlan(planId: number): Promise<ResolvedCase[]> {
+  const plan = await Plan.findByPk(planId);
+  if (!plan) throw new HttpError(404, 'Plan not found');
+  const queries = await PlanQuery.findAll({ where: { planId }, order: [['id', 'ASC']] });
+  return resolveQueries(plan.projectId, queries);
+}
