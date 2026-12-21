@@ -51,6 +51,30 @@ type PlanListRowType = {
 
 type PlanCaseRowType = CaseTableRowType & { origins: number[] };
 
+/** GET /plans/{planId}/overview */
+type PlanOverviewType = {
+  plan: {
+    id: number;
+    title: string;
+    description: string | null;
+    createdByUserId: number | null;
+    createdByName: string | null;
+    createdAt: string;
+  };
+  caseCount: number;
+  projectCaseCount: number;
+  runs: {
+    id: number;
+    name: string;
+    state: number | null;
+    createdAt: string;
+    updatedAt: string;
+    total: number;
+    counts: Record<number, number>;
+  }[];
+  failureGrid: { runIds: number[]; cases: { caseId: number; title: string; failCount: number; cells: (number | null)[] }[] };
+};
+
 type PlansMessages = {
   planList: string;
   newPlan: string;
@@ -101,6 +125,20 @@ type PlansMessages = {
   selectedCases: string;
   chooseAtLeastOne: string;
   planCopied: string;
+  createdBy: string;
+  coverage: string;
+  coverageSentence: string;
+  covered: string;
+  notCovered: string;
+  failureGrid: string;
+  hidePassed: string;
+  notInRun: string;
+  runs: string;
+  onlyOpenRuns: string;
+  name: string;
+  state: string;
+  progress: string;
+  noRuns: string;
 };
 
 export type {
@@ -113,4 +151,5 @@ export type {
   PlanListRowType,
   PlanCaseRowType,
   PlansMessages,
+  PlanOverviewType,
 };

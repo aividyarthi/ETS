@@ -54,5 +54,20 @@ export async function getPlansMessages(): Promise<PlansMessages> {
     selectedCases: t('selected_cases'),
     chooseAtLeastOne: t('choose_at_least_one'),
     planCopied: t('plan_copied'),
+    createdBy: t('created_by'),
+    coverage: t('coverage'),
+    // placeholders {covered}, {total} and {percent} are filled in on the client
+    coverageSentence: t.raw('coverage_sentence') as string,
+    covered: t('covered'),
+    notCovered: t('not_covered'),
+    failureGrid: t('failure_grid'),
+    hidePassed: t('hide_passed'),
+    notInRun: t('not_in_run'),
+    runs: t('runs'),
+    onlyOpenRuns: t('only_open_runs'),
+    name: t('name'),
+    state: t('state'),
+    progress: t('progress'),
+    noRuns: t('no_runs'),
   };
 }

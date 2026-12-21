@@ -5,6 +5,7 @@ type RunType = {
   description: string;
   state: number;
   projectId: number;
+  planId: number | null;
   createdAt: string;
   updatedAt: string;
   RunCases?: RunCaseType[];
@@ -35,7 +36,8 @@ type ProgressSeriesType = {
 type CaseSelection =
   | { kind: 'project' }
   | { kind: 'folder'; folderId: number; subfolders: boolean }
-  | { kind: 'cases'; caseIds: number[] };
+  | { kind: 'cases'; caseIds: number[] }
+  | { kind: 'plan'; planId: number };
 
 type CreateRunMessages = {
   createTestRun: string;
@@ -129,6 +131,7 @@ type RunMessages = {
   filterByAssignee: string;
   selectAssignee: string;
   searchAssignee: string;
+  fromPlan: string;
 };
 
 type RunDetailMessages = {

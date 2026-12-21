@@ -24,6 +24,7 @@ const defaultRun = {
   description: '',
   state: 0,
   projectId: 0,
+  planId: null,
   createdAt: '',
   updatedAt: '',
 };

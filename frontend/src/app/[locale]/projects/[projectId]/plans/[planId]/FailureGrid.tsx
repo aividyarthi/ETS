@@ -1,0 +1,62 @@
+import { useState } from 'react';
+import { Switch } from '@heroui/react';
+import { runCaseStatusColors } from '../../runs/[runId]/RunCaseStatus';
+import { testRunCaseStatus } from '@/config/selection';
+import { PlanOverviewType, PlansMessages } from '@/types/plan';
+import { TestRunCaseStatusMessages } from '@/types/status';
+
+type Props = {
+  grid: PlanOverviewType['failureGrid'];
+  runNames: Map<number, string>;
+  messages: PlansMessages;
+  runCaseStatusMessages: TestRunCaseStatusMessages;
+};
+
+/** One row per run (newest first), one column per case (worst first); each cell is the case's status in that run. */
+export default function FailureGrid({ grid, runNames, messages, runCaseStatusMessages }: Props) {
+  const [hidePassed, setHidePassed] = useState(false);
+  const cases = hidePassed ? grid.cases.filter((c) => c.failCount > 0) : grid.cases;
+  const label = (status: number | null) =>
+    status === null ? messages.notInRun : runCaseStatusMessages[testRunCaseStatus[status].uid];
+
+  return (
+    <div className="flex flex-col gap-2">
+      <Switch size="sm" isSelected={hidePassed} onValueChange={setHidePassed} data-testid="hide-passed">
+        {messages.hidePassed}
+      </Switch>
+      <div className="overflow-x-auto">
+        <table className="text-xs border-separate border-spacing-1" data-testid="failure-grid">
+          <thead>
+            <tr>
+              <th />
+              {cases.map((c) => (
+                <th key={c.caseId} className="font-normal text-default-500" title={c.title}>
+                  {c.caseId}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {grid.runIds.map((runId, i) => (
+              <tr key={runId}>
+                <th className="font-normal text-start pe-2 whitespace-nowrap max-w-48 truncate">{runNames.get(runId)}</th>
+                {cases.map((c) => {
+                  const status = c.cells[i];
+                  return (
+                    <td
+                      key={c.caseId}
+                      title={`${c.title} · ${runNames.get(runId)}: ${label(status)}`}
+                      aria-label={label(status)}
+                      className="w-5 h-5 min-w-5 rounded-sm border border-default-200"
+                      style={{ backgroundColor: status === null ? 'transparent' : runCaseStatusColors[status] }}
+                    />
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}

@@ -1,8 +1,10 @@
-import { QueryTypes } from 'sequelize';
+import { QueryTypes, type Transaction } from 'sequelize';
 import { sequelize } from '../db.js';
 import { automationStatus, priorities, testTypes } from '../config/enums.js';
 import { HttpError } from '../http/errors.js';
-import { Case, Folder, Plan, PlanQuery, Tags, User, type PlanConditions, type PlanQueryKind } from '../models/index.js';
+import {
+  Case, Folder, Plan, PlanQuery, Run, Tags, User, type PlanConditions, type PlanQueryKind,
+} from '../models/index.js';
 import { record, recordChanges, snapshot } from './audit.js';
 import { caseTableRows } from './cases.js';
 import type { WriteContext } from './context.js';
@@ -29,6 +31,10 @@ export type ResolvedCase = { caseId: number; queryIds: number[] };
 const enums = { priority: priorities, type: testTypes, automationStatus } as const;
 const labels = { priority: 'Priority', type: 'Type', automationStatus: 'Automation' } as const;
 const conditionKeys = ['priority', 'type', 'automationStatus', 'ownerUserId', 'tagIds', 'folderIds'] as const;
+
+/** A run is open unless it is done (4) or closed (5). */
+const CLOSED_RUN_STATES = [4, 5];
+const FAILING = [2, 3]; // failed, retest
 
 const bad = (error: string) => new HttpError(400, { error });
 const outside = (field: string) => bad(`${field} has a value outside this project`);
@@ -134,10 +140,11 @@ export async function validateQuery(ctx: WriteContext | null, projectId: number,
  */
 export async function resolveQueries(
   projectId: number,
-  queries: (Pick<QueryRow, 'kind' | 'caseIds' | 'folderIds' | 'conditions'> & { id: number })[]
+  queries: (Pick<QueryRow, 'kind' | 'caseIds' | 'folderIds' | 'conditions'> & { id: number })[],
+  transaction?: Transaction
 ): Promise<ResolvedCase[]> {
   if (queries.length === 0) return [];
-  const folders = await Folder.findAll({ where: { projectId }, attributes: ['id', 'parentFolderId'] });
+  const folders = await Folder.findAll({ where: { projectId }, attributes: ['id', 'parentFolderId'], transaction });
   const replacements: Record<string, unknown> = { projectId };
   let n = 0;
   const bind = (value: unknown) => {
@@ -178,7 +185,7 @@ export async function resolveQueries(
   return sequelize.query<ResolvedCase>(
     `SELECT "caseId", array_agg(DISTINCT "queryId" ORDER BY "queryId") AS "queryIds"
      FROM (${selects.join('\nUNION ALL\n')}) matches GROUP BY "caseId" ORDER BY "caseId"`,
-    { replacements, type: QueryTypes.SELECT }
+    { replacements, type: QueryTypes.SELECT, transaction }
   );
 }
 
@@ -307,14 +314,27 @@ export async function deleteQuery(ctx: WriteContext, planId: number, queryId: nu
 
 // ---- reads
 
-/** The project's plans, newest first, each with its live case count. */
+/** The project's plans, newest first, each with its live case count, open runs and newest run date. */
 export async function listPlans(projectId: number) {
   const plans = await Plan.findAll({ where: { projectId }, order: [['id', 'DESC']] });
   // shortcut: one resolve per plan; batch into one statement if a project keeps more than a few dozen plans
   const counts = await Promise.all(plans.map(async (p) => (await resolvePlan(p.id)).length));
+  const runStats = new Map(
+    (plans.length
+      ? await sequelize.query<{ planId: number; openRunCount: number; lastRunAt: Date }>(
+          `SELECT "planId",
+             COUNT(*) FILTER (WHERE state IS NULL OR state NOT IN (:closed))::int AS "openRunCount",
+             MAX("createdAt") AS "lastRunAt"
+           FROM runs WHERE "planId" IN (:planIds) AND "deletedAt" IS NULL GROUP BY "planId"`,
+          { replacements: { planIds: plans.map((p) => p.id), closed: CLOSED_RUN_STATES }, type: QueryTypes.SELECT }
+        )
+      : []
+    ).map((r) => [r.planId, r])
+  );
   return plans.map((p, i) => ({
     id: p.id, title: p.title, description: p.description, caseCount: counts[i],
-    openRunCount: 0, lastRunAt: null as Date | null, // runs carry no planId until runs-from-plans
+    openRunCount: runStats.get(p.id)?.openRunCount ?? 0,
+    lastRunAt: runStats.get(p.id)?.lastRunAt ?? null,
     createdAt: p.createdAt, updatedAt: p.updatedAt,
   }));
 }
@@ -342,4 +362,67 @@ export async function previewQuery(projectId: number, q: QueryInput) {
   const row = await validateQuery(null, projectId, q);
   const resolved = await resolveQueries(projectId, [{ ...row, id: 0 }]);
   return caseTableRows(projectId, resolved.map((r) => r.caseId));
+}
+
+/** Details, coverage, every live run made from the plan (newest first) and the failure grid over the newest `gridRuns`. */
+export async function planOverview(planId: number, gridRuns = 10) {
+  if (!Number.isInteger(gridRuns) || gridRuns < 1 || gridRuns > 50) throw bad('runs must be between 1 and 50');
+  const plan = await Plan.findByPk(planId);
+  if (!plan) throw new HttpError(404, 'Plan not found');
+  const creator = plan.createdByUserId ? await User.findByPk(plan.createdByUserId, { attributes: ['username'] }) : null;
+  const caseCount = (await resolvePlan(planId)).length;
+  const projectCaseCount = await Case.count({
+    include: [{ model: Folder, where: { projectId: plan.projectId }, attributes: [] }],
+  });
+  const runs = await Run.findAll({ where: { planId }, order: [['createdAt', 'DESC'], ['id', 'DESC']] });
+  const runIds = runs.map((r) => r.id);
+  const gridIds = runIds.slice(0, gridRuns);
+  const select = <T extends object>(sql: string, ids: number[]) =>
+    ids.length ? sequelize.query<T>(sql, { replacements: { ids }, type: QueryTypes.SELECT }) : Promise.resolve([] as T[]);
+  const tallies = await select<{ runId: number; status: number; n: number }>(
+    `SELECT "runId", status, COUNT(*)::int AS n FROM "runCases"
+     WHERE "runId" IN (:ids) AND "deletedAt" IS NULL GROUP BY "runId", status`,
+    runIds
+  );
+  // only the grid's runs: a plan run nightly by CI keeps every older run too
+  const statuses = await select<{ runId: number; caseId: number; status: number; title: string }>(
+    // deleted cases included: a run's results stay evidence
+    `SELECT rc."runId", rc."caseId", rc.status, c.title
+     FROM "runCases" rc JOIN cases c ON c.id = rc."caseId"
+     WHERE rc."runId" IN (:ids) AND rc."deletedAt" IS NULL`,
+    gridIds
+  );
+
+  const counts = new Map(runIds.map((id) => [id, {} as Record<number, number>]));
+  for (const t of tallies) (counts.get(t.runId) as Record<number, number>)[t.status] = t.n;
+
+  const column = new Map(gridIds.map((id, i) => [id, i]));
+  const rows = new Map<number, { caseId: number; title: string; failCount: number; cells: (number | null)[] }>();
+  for (const s of statuses) {
+    const i = column.get(s.runId) as number;
+    let row = rows.get(s.caseId);
+    if (!row) rows.set(s.caseId, (row = { caseId: s.caseId, title: s.title, failCount: 0, cells: gridIds.map(() => null) }));
+    row.cells[i] = s.status;
+    if (FAILING.includes(s.status)) row.failCount++;
+  }
+
+  return {
+    plan: {
+      id: plan.id, title: plan.title, description: plan.description, createdByUserId: plan.createdByUserId,
+      createdByName: creator?.username ?? null, createdAt: plan.createdAt,
+    },
+    caseCount,
+    projectCaseCount,
+    runs: runs.map((r) => {
+      const c = counts.get(r.id) as Record<number, number>;
+      return {
+        id: r.id, name: r.name, state: r.state, createdAt: r.createdAt, updatedAt: r.updatedAt,
+        total: Object.values(c).reduce((a, b) => a + b, 0), counts: c,
+      };
+    }),
+    failureGrid: {
+      runIds: gridIds,
+      cases: [...rows.values()].sort((a, b) => b.failCount - a.failCount || a.caseId - b.caseId),
+    },
+  };
 }

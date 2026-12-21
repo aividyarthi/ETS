@@ -5,6 +5,7 @@ import { BRAND } from '@/config/brand';
 import { getPlansMessages } from '@/utils/plansMessages';
 import { getCaseTableMessages } from '@/utils/caseTableMessages';
 import { getHistoryMessages } from '@/utils/historyMessages';
+import { getCreateRunMessages } from '@/utils/createRunMessages';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: LocaleCodeType }> }) {
   const { locale } = await params;
@@ -22,6 +23,7 @@ export default async function Page({
 }) {
   const { projectId, planId, locale } = await params;
   const caseTable = await getCaseTableMessages();
+  const rst = await getTranslations('RunStatus');
   return (
     <PlanPage
       projectId={projectId}
@@ -33,6 +35,15 @@ export default async function Page({
       testTypeMessages={caseTable.testTypeMessages}
       runCaseStatusMessages={caseTable.runCaseStatusMessages}
       historyMessages={await getHistoryMessages()}
+      createRunMessages={await getCreateRunMessages()}
+      runStatusMessages={{
+        new: rst('new'),
+        inProgress: rst('inProgress'),
+        underReview: rst('underReview'),
+        rejected: rst('rejected'),
+        done: rst('done'),
+        closed: rst('closed'),
+      }}
     />
   );
 }

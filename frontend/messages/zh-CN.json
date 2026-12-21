@@ -365,7 +365,21 @@
     "never": "Never",
     "selected_cases": "Selected cases",
     "choose_at_least_one": "Choose at least one value",
-    "plan_copied": "Plan duplicated"
+    "plan_copied": "Plan duplicated",
+    "created_by": "Created by",
+    "coverage": "Coverage",
+    "coverage_sentence": "This plan covers {covered} of {total} test cases ({percent}%)",
+    "covered": "In this plan",
+    "not_covered": "Not in this plan",
+    "failure_grid": "Failure grid",
+    "hide_passed": "Hide passed cases",
+    "not_in_run": "Not in this run",
+    "runs": "Runs from this plan",
+    "only_open_runs": "Only open runs",
+    "name": "Name",
+    "state": "State",
+    "progress": "Progress",
+    "no_runs": "No runs from this plan yet"
   },
   "Case": {
     "back_to_cases": "返回测试用例列表",
@@ -506,7 +520,8 @@
     "assign_selected": "分配所选",
     "filter_by_assignee": "按负责人筛选",
     "select_assignee": "选择负责人",
-    "search_assignee": "搜索…"
+    "search_assignee": "搜索…",
+    "from_plan": "From plan"
   },
   "Comments": {
     "comments": "评论",
