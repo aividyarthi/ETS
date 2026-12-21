@@ -44,6 +44,11 @@ type Props = {
   onIncludeCase: (includeCaseId: number) => void;
   onExcludeCase: (excludeCaseId: number) => void;
   onAssignCase: (runCaseId: number, userId: number | null) => void;
+  /** Run view: a row was clicked, open its case in the side panel. */
+  onOpenCase: (caseId: number) => void;
+  /** The case ids in the table's current order, for Prev/Next and Execute run. */
+  onOrderChange: (caseIds: number[]) => void;
+  openCaseId: number | null;
   messages: RunMessages;
   testRunCaseStatusMessages: TestRunCaseStatusMessages;
   priorityMessages: PriorityMessages;
@@ -65,6 +70,9 @@ export default function TestCaseSelector({
   onIncludeCase,
   onExcludeCase,
   onAssignCase,
+  onOpenCase,
+  onOrderChange,
+  openCaseId,
   messages,
   testRunCaseStatusMessages,
   priorityMessages,
@@ -136,6 +144,8 @@ export default function TestCaseSelector({
     });
   }, [sortDescriptor, cases]);
 
+  useEffect(() => onOrderChange(sortedItems.map((c) => c.id)), [sortedItems, onOrderChange]);
+
   const notIncludedCaseClass = 'text-neutral-200 dark:text-neutral-600';
 
   const isCaseIncluded = (testCase: CaseType) => {
@@ -160,7 +170,7 @@ export default function TestCaseSelector({
         return (
           <div className={isIncluded ? '' : notIncludedCaseClass}>
             <Link
-              href={`/projects/${projectId}/runs/${runId}/cases/${testCase.id}`}
+              href={`/projects/${projectId}/runs/${runId}?case=${testCase.id}`}
               locale={locale}
               className={`${NextUiLinkClasses} block max-w-24 truncate`}
               onPointerDown={(e) => e.stopPropagation()}
@@ -258,7 +268,7 @@ export default function TestCaseSelector({
           <div className={isIncluded ? '' : notIncludedCaseClass}>
             {isIncluded && commentCount > 0 ? (
               <Link
-                href={`/projects/${projectId}/runs/${runId}/cases/${testCase.id}?tab=comments`}
+                href={`/projects/${projectId}/runs/${runId}?case=${testCase.id}&tab=comments`}
                 locale={locale}
                 className="flex items-center gap-1"
                 onPointerDown={(e) => e.stopPropagation()}
@@ -347,6 +357,7 @@ export default function TestCaseSelector({
         sortDescriptor={sortDescriptor}
         onSelectionChange={handleSelectionChange}
         onSortChange={setSortDescriptor}
+        onRowAction={view === 'run' ? (key) => onOpenCase(Number(key)) : undefined}
       >
         <TableHeader columns={headerColumns}>
           {(column) => (
@@ -361,7 +372,10 @@ export default function TestCaseSelector({
         </TableHeader>
         <TableBody emptyContent={messages.noCasesFound}>
           {sortedItems.map((item) => (
-            <TableRow key={item.id} className={isCaseIncluded(item) ? '' : notIncludedCaseClass}>
+            <TableRow
+              key={item.id}
+              className={`${isCaseIncluded(item) ? '' : notIncludedCaseClass} ${view === 'run' ? 'cursor-pointer' : ''} ${item.id === openCaseId ? 'bg-primary-50' : ''}`}
+            >
               {headerColumns.map((column) => (
                 <TableCell key={column.uid}>{renderCell(item, column.uid)}</TableCell>
               ))}

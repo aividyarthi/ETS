@@ -19,7 +19,7 @@ import {
 } from '@tsoa/runtime';
 import { HttpError, guard } from '../http/errors.js';
 import type { Id } from '../http/types.js';
-import { Case, Folder, Run, RunCase, User } from '../models/index.js';
+import { Case, Folder, Run, RunCase, RunCaseStep, User } from '../models/index.js';
 import { contentDisposition, toSafeFileName } from '../config/contentDisposition.js';
 import { automationStatus, priorities, testRunCaseStatus, testRunStatus, testTypes } from '../config/enums.js';
 import { inWrite } from '../services/context.js';
@@ -44,6 +44,23 @@ interface RunRow {
 interface ExportedRunCase extends RunCaseRow {
   Case: CaseWithTags;
   testedBy: { id: number; username: string } | null;
+  /** Step results, in step order. */
+  RunCaseSteps: ExportedStep[];
+}
+
+interface ExportedStep {
+  id: number;
+  runCaseId: number;
+  stepId: number;
+  stepNo: number;
+  stepText: string | null;
+  expectedText: string | null;
+  status: number;
+  testedByUserId: number | null;
+  testedAt: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+  deletedAt: Date | null;
 }
 
 const INTERNAL = 'Internal Server Error';
@@ -109,12 +126,13 @@ export class RunsController extends Controller {
 
       const runCases = (await RunCase.findAll({
         where: { runId },
-        order: [['id', 'ASC']],
         // paranoid: false keeps a deleted case's results in the export, marked by deletedAt
         include: [
           { model: Case, paranoid: false, include: [tagInclude(undefined)] },
           { model: User, as: 'testedBy', attributes: ['id', 'username'] },
+          { model: RunCaseStep },
         ],
+        order: [['id', 'ASC'], [RunCaseStep, 'stepNo', 'ASC']],
       })) as unknown as ExportedRunCase[];
 
       if (type === 'xml') {

@@ -1,5 +1,6 @@
 'use client';
 import { useState, useEffect, useContext } from 'react';
+import { useSearchParams } from 'next/navigation';
 import {
   Button,
   Input,
@@ -37,6 +38,10 @@ import {
   Undo2,
   Trash2,
   CircleCheckBig,
+  Play,
+  UserCheck,
+  PanelLeftOpen,
+  PanelLeftClose,
 } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { NodeApi, Tree } from 'react-arborist';
@@ -58,6 +63,8 @@ import TestCaseSelector from './TestCaseSelector';
 import AssigneePicker from './AssigneePicker';
 import RunCaseStatus from './RunCaseStatus';
 import TestRunFilter from './TestRunFilter';
+import RunCasePanel from './RunCasePanel';
+import ResizablePanes from '@/components/ResizablePane';
 import DeleteConfirmDialog from '@/components/DeleteConfirmDialog';
 import { Link, NextUiLinkClasses, useRouter } from '@/src/i18n/routing';
 import { RESULT_ORDER, testRunCaseStatus, testRunStatus } from '@/config/selection';
@@ -75,6 +82,8 @@ import { logError } from '@/utils/errorHandler';
 import TreeItem from '@/components/TreeItem';
 import History from '@/components/History';
 import type { HistoryMessages } from '@/types/audit';
+import type { CommentMessages } from '@/types/comment';
+import type { AttachmentMessages } from '@/types/attachment';
 import { buildFolderTree } from '@/utils/buildFolderTree';
 
 const defaultTestRun = {
@@ -97,6 +106,8 @@ type Props = {
   testRunCaseStatusMessages: TestRunCaseStatusMessages;
   priorityMessages: PriorityMessages;
   testTypeMessages: TestTypeMessages;
+  commentMessages: CommentMessages;
+  attachmentMessages: AttachmentMessages;
   historyMessages: HistoryMessages;
   locale: string;
 };
@@ -111,6 +122,8 @@ export default function RunEditor({
   testRunCaseStatusMessages,
   priorityMessages,
   testTypeMessages,
+  commentMessages,
+  attachmentMessages,
   historyMessages,
   locale,
 }: Props) {
@@ -134,7 +147,12 @@ export default function RunEditor({
   const [members, setMembers] = useState<MemberType[]>([]);
   const [view, setView] = useState<'run' | 'add'>('run');
   const [isRemoveOpen, setIsRemoveOpen] = useState(false);
+  // the table's current order (folder, filters, sort): Prev/Next and Execute run walk it
+  const [orderedIds, setOrderedIds] = useState<number[]>([]);
+  const [showTree, setShowTree] = useState(true);
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const openCaseId = Number(searchParams.get('case')) || null;
   const isManager = tokenContext.isProjectManager(Number(projectId));
   const isReporter = tokenContext.isProjectReporter(Number(projectId));
 
@@ -145,7 +163,7 @@ export default function RunEditor({
   };
 
   // not show warning when navigating to test case detail page
-  useFormGuard(isDirty, messages.areYouSureLeave, [`/projects/${projectId}/runs/${runId}/cases/\\d+`]);
+  useFormGuard(isDirty, messages.areYouSureLeave, [`/projects/${projectId}/runs/${runId}\\?case=\\d+`]);
 
   const fetchRunAndStatusCount = async () => {
     const { run, statusCounts } = await fetchRun(tokenContext.token.access_token, Number(runId));
@@ -394,6 +412,39 @@ export default function RunEditor({
   };
 
   // **************************************************************************
+  // Side panel (?case=)
+  // **************************************************************************
+  const runPath = `/projects/${projectId}/runs/${runId}`;
+  const openCase = (caseId: number) => router.replace(`${runPath}?case=${caseId}`, { scroll: false });
+  const closeCase = () => router.replace(runPath, { scroll: false });
+  const openRunCase = testCases.find((tc) => tc.id === openCaseId && isInRun(tc))?.RunCases?.[0];
+  const openIndex = orderedIds.indexOf(openCaseId ?? 0);
+  const isPanelOpen = view === 'run' && !!openCaseId && !!openRunCase;
+
+  // the tree folds away while the panel is open; the toggle brings it back
+  useEffect(() => setShowTree(!isPanelOpen), [isPanelOpen]);
+
+  const executeRun = () => {
+    const firstUntested = orderedIds.find((id) => testCases.find((tc) => tc.id === id)?.RunCases?.[0]?.status === 0);
+    const first = firstUntested ?? orderedIds[0];
+    if (first) openCase(first);
+  };
+
+  const onPanelResult = (row: RunCaseType) => {
+    const user = tokenContext.token.user;
+    const me = user?.id ? { id: user.id, username: user.username } : null;
+    // a step result that leaves the case result alone keeps its tester (and the name we already show)
+    mergeRunCases([row], (r) => ({
+      status: r.status,
+      testedByUserId: r.testedByUserId,
+      testedAt: r.testedAt,
+      statusFromSteps: r.statusFromSteps,
+      ...(r.testedByUserId === null ? { testedBy: null } : r.testedByUserId === me?.id ? { testedBy: me } : {}),
+    }));
+    fetchRunAndStatusCount().catch((error: unknown) => logError('Error fetching run', error));
+  };
+
+  // **************************************************************************
   // Filter
   // **************************************************************************
   const [showFilter, setShowFilter] = useState(false);
@@ -419,9 +470,9 @@ export default function RunEditor({
     await initTestCases(search, status.map(String), tag.map(String), resolvedAssignee || undefined);
   };
 
-  return (
+  const editor = (
     <>
-      <div className="border-b dark:border-neutral-700 w-full p-3 flex items-center justify-between">
+      <div className="border-b dark:border-neutral-700 w-full p-3 flex flex-wrap gap-2 items-center justify-between">
         <div className="flex items-center">
           <Tooltip content={messages.backToRuns}>
             <Button
@@ -445,7 +496,16 @@ export default function RunEditor({
             </Link>
           )}
         </div>
-        <div className="flex items-center">
+        <div className="flex flex-wrap gap-y-2 items-center">
+          <Button
+            size="sm"
+            variant="bordered"
+            className="me-2"
+            startContent={<UserCheck size={16} />}
+            onPress={() => onFilterChange(searchFilter, statusFilter, tagFilter, 'me')}
+          >
+            {messages.assignedToMe}
+          </Button>
           <Popover placement="bottom" isOpen={showFilter} onOpenChange={(open) => setShowFilter(open)}>
             <Badge
               color="danger"
@@ -520,6 +580,17 @@ export default function RunEditor({
             onPress={onSave}
           >
             {isUpdating ? messages.updating : messages.update}
+          </Button>
+          <Button
+            size="sm"
+            color="primary"
+            variant="flat"
+            className="ms-2"
+            startContent={<Play size={16} />}
+            isDisabled={view !== 'run' || orderedIds.length === 0}
+            onPress={executeRun}
+          >
+            {messages.executeRun}
           </Button>
         </div>
       </div>
@@ -609,6 +680,17 @@ export default function RunEditor({
         <Divider className="my-6" />
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
+            <Tooltip content={showTree ? messages.hideFolders : messages.showFolders}>
+              <Button
+                isIconOnly
+                size="sm"
+                variant="light"
+                aria-label={showTree ? messages.hideFolders : messages.showFolders}
+                onPress={() => setShowTree(!showTree)}
+              >
+                {showTree ? <PanelLeftClose size={16} /> : <PanelLeftOpen size={16} />}
+              </Button>
+            </Tooltip>
             <h6 className="h-8 font-bold flex items-center">{messages.selectTestCase}</h6>
             <Button
               size="sm"
@@ -718,7 +800,7 @@ export default function RunEditor({
         />
 
         <div className="mt-3 flex rounded-small border-2 dark:border-neutral-700 mb-12">
-          <div className="w-3/12 border-r dark:border-neutral-700">
+          <div className={`w-3/12 border-r dark:border-neutral-700 ${showTree ? '' : 'hidden'}`}>
             <Tree
               data={treeWithDeleted}
               className="w-full"
@@ -763,7 +845,7 @@ export default function RunEditor({
               )}
             </Tree>
           </div>
-          <div className="w-9/12 overflow-x-auto">
+          <div className={`${showTree ? 'w-9/12' : 'w-full'} overflow-x-auto`}>
             <TestCaseSelector
               projectId={projectId}
               runId={runId}
@@ -779,6 +861,9 @@ export default function RunEditor({
               onIncludeCase={(includeTestId) => handleIncludeExcludeCase(true, includeTestId)}
               onExcludeCase={(excludeCaseId) => handleIncludeExcludeCase(false, excludeCaseId)}
               onAssignCase={(runCaseId, userId) => saveAssignee([runCaseId], userId)}
+              onOpenCase={openCase}
+              onOrderChange={setOrderedIds}
+              openCaseId={isPanelOpen ? openCaseId : null}
               messages={messages}
               testRunCaseStatusMessages={testRunCaseStatusMessages}
               priorityMessages={priorityMessages}
@@ -794,5 +879,40 @@ export default function RunEditor({
         </div>
       </div>
     </>
+  );
+
+  return (
+    <ResizablePanes
+      leftPane={editor}
+      isRightHidden={!isPanelOpen}
+      defaultLeftWidth={55}
+      rightPane={
+        isPanelOpen && openCaseId && openRunCase ? (
+          <RunCasePanel
+            projectId={projectId}
+            runId={runId}
+            caseId={openCaseId}
+            runCase={openRunCase}
+            initialTab={searchParams.get('tab')}
+            members={members}
+            locale={locale}
+            hasPrev={openIndex > 0}
+            hasNext={openIndex >= 0 && openIndex < orderedIds.length - 1}
+            onResult={onPanelResult}
+            onAssign={(userId) => saveAssignee([openRunCase.id], userId)}
+            onPrev={() => openCase(orderedIds[openIndex - 1])}
+            onNext={() => openCase(orderedIds[openIndex + 1])}
+            onClose={closeCase}
+            messages={messages}
+            testRunCaseStatusMessages={testRunCaseStatusMessages}
+            priorityMessages={priorityMessages}
+            testTypeMessages={testTypeMessages}
+            commentMessages={commentMessages}
+            attachmentMessages={attachmentMessages}
+            historyMessages={historyMessages}
+          />
+        ) : null
+      }
+    />
   );
 }

@@ -530,7 +530,20 @@
     "reset_results": "Reset results",
     "remove": "Remove",
     "remove_cases": "Remove cases",
-    "remove_cases_confirm": "Remove {count} cases and their results from this run?"
+    "remove_cases_confirm": "Remove {count} cases and their results from this run?",
+    "execute_run": "Execute run",
+    "jump_to_next": "Jump to next case after setting a result",
+    "case_result": "Case result",
+    "removed_from_case": "Removed from the case",
+    "set_from_steps": "Case set to {result} because step {step} {stepResult}. You can change it.",
+    "step_n": "Step {step}",
+    "previous_case": "Previous case",
+    "next_case": "Next case",
+    "close_panel": "Close panel",
+    "show_folders": "Show folders",
+    "hide_folders": "Hide folders",
+    "click_step_hint": "Click a step to set its result",
+    "more_results": "More results"
   },
   "Comments": {
     "comments": "Commentaires",

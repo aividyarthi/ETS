@@ -7,7 +7,7 @@ import { inWrite } from '../services/context.js';
 import * as service from '../services/comments.js';
 
 /** A row of the comments table with its author (null when the user was deleted). */
-interface CommentWithUser {
+export interface CommentWithUser {
   id: number;
   commentableType: string;
   commentableId: number;

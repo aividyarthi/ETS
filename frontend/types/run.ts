@@ -1,3 +1,5 @@
+import type { CommentType } from './comment';
+
 type RunType = {
   id: number;
   name: string;
@@ -24,6 +26,21 @@ type RunCaseType = {
   testedAt?: string | null;
   statusFromSteps?: boolean;
   testedBy?: { id: number; username: string } | null;
+};
+
+/** A step's result in a run case (GET /runcases/{id}/steps); removed: the step is no longer on the case. */
+type RunCaseStepView = {
+  id: number;
+  stepId: number;
+  stepNo: number;
+  stepText: string | null;
+  expectedText: string | null;
+  status: number;
+  testedByUserId: number | null;
+  testedAt: string | null;
+  testedBy: { id: number; username: string } | null;
+  removed: boolean;
+  comments: CommentType[];
 };
 
 type RunStatusCountType = {
@@ -144,27 +161,25 @@ type RunMessages = {
   remove: string;
   removeCases: string;
   removeCasesConfirm: string;
-};
-
-type RunDetailMessages = {
-  caseDeleted: string;
-  title: string;
-  description: string;
-  priority: string;
-  type: string;
-  tags: string;
-  testDetail: string;
-  steps: string;
-  preconditions: string;
-  expectedResult: string;
-  detailsOfTheStep: string;
-  caseDetail: string;
-  comments: string;
   attachments: string;
   history: string;
+  executeRun: string;
+  jumpToNext: string;
+  caseResult: string;
+  removedFromCase: string;
+  setFromSteps: string;
+  stepN: string;
+  previousCase: string;
+  nextCase: string;
+  closePanel: string;
+  showFolders: string;
+  hideFolders: string;
+  clickStepHint: string;
+  moreResults: string;
 };
 
 export type {
+  RunCaseStepView,
   RunType,
   RunCaseType,
   RunStatusCountType,
@@ -173,5 +188,4 @@ export type {
   CreateRunMessages,
   RunsMessages,
   RunMessages,
-  RunDetailMessages,
 };
