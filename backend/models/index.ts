@@ -151,6 +151,7 @@ export class Run extends Model<InferAttributes<Run>, InferCreationAttributes<Run
   declare state: number | null;
   declare projectId: number;
   declare planId: CreationOptional<number | null>;
+  declare rerunOfRunId: CreationOptional<number | null>;
   declare createdAt: CreationOptional<Date>;
   declare updatedAt: CreationOptional<Date>;
   declare deletedAt: CreationOptional<Date | null>;
@@ -294,6 +295,7 @@ init(Member, 'Member', 'members', { userId: int(), projectId: int(), role: int()
 init(Run, 'Run', 'runs', {
   name: str(), configurations: str(true), description: str(true), state: int(true), projectId: int(),
   planId: { type: INTEGER, allowNull: true, defaultValue: null },
+  rerunOfRunId: { type: INTEGER, allowNull: true, defaultValue: null },
 }, paranoid);
 init(RunCase, 'RunCase', 'runCases', {
   runId: int(), caseId: int(), status: int(), assigneeUserId: { type: INTEGER, allowNull: true, defaultValue: null },
