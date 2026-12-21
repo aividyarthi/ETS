@@ -42,6 +42,8 @@ import {
   UserCheck,
   PanelLeftOpen,
   PanelLeftClose,
+  Ellipsis,
+  Repeat,
 } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { NodeApi, Tree } from 'react-arborist';
@@ -64,6 +66,7 @@ import AssigneePicker from './AssigneePicker';
 import RunCaseStatus from './RunCaseStatus';
 import TestRunFilter from './TestRunFilter';
 import RunCasePanel from './RunCasePanel';
+import RerunDialog from './RerunDialog';
 import ResizablePanes from '@/components/ResizablePane';
 import DeleteConfirmDialog from '@/components/DeleteConfirmDialog';
 import { Link, NextUiLinkClasses, useRouter } from '@/src/i18n/routing';
@@ -150,6 +153,8 @@ export default function RunEditor({
   // the table's current order (folder, filters, sort): Prev/Next and Execute run walk it
   const [orderedIds, setOrderedIds] = useState<number[]>([]);
   const [showTree, setShowTree] = useState(true);
+  const [isRerunOpen, setIsRerunOpen] = useState(false);
+  const [rerunOfName, setRerunOfName] = useState<string | null>(null);
   const router = useRouter();
   const searchParams = useSearchParams();
   const openCaseId = Number(searchParams.get('case')) || null;
@@ -170,6 +175,14 @@ export default function RunEditor({
     setTestRun(run);
     setRunStatusCounts(statusCounts);
   };
+
+  // the source run's name for the "Re-run of" link; a run we can't load shows no link
+  useEffect(() => {
+    if (!testRun.rerunOfRunId) return;
+    fetchRun(tokenContext.token.access_token, testRun.rerunOfRunId)
+      .then(({ run }) => setRerunOfName(run.name))
+      .catch((error: unknown) => logError('Error fetching source run', error));
+  }, [testRun.rerunOfRunId, tokenContext.token.access_token]);
 
   const handleExport = async (type: string) => {
     try {
@@ -495,6 +508,16 @@ export default function RunEditor({
               {messages.fromPlan} {formatPlanId(testRun.planId)}
             </Link>
           )}
+          {testRun.rerunOfRunId && rerunOfName && (
+            <Link
+              href={`/projects/${projectId}/runs/${testRun.rerunOfRunId}`}
+              locale={locale as LocaleCodeType}
+              className={`${NextUiLinkClasses} ms-3 text-sm`}
+              data-testid="run-rerun-of"
+            >
+              {messages.rerunOf} {rerunOfName}
+            </Link>
+          )}
         </div>
         <div className="flex flex-wrap gap-y-2 items-center">
           <Button
@@ -564,6 +587,24 @@ export default function RunEditor({
               </DropdownItem>
               <DropdownItem key="csv" startContent={<FileSpreadsheet size={16} />} onPress={() => handleExport('csv')}>
                 csv
+              </DropdownItem>
+            </DropdownMenu>
+          </Dropdown>
+          <Dropdown placement="bottom-end">
+            <DropdownTrigger>
+              <Button
+                variant="bordered"
+                size="sm"
+                className="me-2"
+                startContent={<Ellipsis size={16} />}
+                endContent={<ChevronDown size={16} />}
+              >
+                {messages.more}
+              </Button>
+            </DropdownTrigger>
+            <DropdownMenu aria-label={messages.more} disabledKeys={isReporter ? [] : ['rerun']}>
+              <DropdownItem key="rerun" startContent={<Repeat size={16} />} onPress={() => setIsRerunOpen(true)}>
+                {messages.createRerun}
               </DropdownItem>
             </DropdownMenu>
           </Dropdown>
@@ -798,6 +839,18 @@ export default function RunEditor({
           confirmText={messages.removeCasesConfirm.replace('{count}', String(selectedRunCaseIds().length))}
           deleteText={messages.removeCases}
         />
+        {isRerunOpen && (
+          <RerunDialog
+            projectId={projectId}
+            run={testRun}
+            statusCounts={runStatusCounts}
+            members={members}
+            onClose={() => setIsRerunOpen(false)}
+            messages={messages}
+            testRunCaseStatusMessages={testRunCaseStatusMessages}
+            locale={locale as LocaleCodeType}
+          />
+        )}
 
         <div className="mt-3 flex rounded-small border-2 dark:border-neutral-700 mb-12">
           <div className={`w-3/12 border-r dark:border-neutral-700 ${showTree ? '' : 'hidden'}`}>

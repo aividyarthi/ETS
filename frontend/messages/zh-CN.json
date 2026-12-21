@@ -543,7 +543,18 @@
     "show_folders": "Show folders",
     "hide_folders": "Hide folders",
     "click_step_hint": "Click a step to set its result",
-    "more_results": "More results"
+    "more_results": "More results",
+    "more": "More",
+    "create_rerun": "Create re-run",
+    "rerun_name": "{name} (re-run)",
+    "rerun_from": "New run from \"{name}\". It starts with no results.",
+    "include_results": "Include cases whose result is",
+    "keep_assignee": "Keep current assignee",
+    "one_person": "One person",
+    "nobody": "Nobody",
+    "cases_count": "{count} cases",
+    "keeps_plan_link": "keeps the link to {plan}",
+    "rerun_of": "Re-run of"
   },
   "Comments": {
     "comments": "评论",

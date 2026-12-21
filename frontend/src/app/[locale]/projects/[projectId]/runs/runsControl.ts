@@ -94,6 +94,23 @@ async function createRunWithCases(
   return response.json();
 }
 
+async function createRerun(
+  jwt: string,
+  runId: number,
+  body: { name: string; statuses: number[]; assign: 'keep' | number | null }
+): Promise<RunType> {
+  const response = await fetch(`${apiServer}/runs/${runId}/rerun`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jwt}` },
+    body: JSON.stringify(body),
+  });
+  if (!response.ok) {
+    const data = await response.json().catch(() => null);
+    throw new Error(data?.error ?? `HTTP error! Status: ${response.status}`);
+  }
+  return response.json();
+}
+
 async function updateRun(jwt: string, updateTestRun: RunType) {
   const fetchOptions = {
     method: 'PUT',
@@ -463,6 +480,7 @@ export {
   fetchRuns,
   createRun,
   createRunWithCases,
+  createRerun,
   updateRun,
   deleteRun,
   exportRun,
