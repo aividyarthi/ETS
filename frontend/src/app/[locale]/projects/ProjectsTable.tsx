@@ -56,7 +56,7 @@ export default function ProjectsTable({ projects, messages, locale }: Props) {
           );
         case 'name': {
           const maxLength = 30;
-          const truncatedDetail = truncateText(project.detail, maxLength);
+          const truncatedDetail = truncateText(project.detail ?? '', maxLength);
           return (
             <div>
               <Link href={`/projects/${project.id}/home`} locale={locale} className={NextUiLinkClasses}>
