@@ -28,6 +28,7 @@ import {
   CopyPlus,
   CopyMinus,
   RotateCw,
+  FileArchive,
   FileDown,
   FileSpreadsheet,
   FileCode,
@@ -165,6 +166,7 @@ export default function RunEditor({
   const [rerunOfName, setRerunOfName] = useState<string | null>(null);
   const [isSignOffOpen, setIsSignOffOpen] = useState(false);
   const [isReopenOpen, setIsReopenOpen] = useState(false);
+  const [isPreparingEvidence, setIsPreparingEvidence] = useState(false);
   const [frozenCases, setFrozenCases] = useState<FrozenCaseType[]>([]);
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -207,13 +209,19 @@ export default function RunEditor({
       .catch((error: unknown) => logError('Error fetching sign-off', error));
   }, [signOffId, runId, tokenContext.token.access_token]);
 
-  const handleExport = async (type: 'xlsx' | 'xml' | 'json' | 'csv') => {
+  const handleExport = async (type: 'xlsx' | 'xml' | 'json' | 'csv' | 'zip') => {
     try {
       await exportRun(tokenContext.token.access_token, Number(testRun.id), type);
     } catch (error: unknown) {
       logError('Error exporting run', error);
       addToast({ title: 'Error', color: 'danger', description: tokenContext.toastMessages.actionFailed });
     }
+  };
+
+  const handleEvidence = async () => {
+    setIsPreparingEvidence(true);
+    await handleExport('zip');
+    setIsPreparingEvidence(false);
   };
 
   const handleReport = async () => {
@@ -632,7 +640,11 @@ export default function RunEditor({
                 {messages.export}
               </Button>
             </DropdownTrigger>
-            <DropdownMenu disallowEmptySelection aria-label="Export options">
+            <DropdownMenu
+              disallowEmptySelection
+              aria-label="Export options"
+              disabledKeys={isPreparingEvidence ? ['zip'] : []}
+            >
               <DropdownItem
                 key="xlsx"
                 startContent={<FileSpreadsheet size={16} />}
@@ -649,6 +661,11 @@ export default function RunEditor({
               <DropdownItem key="csv" startContent={<FileSpreadsheet size={16} />} onPress={() => handleExport('csv')}>
                 csv
               </DropdownItem>
+              {locked && testRun.signOff ? (
+                <DropdownItem key="zip" startContent={<FileArchive size={16} />} onPress={handleEvidence}>
+                  {messages.evidenceZip}
+                </DropdownItem>
+              ) : null}
             </DropdownMenu>
           </Dropdown>
           <Dropdown placement="bottom-end">
