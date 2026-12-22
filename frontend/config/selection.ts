@@ -33,6 +33,9 @@ const testRunStatus: RunStatusType[] = [
   { uid: 'closed' },
 ];
 
+// The states a person can pick: done (4) comes only from sign-off; closed (5) is retired
+const RUN_STATE_CHOICES = [0, 1, 2, 3];
+
 // The status of each test case in test run
 // Indexed by the stored code, so append-only (blocked came last). RESULT_ORDER is the display order.
 const testRunCaseStatus: TestRunCaseStatusType[] = [
@@ -88,6 +91,7 @@ export {
   automationStatus,
   templates,
   testRunStatus,
+  RUN_STATE_CHOICES,
   testRunCaseStatus,
   RESULT_ORDER,
 };

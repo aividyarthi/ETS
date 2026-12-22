@@ -16,6 +16,7 @@ import {
   DropdownItem,
   addToast,
   Badge,
+  Chip,
   Popover,
   PopoverContent,
   PopoverTrigger,
@@ -44,6 +45,8 @@ import {
   PanelLeftClose,
   Ellipsis,
   Repeat,
+  ShieldCheck,
+  LockOpen,
 } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { NodeApi, Tree } from 'react-arborist';
@@ -67,10 +70,12 @@ import RunCaseStatus from './RunCaseStatus';
 import TestRunFilter from './TestRunFilter';
 import RunCasePanel from './RunCasePanel';
 import RerunDialog from './RerunDialog';
+import SignOffDialog from './SignOffDialog';
+import ReopenDialog from './ReopenDialog';
 import ResizablePanes from '@/components/ResizablePane';
 import DeleteConfirmDialog from '@/components/DeleteConfirmDialog';
 import { Link, NextUiLinkClasses, useRouter } from '@/src/i18n/routing';
-import { RESULT_ORDER, testRunCaseStatus, testRunStatus } from '@/config/selection';
+import { RESULT_ORDER, RUN_STATE_CHOICES, testRunCaseStatus, testRunStatus } from '@/config/selection';
 import { RunType, RunStatusCountType, RunMessages } from '@/types/run';
 import { LocaleCodeType } from '@/types/locale';
 import { CaseType, RunCaseType } from '@/types/case';
@@ -155,11 +160,15 @@ export default function RunEditor({
   const [showTree, setShowTree] = useState(true);
   const [isRerunOpen, setIsRerunOpen] = useState(false);
   const [rerunOfName, setRerunOfName] = useState<string | null>(null);
+  const [isSignOffOpen, setIsSignOffOpen] = useState(false);
+  const [isReopenOpen, setIsReopenOpen] = useState(false);
   const router = useRouter();
   const searchParams = useSearchParams();
   const openCaseId = Number(searchParams.get('case')) || null;
   const isManager = tokenContext.isProjectManager(Number(projectId));
   const isReporter = tokenContext.isProjectReporter(Number(projectId));
+  const canSign = isManager || tokenContext.isAdmin();
+  const locked = testRun.state === 4;
 
   // the run view lists saved run cases only; unsaved additions show in the Add cases view
   const isInRun = (testCase: CaseType) => {
@@ -389,6 +398,16 @@ export default function RunEditor({
     setSelectedKeys(new Set([]));
   };
 
+  // sign-off and reopen change what may be edited: drop unsaved edits and load the run afresh
+  const reloadAfterLockChange = async () => {
+    setIsDirty(false);
+    try {
+      await reloadCases();
+    } catch (error: unknown) {
+      logError('Error reloading run', error);
+    }
+  };
+
   const editRun = (changes: Partial<RunType>) => {
     setIsDirty(true);
     setTestRun({ ...testRun, ...changes });
@@ -603,9 +622,29 @@ export default function RunEditor({
               </Button>
             </DropdownTrigger>
             <DropdownMenu aria-label={messages.more} disabledKeys={isReporter ? [] : ['rerun']}>
-              <DropdownItem key="rerun" startContent={<Repeat size={16} />} onPress={() => setIsRerunOpen(true)}>
-                {messages.createRerun}
-              </DropdownItem>
+              {[
+                canSign && !locked && (
+                  <DropdownItem
+                    key="sign-off"
+                    startContent={<ShieldCheck size={16} />}
+                    onPress={() => setIsSignOffOpen(true)}
+                  >
+                    {messages.signOff}
+                  </DropdownItem>
+                ),
+                canSign && locked && (
+                  <DropdownItem
+                    key="reopen"
+                    startContent={<LockOpen size={16} />}
+                    onPress={() => setIsReopenOpen(true)}
+                  >
+                    {messages.reopen}
+                  </DropdownItem>
+                ),
+                <DropdownItem key="rerun" startContent={<Repeat size={16} />} onPress={() => setIsRerunOpen(true)}>
+                  {messages.createRerun}
+                </DropdownItem>,
+              ].filter((item) => item !== false)}
             </DropdownMenu>
           </Dropdown>
           <Button
@@ -695,7 +734,25 @@ export default function RunEditor({
               className="mt-3"
             />
 
-            <div>
+            {locked ? (
+              <div className="mt-3 text-sm" data-testid="run-signed-off">
+                <div className="flex items-center gap-2">
+                  <Chip color="success" variant="flat" size="sm">
+                    {messages.signedOff}
+                  </Chip>
+                  {testRun.signOff && (
+                    <span>
+                      {messages.signedOffBy
+                        .replace('{name}', testRun.signOff.signedBy.label)
+                        .replace('{date}', new Date(testRun.signOff.signedAt).toLocaleString(locale))}
+                    </span>
+                  )}
+                </div>
+                {testRun.signOff?.comment && (
+                  <p className="mt-1 whitespace-pre-wrap text-default-500">{testRun.signOff.comment}</p>
+                )}
+              </div>
+            ) : (
               <Select
                 size="sm"
                 variant="bordered"
@@ -710,11 +767,11 @@ export default function RunEditor({
                 label={messages.status}
                 className="mt-3 max-w-xs"
               >
-                {testRunStatus.map((status) => (
-                  <SelectItem key={status.uid}>{runStatusMessages[status.uid]}</SelectItem>
+                {RUN_STATE_CHOICES.map((index) => (
+                  <SelectItem key={testRunStatus[index].uid}>{runStatusMessages[testRunStatus[index].uid]}</SelectItem>
                 ))}
               </Select>
-            </div>
+            )}
           </div>
         </div>
 
@@ -849,6 +906,24 @@ export default function RunEditor({
             messages={messages}
             testRunCaseStatusMessages={testRunCaseStatusMessages}
             locale={locale as LocaleCodeType}
+          />
+        )}
+        {isSignOffOpen && (
+          <SignOffDialog
+            run={testRun}
+            statusCounts={runStatusCounts}
+            onClose={() => setIsSignOffOpen(false)}
+            onSignedOff={reloadAfterLockChange}
+            messages={messages}
+            testRunCaseStatusMessages={testRunCaseStatusMessages}
+          />
+        )}
+        {isReopenOpen && (
+          <ReopenDialog
+            run={testRun}
+            onClose={() => setIsReopenOpen(false)}
+            onReopened={reloadAfterLockChange}
+            messages={messages}
           />
         )}
 
