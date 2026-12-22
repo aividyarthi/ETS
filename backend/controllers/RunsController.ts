@@ -25,6 +25,7 @@ import { automationStatus, priorities, testRunCaseStatus, testRunStatus, testTyp
 import { inWrite } from '../services/context.js';
 import { tagInclude } from '../services/cases.js';
 import * as service from '../services/runs.js';
+import { loadRunReport, runReportHtml, runReportXlsx } from '../services/runReport.js';
 import * as signOffs from '../services/runSignOffs.js';
 import type { CaseWithTags } from './CasesController.js';
 import type { RunCaseRow } from './RunCasesController.js';
@@ -85,14 +86,16 @@ const signOffView = (row: RunSignOff): SignOffView => ({
 const INTERNAL = 'Internal Server Error';
 
 // JUnit has passed, failed and skipped only: blocked (5) is skipped with message "blocked"; untested (0) and retest (3) are left out.
-function toJUnit(runCases: ExportedRunCase[], folderNames: Map<number, string>): string {
-  const byFolder = new Map<number, ExportedRunCase[]>();
+// folderOf: which cases share a suite (key), and the suite's name.
+function toJUnit(runCases: ExportedRunCase[], folderOf: (rc: ExportedRunCase) => { key: string; name: string }): string {
+  const byFolder = new Map<string, ExportedRunCase[]>();
   for (const rc of runCases.filter((r) => [1, 2, 4, 5].includes(r.status))) {
-    byFolder.set(rc.Case.folderId, [...(byFolder.get(rc.Case.folderId) ?? []), rc]);
+    const { key } = folderOf(rc);
+    byFolder.set(key, [...(byFolder.get(key) ?? []), rc]);
   }
   const root = create({ version: '1.0' }).ele('testsuites');
-  for (const [folderId, cases] of byFolder) {
-    const folderName = folderNames.get(folderId) ?? '';
+  for (const cases of byFolder.values()) {
+    const folderName = folderOf(cases[0]).name;
     const suite = root.ele('testsuite', {
       name: folderName,
       tests: cases.length,
@@ -107,6 +110,17 @@ function toJUnit(runCases: ExportedRunCase[], folderNames: Map<number, string>):
     }
   }
   return root.end({ prettyPrint: true });
+}
+
+// A signed-off run exports the case content that was tested. Tags, state and automation status aren't frozen: they stay live.
+function applyFrozen(runCases: ExportedRunCase[], frozen: Map<number, signOffs.FrozenCase>) {
+  for (const rc of runCases) {
+    const f = frozen.get(rc.id);
+    if (!f) continue;
+    const { title, description, preConditions, expectedResults, priority, type, template } = f;
+    // set, not saved
+    (rc.Case as unknown as Case).set({ title, description, preConditions, expectedResults, priority, type, template });
+  }
 }
 
 const named = <T extends { status: number }>(row: T) => ({ ...row, statusName: testRunCaseStatus[row.status] });
@@ -135,7 +149,7 @@ const toCsvRow = (rc: ExportedRunCase) => ({
 @Route('runs')
 @Tags('runs')
 export class RunsController extends Controller {
-  /** Export a run's cases as JUnit XML, JSON or CSV (an attachment). */
+  /** Export a run as Excel, a printable HTML report, JUnit XML, JSON or CSV (an attachment). A signed-off run exports as signed. */
   @Get('download/{runId}')
   @Security('jwt', ['visible:runId'])
   public async downloadRun(
@@ -151,6 +165,16 @@ export class RunsController extends Controller {
       res.setHeader('Access-Control-Expose-Headers', 'Content-Disposition');
       res.setHeader('Content-Disposition', contentDisposition(`${toSafeFileName(run.name)}.${type}`));
 
+      if (type === 'xlsx' || type === 'html') {
+        const report = await loadRunReport(run, req.user?.email ?? '');
+        res.setHeader(
+          'Content-Type',
+          type === 'html' ? 'text/html; charset=utf-8' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        );
+        res.send(type === 'html' ? runReportHtml(report) : runReportXlsx(report));
+        return;
+      }
+
       const runCases = (await RunCase.findAll({
         where: { runId },
         // paranoid: false keeps a deleted case's results in the export, marked by deletedAt
@@ -162,11 +186,23 @@ export class RunsController extends Controller {
         order: [['id', 'ASC'], [RunCaseStep, 'stepNo', 'ASC']],
       })) as unknown as ExportedRunCase[];
 
+      const signed = await signOffs.latestSignOff(run.id, true);
+      const frozen = new Map((signed?.payload as signOffs.SignOffPayload | undefined)?.cases.map((c) => [c.runCaseId, c]));
+      applyFrozen(runCases, frozen);
+
       if (type === 'xml') {
         const folderIds = [...new Set(runCases.map((rc) => rc.Case.folderId))];
         const folders = await Folder.findAll({ where: { id: folderIds }, attributes: ['id', 'name'], paranoid: false });
         res.setHeader('Content-Type', 'application/xml');
-        res.send(toJUnit(runCases, new Map(folders.map((f) => [f.id, f.name]))));
+        const names = new Map(folders.map((f) => [f.id, f.name]));
+        res.send(
+          toJUnit(runCases, (rc) => {
+            const path = frozen.get(rc.id)?.folderPath;
+            return path === undefined
+              ? { key: String(rc.Case.folderId), name: names.get(rc.Case.folderId) ?? '' }
+              : { key: path, name: path.split('/').pop() ?? '' };
+          })
+        );
         return;
       }
       if (type === 'json') return runCases.map(toJsonRow);
@@ -175,7 +211,7 @@ export class RunsController extends Controller {
         res.send(Papa.unparse(runCases.map(toCsvRow), { quotes: true, skipEmptyLines: true }));
         return;
       }
-      throw new HttpError(400, { error: 'Unsupported type. Use ?type=xml or ?type=json or ?type=csv' });
+      throw new HttpError(400, { error: 'Unsupported type. Use ?type=xlsx, html, xml, json or csv' });
     });
   }
 

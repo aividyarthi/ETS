@@ -93,6 +93,7 @@ export default async function RunLayout({
     moreResults: t('more_results'),
     more: t('more'),
     createRerun: t('create_rerun'),
+    report: t('report'),
     // {name}, {count}, {plan} are filled in on the page
     rerunName: t.raw('rerun_name') as string,
     rerunFrom: t.raw('rerun_from') as string,

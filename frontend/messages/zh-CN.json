@@ -546,6 +546,7 @@
     "more_results": "More results",
     "more": "More",
     "create_rerun": "Create re-run",
+    "report": "Report (print or PDF)",
     "rerun_name": "{name} (re-run)",
     "rerun_from": "New run from \"{name}\". It starts with no results.",
     "include_results": "Include cases whose result is",
