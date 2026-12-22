@@ -197,7 +197,7 @@ async function downloadRun(jwt: string, runId: number, type: string) {
   return response;
 }
 
-async function exportRun(jwt: string, runId: number, type: 'xlsx' | 'xml' | 'json' | 'csv') {
+async function exportRun(jwt: string, runId: number, type: 'xlsx' | 'xml' | 'json' | 'csv' | 'zip') {
   const response = await downloadRun(jwt, runId, type);
   const disposition = response.headers.get('content-disposition');
   const filename = getFilenameFromContentDisposition(disposition) ?? `cases.${type}`;

@@ -547,6 +547,7 @@
     "more": "More",
     "create_rerun": "Create re-run",
     "report": "Report (print or PDF)",
+    "evidence_zip": "Evidence package (zip)",
     "rerun_name": "{name} (re-run)",
     "rerun_from": "New run from \"{name}\". It starts with no results.",
     "include_results": "Include cases whose result is",
@@ -690,7 +691,8 @@
         "update": "Run updated",
         "delete": "Run deleted",
         "sign_off": "Signed off",
-        "reopen": "Reopened"
+        "reopen": "Reopened",
+        "evidence_export": "Evidence package exported"
       },
       "run_case": {
         "add": "Added to run",

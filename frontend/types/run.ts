@@ -223,6 +223,7 @@ type RunMessages = {
   moreResults: string;
   more: string;
   createRerun: string;
+  evidenceZip: string;
   report: string;
   rerunName: string;
   rerunFrom: string;

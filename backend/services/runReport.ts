@@ -1,7 +1,8 @@
+import type { Transaction } from 'sequelize';
 import XLSX from 'xlsx';
 import { BRAND } from '../config/brand.js';
 import { priorities, testRunCaseStatus, testRunStatus, testTypes } from '../config/enums.js';
-import { AuditEvent, Project, type Run } from '../models/index.js';
+import { AuditEvent, Project, type Run, type RunSignOff } from '../models/index.js';
 import { latestSignOff, livePayload, signOffHash, type FrozenCase, type SignOffPayload } from './runSignOffs.js';
 
 export interface RunReport {
@@ -29,13 +30,18 @@ const typeLabel = (type: number) => TYPE_LABELS[testTypes[type]] ?? capital(test
 const byFolder = (cases: FrozenCase[]) =>
   [...cases].sort((a, b) => a.folderPath.localeCompare(b.folderPath, 'en', { numeric: true }) || a.runCaseId - b.runCaseId);
 
-/** The run as signed off, or as it is now when it isn't signed off. */
-export async function loadRunReport(run: Run, generatedBy: string): Promise<RunReport> {
-  const signed = await latestSignOff(run.id, true);
+/** The run as signed off, or as it is now when it isn't signed off. from: a sign-off already read, and its transaction. */
+export async function loadRunReport(
+  run: Run,
+  generatedBy: string,
+  from?: { signed: RunSignOff; transaction: Transaction }
+): Promise<RunReport> {
+  const signed = from ? from.signed : await latestSignOff(run.id, true);
+  const transaction = from?.transaction;
   const [payload, project, created] = await Promise.all([
     signed ? (signed.payload as SignOffPayload) : livePayload(run),
-    Project.findByPk(run.projectId, { attributes: ['name'] }),
-    AuditEvent.findOne({ where: { entityType: 'run', entityId: run.id, action: 'run.create' }, attributes: ['actorLabel'] }),
+    Project.findByPk(run.projectId, { attributes: ['name'], transaction }),
+    AuditEvent.findOne({ where: { entityType: 'run', entityId: run.id, action: 'run.create' }, attributes: ['actorLabel'], transaction }),
   ]);
   const state = testRunStatus[run.state ?? 0];
   return {
@@ -173,7 +179,44 @@ dl{display:grid;grid-template-columns:170px 1fr;gap:4px 12px;margin:16px 0}dt{co
 .field{margin-top:8px}h2,h3{break-after:avoid}
 @media print{.hint{display:none}body{padding:0;max-width:none}.cover{min-height:90vh}.page{break-before:page}@page{margin:15mm}}`;
 
-function caseHtml(c: FrozenCase) {
+/** A signed file in the evidence ZIP. not_recorded: signed off before file hashes were kept. */
+export interface ReportFile {
+  path: string;
+  status: 'ok' | 'changed' | 'missing' | 'not_recorded';
+}
+/** What the report inside an evidence ZIP adds; files by attachment id. */
+export interface ReportEvidence {
+  problems: string[];
+  files: Map<number, ReportFile>;
+}
+
+const FILE_NOTES = {
+  ok: '',
+  changed: ' (NOT the file that was signed off)',
+  missing: ' (missing, not in this package)',
+  not_recorded: ' (no hash was recorded at sign-off)',
+};
+const fileLinks = (c: FrozenCase, files: ReportEvidence['files']) =>
+  c.attachments.length > 0 && html`<div class="field"><b>Attachments</b>${c.attachments.map((a) => {
+    const { path, status } = files.get(a.id) as ReportFile;
+    const href = path.split('/').map(encodeURIComponent).join('/');
+    return html`<div class="text">${status === 'missing' ? a.title : html`<a href="${href}">${a.title}</a>`}${FILE_NOTES[status]}</div>`;
+  })}</div>`;
+
+const problemBox = ({ problems }: ReportEvidence) =>
+  problems.length > 0 && html`<div class="box bad"><b>Problems found when this package was made (${problems.length})</b>
+<ul>${problems.map((p) => html`<li class="text">${p}</li>`)}</ul></div>`;
+
+const howToCheck = ({ files }: ReportEvidence) => html`<h2 class="page">How to check this package</h2>
+<ol><li>Extract the whole ZIP and open a terminal in its folder.</li>
+<li>Linux: run <code>sha256sum -c SHA256SUMS</code>. Mac: run <code>shasum -a 256 -c SHA256SUMS</code>. Windows: compare <code>Get-FileHash</code> of a file with its line in SHA256SUMS. Every file must match.</li>
+<li>That shows the package is complete and undamaged, but not who made it: someone could change a file and its hash together. To check that this is the package ${BRAND.name} exported, ask for the run’s history. Its “Evidence package exported” entry holds the SHA-256 of manifest.json, which must equal the one in SHA256SUMS.</li></ol>
+<p>Both checks rely on trusting the ${BRAND.name} server and its database. The package has no digital signature or outside timestamp.</p>
+<p>Comments (comments.json) are not covered by the sign-off.</p>${
+    [...files.values()].some((f) => f.status === 'not_recorded') &&
+    html`<p>This run was signed off before file hashes were kept, so the package can’t show whether files marked “no hash was recorded at sign-off” changed since.</p>`}`;
+
+function caseHtml(c: FrozenCase, evidence?: ReportEvidence) {
   return html`<section class="case">
 <div class="head"><span class="muted">${c.caseId}</span><h4>${c.title}</h4>${chip(c.result)}</div>
 <div class="muted">${c.testedBy ? html`Tested by ${c.testedBy.label}, ${time(c.testedAt)}` : 'Not tested'}${
@@ -182,12 +225,12 @@ ${block('Description', c.description)}${block('Precondition', c.preConditions)}$
 ${c.steps.length > 0 && html`<table class="field"><thead><tr><th>#</th><th>Step</th><th>Expected result</th><th>Result</th><th>Tested by</th></tr></thead><tbody>
 ${c.steps.map((s) => html`<tr><td>${s.stepNo}</td><td class="text">${s.step}${s.removed && html`<div class="muted">(later removed from the case)</div>`}</td>
 <td class="text">${s.expected}</td><td>${chip(s.result)}</td><td>${s.testedBy && html`${s.testedBy.label}<br>${time(s.testedAt)}`}</td></tr>`)}</tbody></table>`}
-${block('Attachments', c.attachments.map((a) => a.title).join(', '))}
+${evidence ? fileLinks(c, evidence.files) : block('Attachments', c.attachments.map((a) => a.title).join(', '))}
 </section>`;
 }
 
-/** A self-contained page: no scripts, nothing loaded. The browser's print dialog makes the PDF. */
-export function runReportHtml(report: RunReport): string {
+/** A self-contained page: no scripts, nothing loaded. The browser's print dialog makes the PDF. evidence: only inside the ZIP. */
+export function runReportHtml(report: RunReport, evidence?: ReportEvidence): string {
   const { payload, signOff } = report;
   const cases = byFolder(payload.cases);
   const notPassed = cases.filter((c) => c.result !== PASSED);
@@ -198,7 +241,7 @@ export function runReportHtml(report: RunReport): string {
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Test run report: ${payload.run.name}</title><style>${new Html(CSS)}</style></head><body>
-<div class="hint">To save this report as a PDF, press Ctrl+P (⌘P on a Mac) and choose “Save as PDF”.</div>
+<div class="hint">To save this report as a PDF, press Ctrl+P (⌘P on a Mac) and choose “Save as PDF”.</div>${evidence && problemBox(evidence)}
 <header class="cover"><div class="muted">${BRAND.name} · Test run report</div>
 <h1>${payload.run.name}</h1>
 ${payload.run.description && html`<p class="text">${payload.run.description}</p>`}
@@ -224,6 +267,6 @@ ${notPassed.length
 ${notPassed.map((c) => html`<tr><td>${c.caseId}</td><td>${c.title}</td><td>${chip(c.result)}</td><td>${c.testedBy?.label ?? '-'}</td><td>${time(c.testedAt)}</td></tr>`)}</tbody></table>`
     : html`<p>${s.total ? 'Every case passed.' : 'This run has no cases.'}</p>`}
 <h2 class="page">All results (${s.total})</h2>
-${folders.map((f) => html`<h3>${f || '(no folder)'}</h3>${cases.filter((c) => c.folderPath === f).map(caseHtml)}`)}
+${folders.map((f) => html`<h3>${f || '(no folder)'}</h3>${cases.filter((c) => c.folderPath === f).map((c) => caseHtml(c, evidence))}`)}${evidence && howToCheck(evidence)}
 </main></body></html>`.text;
 }
