@@ -103,6 +103,18 @@ export default async function RunLayout({
     casesCount: t.raw('cases_count') as string,
     keepsPlanLink: t.raw('keeps_plan_link') as string,
     rerunOf: t('rerun_of'),
+    signOff: t('sign_off'),
+    signOffTitle: t('sign_off_title'),
+    // {count}, {name}, {date} are filled in on the page
+    notPassedWarning: t.raw('not_passed_warning') as string,
+    commentOptional: t('comment_optional'),
+    reopen: t('reopen'),
+    reopenTitle: t('reopen_title'),
+    reopenReason: t('reopen_reason'),
+    signedOff: t('signed_off'),
+    signedOffBy: t.raw('signed_off_by') as string,
+    asSignedOff: t('as_signed_off'),
+    lockedHint: t('locked_hint'),
   };
 
   const rst = await getTranslations('RunStatus');

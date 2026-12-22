@@ -554,7 +554,18 @@
     "nobody": "Nobody",
     "cases_count": "{count} cases",
     "keeps_plan_link": "keeps the link to {plan}",
-    "rerun_of": "Re-run of"
+    "rerun_of": "Re-run of",
+    "sign_off": "Sign off",
+    "sign_off_title": "Sign off run",
+    "not_passed_warning": "{count} cases are not passed",
+    "comment_optional": "Comment (optional)",
+    "reopen": "Reopen",
+    "reopen_title": "Reopen run",
+    "reopen_reason": "Reason",
+    "signed_off": "Signed off",
+    "signed_off_by": "Signed off by {name} on {date}",
+    "as_signed_off": "As signed off",
+    "locked_hint": "This run is signed off. Reopen it to make changes."
   },
   "Comments": {
     "comments": "Comentários",
@@ -676,7 +687,9 @@
       "run": {
         "create": "Run created",
         "update": "Run updated",
-        "delete": "Run deleted"
+        "delete": "Run deleted",
+        "sign_off": "Signed off",
+        "reopen": "Reopened"
       },
       "run_case": {
         "add": "Added to run",

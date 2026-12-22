@@ -1,7 +1,7 @@
 import { getFilenameFromContentDisposition } from '@/utils/request';
 import { logError } from '@/utils/errorHandler';
 import { CaseType } from '@/types/case';
-import { RunType, RunCaseType, CaseSelection, RunCaseStepView } from '@/types/run';
+import { RunType, RunCaseType, CaseSelection, RunCaseStepView, RunSignOffType, FrozenCaseType } from '@/types/run';
 import Config from '@/config/config';
 import { testRunCaseStatus } from '@/config/selection';
 const apiServer = Config.apiServer;
@@ -110,6 +110,28 @@ async function createRerun(
   }
   return response.json();
 }
+
+// Sign-off requests throw the server's error text, so the dialogs can show it.
+async function signOffRequest(jwt: string, runId: number, path: string, body?: object) {
+  const response = await fetch(`${apiServer}/runs/${runId}/${path}`, {
+    method: body ? 'POST' : 'GET',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jwt}` },
+    body: body && JSON.stringify(body),
+  });
+  const data = await response.json().catch(() => null);
+  if (!response.ok) throw new Error(data?.error ?? `HTTP error! Status: ${response.status}`);
+  return data;
+}
+
+const signOffRun = (jwt: string, runId: number, comment: string): Promise<RunSignOffType> =>
+  signOffRequest(jwt, runId, 'sign-off', { comment });
+
+const reopenRun = async (jwt: string, runId: number, reason: string): Promise<void> => {
+  await signOffRequest(jwt, runId, 'reopen', { reason });
+};
+
+const fetchSignOff = (jwt: string, runId: number): Promise<RunSignOffType & { payload: { cases: FrozenCaseType[] } }> =>
+  signOffRequest(jwt, runId, 'sign-off');
 
 async function updateRun(jwt: string, updateTestRun: RunType) {
   const fetchOptions = {
@@ -481,6 +503,9 @@ export {
   createRun,
   createRunWithCases,
   createRerun,
+  signOffRun,
+  reopenRun,
+  fetchSignOff,
   updateRun,
   deleteRun,
   exportRun,

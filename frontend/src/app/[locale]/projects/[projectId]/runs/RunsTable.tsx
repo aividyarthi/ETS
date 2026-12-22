@@ -94,7 +94,8 @@ export default function RunsTable({ projectId, isDisabled, runs, onDeleteRun, me
                 <MoreVertical size={16} />
               </Button>
             </DropdownTrigger>
-            <DropdownMenu aria-label="run actions" disabledKeys={disabledKeys}>
+            {/* a signed-off (done) run can't be deleted */}
+            <DropdownMenu aria-label="run actions" disabledKeys={run.state === 4 ? ['delete'] : disabledKeys}>
               <DropdownItem className="text-danger" key="delete" onPress={() => onDeleteRun(run.id)}>
                 {messages.deleteRun}
               </DropdownItem>

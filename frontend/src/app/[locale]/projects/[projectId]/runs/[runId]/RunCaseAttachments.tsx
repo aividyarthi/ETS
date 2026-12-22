@@ -16,10 +16,12 @@ import type { AttachmentMessages } from '@/types/attachment';
 type Props = {
   projectId: string;
   runCaseId?: number;
+  /** The run is signed off: no upload or delete. */
+  locked?: boolean;
   messages: AttachmentMessages;
 };
 
-export default function RunCaseAttachments({ projectId, runCaseId, messages }: Props) {
+export default function RunCaseAttachments({ projectId, runCaseId, locked = false, messages }: Props) {
   const context = useContext(TokenContext);
   const [attachments, setAttachments] = useState<AttachmentType[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -126,7 +128,7 @@ export default function RunCaseAttachments({ projectId, runCaseId, messages }: P
     );
   }
 
-  const canEdit = !!projectId && context.isProjectReporter(Number(projectId));
+  const canEdit = !!projectId && context.isProjectReporter(Number(projectId)) && !locked;
 
   return (
     <div className="h-full flex flex-col p-1">

@@ -9,6 +9,8 @@ type RunType = {
   projectId: number;
   planId: number | null;
   rerunOfRunId?: number | null;
+  /** The active sign-off (GET /runs/{id}); null when the run is not done. */
+  signOff?: RunSignOffType | null;
   createdAt: string;
   updatedAt: string;
   RunCases?: RunCaseType[];
@@ -42,6 +44,48 @@ type RunCaseStepView = {
   testedBy: { id: number; username: string } | null;
   removed: boolean;
   comments: CommentType[];
+};
+
+type RunSignOffType = {
+  id: number;
+  signedBy: { id: number; label: string };
+  signedAt: string;
+  comment: string | null;
+};
+
+type FrozenPerson = { id: number; label: string } | null;
+
+/** A step as it was signed off (GET /runs/{id}/sign-off payload). */
+type FrozenStepType = {
+  stepId: number;
+  stepNo: number;
+  step: string | null;
+  expected: string | null;
+  result: number;
+  testedBy: FrozenPerson;
+  testedAt: string | null;
+  removed: boolean;
+};
+
+/** A run case and its case content as they were signed off. */
+type FrozenCaseType = {
+  runCaseId: number;
+  caseId: number;
+  folderPath: string;
+  title: string;
+  description: string | null;
+  preConditions: string | null;
+  expectedResults: string | null;
+  priority: number;
+  type: number;
+  template: number;
+  result: number;
+  statusFromSteps: boolean;
+  testedBy: FrozenPerson;
+  testedAt: string | null;
+  assignee: FrozenPerson;
+  steps: FrozenStepType[];
+  attachments: { id: number; title: string; filename: string }[];
 };
 
 type RunStatusCountType = {
@@ -188,11 +232,25 @@ type RunMessages = {
   casesCount: string;
   keepsPlanLink: string;
   rerunOf: string;
+  signOff: string;
+  signOffTitle: string;
+  notPassedWarning: string;
+  commentOptional: string;
+  reopen: string;
+  reopenTitle: string;
+  reopenReason: string;
+  signedOff: string;
+  signedOffBy: string;
+  asSignedOff: string;
+  lockedHint: string;
 };
 
 export type {
   RunCaseStepView,
   RunType,
+  RunSignOffType,
+  FrozenStepType,
+  FrozenCaseType,
   RunCaseType,
   RunStatusCountType,
   ProgressSeriesType,

@@ -16,7 +16,7 @@ import { TokenContext } from '@/utils/TokenProvider';
 import { fetchCase } from '@/utils/caseControl';
 import { logError } from '@/utils/errorHandler';
 import type { CaseType, RunCaseType, StepType } from '@/types/case';
-import type { RunCaseStepView, RunMessages } from '@/types/run';
+import type { FrozenCaseType, RunCaseStepView, RunMessages } from '@/types/run';
 import type { TestRunCaseStatusMessages } from '@/types/status';
 import type { PriorityMessages } from '@/types/priority';
 import type { TestTypeMessages } from '@/types/testType';
@@ -33,6 +33,10 @@ type Props = {
   runId: string;
   caseId: number;
   runCase: RunCaseType;
+  /** The run is signed off: results, assignee and attachments are read-only. */
+  locked: boolean;
+  /** The case as it was signed off; shown instead of the live case while locked. */
+  frozenCase?: FrozenCaseType;
   /** First tab to show (?tab=), e.g. from an old case link. */
   initialTab: string | null;
   members: MemberType[];
@@ -58,6 +62,8 @@ export default function RunCasePanel({
   runId,
   caseId,
   runCase,
+  locked,
+  frozenCase,
   initialTab,
   members,
   locale,
@@ -148,12 +154,40 @@ export default function RunCasePanel({
   };
 
   const statusText = (status: number) => testRunCaseStatusMessages[testRunCaseStatus[status].uid];
-  const steps = testCase?.Steps ?? [];
-  const isStepCase = !!testCase && templates[testCase.template]?.uid !== 'text';
+  // locked: the frozen copy over the live case (which still gives the folder link and deleted label)
+  const frozenStepIds = new Set(frozenCase?.steps.filter((s) => !s.removed).map((s) => s.stepId));
+  const shownCase: CaseType | null = !locked
+    ? testCase
+    : testCase && frozenCase
+      ? {
+          ...testCase,
+          title: frozenCase.title,
+          description: frozenCase.description ?? '',
+          preConditions: frozenCase.preConditions ?? '',
+          expectedResults: frozenCase.expectedResults ?? '',
+          priority: frozenCase.priority,
+          type: frozenCase.type,
+          template: frozenCase.template,
+          Steps: frozenCase.steps
+            .filter((s) => !s.removed)
+            .map(
+              (s) =>
+                ({
+                  id: s.stepId,
+                  step: s.step ?? '',
+                  result: s.expected ?? '',
+                  caseSteps: { stepNo: s.stepNo },
+                }) as StepType
+            ),
+        }
+      : null;
+  const shownViews = locked ? views.map((v) => ({ ...v, removed: !frozenStepIds.has(v.stepId) })) : views;
+  const steps = shownCase?.Steps ?? [];
+  const isStepCase = !!shownCase && templates[shownCase.template]?.uid !== 'text';
   // the first current step with the case's result explains it
   const because = (() => {
     if (!runCase.statusFromSteps || runCase.status === 0) return null;
-    const step = steps.find((s) => views.find((v) => v.stepId === s.id)?.status === runCase.status);
+    const step = steps.find((s) => shownViews.find((v) => v.stepId === s.id)?.status === runCase.status);
     if (!step) return null;
     const result = statusText(runCase.status);
     return messages.setFromSteps
@@ -170,16 +204,21 @@ export default function RunCasePanel({
     <div className="p-4" data-testid="run-case-panel">
       <div className="flex items-start gap-2">
         <div className="grow min-w-0">
-          {testCase && (
+          {shownCase && (
             <Link
-              href={`/projects/${projectId}/folders/${testCase.folderId}/cases/${testCase.id}`}
+              href={`/projects/${projectId}/folders/${shownCase.folderId}/cases/${shownCase.id}`}
               locale={locale}
               className={`${NextUiLinkClasses} font-bold`}
             >
-              #{caseId} {testCase.title}
+              #{caseId} {shownCase.title}
             </Link>
           )}
-          {testCase?.deletedAt && (
+          {frozenCase && locked && (
+            <Chip size="sm" color="success" variant="flat" className="ms-2">
+              {messages.asSignedOff}
+            </Chip>
+          )}
+          {shownCase?.deletedAt && (
             <Chip size="sm" className="ms-2">
               {messages.caseDeleted}
             </Chip>
@@ -216,44 +255,44 @@ export default function RunCasePanel({
         </Tooltip>
       </div>
 
-      {testCase && (
+      {shownCase && (
         <>
           <div className="flex flex-wrap items-center gap-3 mt-2 text-sm text-default-500">
-            <TestCasePriority priorityValue={testCase.priority} priorityMessages={priorityMessages} />
-            <span>{testTypeMessages[testTypes[testCase.type].uid]}</span>
+            <TestCasePriority priorityValue={shownCase.priority} priorityMessages={priorityMessages} />
+            <span>{testTypeMessages[testTypes[shownCase.type].uid]}</span>
             <span className="flex items-center gap-1">
               {messages.assignee}:
               <AssigneePicker
                 isAvatarOnly={false}
                 assigneeUserId={runCase.assigneeUserId}
                 members={members}
-                isDisabled={!isManager}
+                isDisabled={!isManager || locked}
                 unassignedLabel={messages.unassigned}
                 searchPlaceholder={messages.searchAssignee}
                 onAssign={onAssign}
               />
             </span>
           </div>
-          {testCase.description && <p className="mt-3 whitespace-pre-wrap">{testCase.description}</p>}
-          {testCase.preConditions && (
+          {shownCase.description && <p className="mt-3 whitespace-pre-wrap">{shownCase.description}</p>}
+          {shownCase.preConditions && (
             <>
               <p className="font-bold mt-3">{messages.preconditions}</p>
-              <p className="whitespace-pre-wrap">{testCase.preConditions}</p>
+              <p className="whitespace-pre-wrap">{shownCase.preConditions}</p>
             </>
           )}
-          {!isStepCase && testCase.expectedResults && (
+          {!isStepCase && shownCase.expectedResults && (
             <>
               <p className="font-bold mt-3">{messages.expectedResult}</p>
-              <p className="whitespace-pre-wrap">{testCase.expectedResults}</p>
+              <p className="whitespace-pre-wrap">{shownCase.expectedResults}</p>
             </>
           )}
           {isStepCase && (
             <StepResults
               projectId={projectId}
               steps={steps}
-              views={views}
+              views={shownViews}
               selectedStepId={selectedStepId}
-              isDisabled={!isReporter}
+              isDisabled={!isReporter || locked}
               onSelect={(id) => setSelectedStepId(id === selectedStepId ? null : id)}
               onResult={saveStepResult}
               onEnsure={ensure}
@@ -273,7 +312,7 @@ export default function RunCasePanel({
           value={runCase.status}
           labels={testRunCaseStatusMessages}
           moreLabel={messages.moreResults}
-          isDisabled={!isReporter}
+          isDisabled={!isReporter || locked}
           onChange={saveCaseResult}
         />
       </div>
@@ -318,7 +357,12 @@ export default function RunCasePanel({
           )}
         </Tab>
         <Tab key="attachments" title={messages.attachments}>
-          <RunCaseAttachments projectId={projectId} runCaseId={runCase.id} messages={attachmentMessages} />
+          <RunCaseAttachments
+            projectId={projectId}
+            runCaseId={runCase.id}
+            locked={locked}
+            messages={attachmentMessages}
+          />
         </Tab>
         <Tab key="history" title={messages.history}>
           <History entityType="run_case" entityId={runCase.id} messages={historyMessages} />
