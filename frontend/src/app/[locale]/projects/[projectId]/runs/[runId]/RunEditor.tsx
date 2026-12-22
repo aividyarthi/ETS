@@ -32,6 +32,7 @@ import {
   FileSpreadsheet,
   FileCode,
   FileJson,
+  FileText,
   ChevronRight,
   Folder,
   Filter,
@@ -58,6 +59,7 @@ import {
   includeExcludeTestCases,
   setRunCaseResults,
   exportRun,
+  openRunReport,
   assignRunCases,
   fetchProjectMembersForRun,
   fetchSignOff,
@@ -205,11 +207,20 @@ export default function RunEditor({
       .catch((error: unknown) => logError('Error fetching sign-off', error));
   }, [signOffId, runId, tokenContext.token.access_token]);
 
-  const handleExport = async (type: string) => {
+  const handleExport = async (type: 'xlsx' | 'xml' | 'json' | 'csv') => {
     try {
       await exportRun(tokenContext.token.access_token, Number(testRun.id), type);
     } catch (error: unknown) {
       logError('Error exporting run', error);
+      addToast({ title: 'Error', color: 'danger', description: tokenContext.toastMessages.actionFailed });
+    }
+  };
+
+  const handleReport = async () => {
+    try {
+      await openRunReport(tokenContext.token.access_token, Number(testRun.id));
+    } catch (error: unknown) {
+      logError('Error opening run report', error);
       addToast({ title: 'Error', color: 'danger', description: tokenContext.toastMessages.actionFailed });
     }
   };
@@ -622,6 +633,13 @@ export default function RunEditor({
               </Button>
             </DropdownTrigger>
             <DropdownMenu disallowEmptySelection aria-label="Export options">
+              <DropdownItem
+                key="xlsx"
+                startContent={<FileSpreadsheet size={16} />}
+                onPress={() => handleExport('xlsx')}
+              >
+                Excel (xlsx)
+              </DropdownItem>
               <DropdownItem key="xml" startContent={<FileCode size={16} />} onPress={() => handleExport('xml')}>
                 xml
               </DropdownItem>
@@ -665,6 +683,9 @@ export default function RunEditor({
                     {messages.reopen}
                   </DropdownItem>
                 ),
+                <DropdownItem key="report" startContent={<FileText size={16} />} onPress={handleReport}>
+                  {messages.report}
+                </DropdownItem>,
                 <DropdownItem key="rerun" startContent={<Repeat size={16} />} onPress={() => setIsRerunOpen(true)}>
                   {messages.createRerun}
                 </DropdownItem>,

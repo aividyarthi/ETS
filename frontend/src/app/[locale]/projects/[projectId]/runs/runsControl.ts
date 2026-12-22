@@ -180,11 +180,7 @@ async function deleteRun(jwt: string, runId: number) {
   }
 }
 
-async function exportRun(jwt: string, runId: number, type: string) {
-  if (type !== 'xml' && type !== 'json' && type !== 'csv') {
-    console.error('export type error. type:', type);
-    return;
-  }
+async function downloadRun(jwt: string, runId: number, type: string) {
   const url = `${apiServer}/runs/download/${runId}?type=${type}`;
 
   const response = await fetch(url, {
@@ -198,6 +194,11 @@ async function exportRun(jwt: string, runId: number, type: string) {
     throw new Error(`HTTP error! Status: ${response.status}`);
   }
 
+  return response;
+}
+
+async function exportRun(jwt: string, runId: number, type: 'xlsx' | 'xml' | 'json' | 'csv') {
+  const response = await downloadRun(jwt, runId, type);
   const disposition = response.headers.get('content-disposition');
   const filename = getFilenameFromContentDisposition(disposition) ?? `cases.${type}`;
 
@@ -210,6 +211,21 @@ async function exportRun(jwt: string, runId: number, type: string) {
   a.click();
   a.remove();
   window.URL.revokeObjectURL(objectUrl);
+}
+
+/** The printable report, in its own tab. */
+async function openRunReport(jwt: string, runId: number) {
+  // opened before the request: browsers block a tab that opens later than the click
+  const tab = window.open('', '_blank');
+  if (!tab) throw new Error('The browser blocked the report tab');
+  try {
+    const blob = await (await downloadRun(jwt, runId, 'html')).blob();
+    // never revoked: reloading the tab needs the URL, and it goes when this page does
+    tab.location.href = window.URL.createObjectURL(blob);
+  } catch (error: unknown) {
+    tab.close();
+    throw error;
+  }
 }
 
 async function fetchRunCases(jwt: string, runId: number) {
@@ -509,6 +525,7 @@ export {
   updateRun,
   deleteRun,
   exportRun,
+  openRunReport,
   fetchRunCases,
   changeStatus,
   includeExcludeTestCases,

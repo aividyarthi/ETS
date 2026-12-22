@@ -1,5 +1,5 @@
 import { createHash } from 'crypto';
-import { QueryTypes } from 'sequelize';
+import { QueryTypes, Transaction } from 'sequelize';
 import { sequelize } from '../db.js';
 import { testRunCaseStatus } from '../config/enums.js';
 import { HttpError } from '../http/errors.js';
@@ -92,27 +92,34 @@ async function setResultsIn(ctx: WriteContext, runId: number) {
 
 type CaseStepWithStep = CaseStep & { Step: Step };
 
-/** Untested rows for live steps that have none, so step comments keep working on the locked run. Returns the count. */
-async function createMissingStepRows(ctx: WriteContext, runCases: RunCase[], caseSteps: CaseStepWithStep[]) {
-  const { transaction } = ctx;
+const findCaseSteps = (runCases: RunCase[], transaction: Transaction) =>
+  CaseStep.findAll({ where: { caseId: runCases.map((rc) => rc.caseId) }, include: [Step], transaction }) as Promise<CaseStepWithStep[]>;
+
+/** Untested rows, not saved, for live steps that have none. */
+async function missingStepRows(runCases: RunCase[], caseSteps: CaseStepWithStep[], transaction: Transaction) {
   const existing = await RunCaseStep.findAll({ where: { runCaseId: runCases.map((rc) => rc.id) }, transaction });
   const have = new Set(existing.map((r) => `${r.runCaseId}:${r.stepId}`));
-  const missing = runCases.flatMap((rc) =>
+  return runCases.flatMap((rc) =>
     caseSteps
       .filter((cs) => cs.caseId === rc.caseId && !have.has(`${rc.id}:${cs.stepId}`))
       .map((cs) => ({ runCaseId: rc.id, stepId: cs.stepId, stepNo: cs.stepNo, stepText: cs.Step.step, expectedText: cs.Step.result }))
   );
-  if (missing.length) await RunCaseStep.bulkCreate(missing, { transaction });
-  return missing.length;
 }
 
-async function buildPayload(ctx: WriteContext, run: Run, runCases: RunCase[], caseSteps: CaseStepWithStep[]): Promise<SignOffPayload> {
-  const { transaction } = ctx;
+/** unsaved: step rows to count in although they aren't in the database (the report of an open run). */
+async function buildPayload(
+  transaction: Transaction,
+  run: Run,
+  runCases: RunCase[],
+  caseSteps: CaseStepWithStep[],
+  unsaved: RunCaseStep[] = []
+): Promise<SignOffPayload> {
   const rcIds = runCases.map((rc) => rc.id);
   // a deleted case (and its deleted folders) still shows in the run, so it is frozen too
   const cases = await Case.findAll({ where: { id: runCases.map((rc) => rc.caseId) }, paranoid: false, transaction });
   const folders = await Folder.findAll({ where: { projectId: run.projectId }, paranoid: false, transaction });
-  const stepRows = await RunCaseStep.findAll({ where: { runCaseId: rcIds }, order: [['stepNo', 'ASC'], ['stepId', 'ASC']], transaction });
+  const saved = await RunCaseStep.findAll({ where: { runCaseId: rcIds }, transaction });
+  const stepRows = [...saved, ...unsaved].sort((a, b) => a.stepNo - b.stepNo || a.stepId - b.stepId);
   const links = await RunCaseAttachment.findAll({ where: { runCaseId: rcIds }, order: [['attachmentId', 'ASC']], transaction });
   const attachments = await Attachment.findAll({ where: { id: links.map((l) => l.attachmentId) }, transaction });
   const userIds = [...runCases, ...stepRows].flatMap((r) => [r.testedByUserId, 'assigneeUserId' in r ? r.assigneeUserId : null]);
@@ -152,6 +159,16 @@ async function buildPayload(ctx: WriteContext, run: Run, runCases: RunCase[], ca
   return { run: { id, name, description, planId, rerunOfRunId }, counts, cases: frozen };
 }
 
+/** What a sign-off would freeze right now. Reads only, from one consistent snapshot. */
+export function livePayload(run: Run): Promise<SignOffPayload> {
+  return sequelize.transaction({ isolationLevel: Transaction.ISOLATION_LEVELS.REPEATABLE_READ }, async (transaction) => {
+    const runCases = await RunCase.findAll({ where: { runId: run.id }, order: [['id', 'ASC']], transaction });
+    const caseSteps = await findCaseSteps(runCases, transaction);
+    const missing = await missingStepRows(runCases, caseSteps, transaction);
+    return buildPayload(transaction, run, runCases, caseSteps, RunCaseStep.bulkBuild(missing.map((m) => ({ ...m, status: 0 }))));
+  });
+}
+
 /** Freeze and fingerprint the run's results and the case content tested, then make the run done. */
 export async function signOffRun(ctx: WriteContext, runId: number, comment: string | null): Promise<RunSignOff> {
   const { transaction } = ctx;
@@ -162,13 +179,11 @@ export async function signOffRun(ctx: WriteContext, runId: number, comment: stri
     throw new HttpError(409, { error: 'You set results in this run, so another manager must sign it off.' });
 
   const runCases = await RunCase.findAll({ where: { runId }, order: [['id', 'ASC']], transaction });
-  const caseSteps = (await CaseStep.findAll({
-    where: { caseId: runCases.map((rc) => rc.caseId) },
-    include: [Step],
-    transaction,
-  })) as CaseStepWithStep[];
-  const stepRowsCreated = await createMissingStepRows(ctx, runCases, caseSteps);
-  const payload = await buildPayload(ctx, run, runCases, caseSteps);
+  const caseSteps = await findCaseSteps(runCases, transaction);
+  // saved, so step comments keep working on the locked run
+  const missing = await missingStepRows(runCases, caseSteps, transaction);
+  if (missing.length) await RunCaseStep.bulkCreate(missing, { transaction });
+  const payload = await buildPayload(transaction, run, runCases, caseSteps);
 
   const fields = {
     runId, signedByUserId: ctx.actor.id as number, signedByLabel: ctx.actor.label, signedAt: new Date(),
@@ -179,7 +194,7 @@ export async function signOffRun(ctx: WriteContext, runId: number, comment: stri
   await run.update({ state: 4 }, { transaction });
   await record(ctx, {
     action: 'run.sign_off', entityType: 'run', entityId: runId, projectId: run.projectId,
-    after: { signOffId: row.id, hash, comment: fields.comment, counts: payload.counts, stepRowsCreated },
+    after: { signOffId: row.id, hash, comment: fields.comment, counts: payload.counts, stepRowsCreated: missing.length },
   });
   return row;
 }
