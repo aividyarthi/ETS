@@ -35,6 +35,13 @@ export default async function Page({ params }: { params: Promise<{ projectId: st
     pleaseEnter: t('please_enter'),
     areYouSure: t('are_you_sure'),
     delete: t('delete'),
+    exportList: t('export_list'),
+    exportRunList: t('export_run_list'),
+    fromUtc: t('from_utc'),
+    toUtc: t('to_utc'),
+    exportListHint: t('export_list_hint'),
+    exportListFailed: t('export_list_failed'),
+    download: t('download'),
   };
 
   return (

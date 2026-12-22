@@ -4,6 +4,7 @@ import { Button } from '@heroui/react';
 import { Plus } from 'lucide-react';
 import RunsTable from './RunsTable';
 import RunDialog from './RunDialog';
+import ExportRunsDialog from './ExportRunsDialog';
 import { fetchRuns, createRun, updateRun, deleteRun } from './runsControl';
 import { RunType, RunsMessages } from '@/types/run';
 import DeleteConfirmDialog from '@/components/DeleteConfirmDialog';
@@ -45,6 +46,8 @@ export default function RunsPage({ projectId, locale, messages }: Props) {
     setIsRunDialogOpen(false);
     setEditingRun(null);
   };
+
+  const [isExportOpen, setIsExportOpen] = useState(false);
 
   // delete confirm dialog
   const [isDeleteConfirmDialogOpen, setIsDeleteConfirmDialogOpen] = useState(false);
@@ -100,7 +103,10 @@ export default function RunsPage({ projectId, locale, messages }: Props) {
     <div className="container mx-auto max-w-3xl pt-6 px-6 grow">
       <div className="w-full p-3 flex items-center justify-between">
         <h3 className="font-bold">{messages.runList}</h3>
-        <div>
+        <div className="flex gap-2">
+          <Button size="sm" variant="bordered" onPress={() => setIsExportOpen(true)}>
+            {messages.exportList}
+          </Button>
           <Button
             startContent={<Plus size={16} />}
             size="sm"
@@ -129,6 +135,10 @@ export default function RunsPage({ projectId, locale, messages }: Props) {
         onSubmit={onSubmit}
         messages={messages}
       />
+
+      {isExportOpen && (
+        <ExportRunsDialog projectId={projectId} onClose={() => setIsExportOpen(false)} messages={messages} />
+      )}
 
       <DeleteConfirmDialog
         isOpen={isDeleteConfirmDialogOpen}
