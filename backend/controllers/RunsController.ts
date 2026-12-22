@@ -24,6 +24,7 @@ import { contentDisposition, toSafeFileName } from '../config/contentDisposition
 import { automationStatus, priorities, testRunCaseStatus, testRunStatus, testTypes } from '../config/enums.js';
 import { inWrite } from '../services/context.js';
 import { tagInclude } from '../services/cases.js';
+import { buildPackage, loadEvidence, recordExport, streamPackage } from '../services/evidence.js';
 import * as service from '../services/runs.js';
 import { loadRunReport, runReportHtml, runReportXlsx } from '../services/runReport.js';
 import * as signOffs from '../services/runSignOffs.js';
@@ -145,11 +146,28 @@ const toCsvRow = (rc: ExportedRunCase) => ({
   testedAt: rc.testedAt ? new Date(rc.testedAt).toISOString() : '',
 });
 
+async function sendEvidence(req: express.Request, res: express.Response, run: Run): Promise<undefined> {
+  const evidence = await loadEvidence(run, req.user?.email ?? '');
+  const pkg = buildPackage(evidence);
+  await inWrite(req, (ctx) => recordExport(ctx, run.id, evidence.signOffs[0].id, pkg));
+  res.setHeader('Content-Type', 'application/zip');
+  res.setHeader('Content-Disposition', contentDisposition(`run-${run.id}-${toSafeFileName(run.name)}-evidence.zip`));
+  try {
+    await streamPackage(pkg, res);
+  } catch (err) {
+    // the connection is closed, so there is no one to answer; a cancelled download is not an error
+    if ((err as NodeJS.ErrnoException).code !== 'ERR_STREAM_PREMATURE_CLOSE') console.error(err);
+  }
+}
+
 // Static paths first: tsoa registers in declaration order.
 @Route('runs')
 @Tags('runs')
 export class RunsController extends Controller {
-  /** Export a run as Excel, a printable HTML report, JUnit XML, JSON or CSV (an attachment). A signed-off run exports as signed. */
+  /**
+   * Export a run as Excel, a printable HTML report, JUnit XML, JSON or CSV (an attachment). A signed-off run exports as signed.
+   * zip: the evidence package, for signed-off runs only (409 otherwise); each export goes in the audit log.
+   */
   @Get('download/{runId}')
   @Security('jwt', ['visible:runId'])
   public async downloadRun(
@@ -163,6 +181,7 @@ export class RunsController extends Controller {
       // set on the response itself, like before: the 400 below carries them too
       const res = req.res as express.Response;
       res.setHeader('Access-Control-Expose-Headers', 'Content-Disposition');
+      if (type === 'zip') return sendEvidence(req, res, run);
       res.setHeader('Content-Disposition', contentDisposition(`${toSafeFileName(run.name)}.${type}`));
 
       if (type === 'xlsx' || type === 'html') {
@@ -211,7 +230,7 @@ export class RunsController extends Controller {
         res.send(Papa.unparse(runCases.map(toCsvRow), { quotes: true, skipEmptyLines: true }));
         return;
       }
-      throw new HttpError(400, { error: 'Unsupported type. Use ?type=xlsx, html, xml, json or csv' });
+      throw new HttpError(400, { error: 'Unsupported type. Use ?type=xlsx, html, xml, json, csv or zip' });
     });
   }
 
