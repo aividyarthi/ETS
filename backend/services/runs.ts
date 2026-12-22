@@ -188,6 +188,11 @@ export async function createRerun(ctx: WriteContext, runId: number, body: RerunB
     transaction,
   });
   const keep = body.assign === 'keep';
+  // a signed-off run still names people who have left the project: they are not carried over
+  const people = new Set<number>();
+  for (const id of new Set(keep ? picked.map((rc) => rc.assigneeUserId) : [])) {
+    if (id !== null && (await isProjectPerson(ctx, source.projectId, id))) people.add(id);
+  }
   return createRunWithCases(
     ctx,
     source.projectId,
@@ -198,7 +203,7 @@ export async function createRerun(ctx: WriteContext, runId: number, body: RerunB
     },
     {
       planId: source.planId, rerunOfRunId: runId,
-      assignees: keep ? new Map(picked.map((rc) => [rc.caseId, rc.assigneeUserId])) : undefined,
+      assignees: keep ? new Map(picked.filter((rc) => people.has(rc.assigneeUserId ?? 0)).map((rc) => [rc.caseId, rc.assigneeUserId])) : undefined,
     }
   );
 }

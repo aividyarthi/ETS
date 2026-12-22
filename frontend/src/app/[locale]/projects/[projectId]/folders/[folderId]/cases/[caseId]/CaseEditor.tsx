@@ -28,7 +28,7 @@ import History from '@/components/History';
 import type { HistoryMessages } from '@/types/audit';
 import { fetchDownloadAttachment } from '@/utils/attachmentDownload';
 import { fetchCase, saveCaseFull } from '@/utils/caseControl';
-import { priorities, testTypes, templates } from '@/config/selection';
+import { automationStatus as automationStatuses, priorities, testTypes, templates } from '@/config/selection';
 import { TokenContext } from '@/utils/TokenProvider';
 import { useFormGuard } from '@/utils/formGuard';
 import { CaseType, AttachmentType, CaseMessages, StepType } from '@/types/case';
@@ -88,6 +88,13 @@ export default function CaseEditor({
   // a deleted case is evidence: shown read-only, every write to it answers 404
   const isDeleted = Boolean(testCase.deletedAt);
   const canEdit = tokenContext.isProjectDeveloper(Number(projectId)) && !isDeleted;
+
+  const automationLabels = [
+    messages.automated,
+    messages.automationNotRequired,
+    messages.cannotBeAutomated,
+    messages.obsolete,
+  ];
 
   const onPlusClick = async (newStepNo: number) => {
     if (!testCase.Steps) {
@@ -589,6 +596,29 @@ export default function CaseEditor({
               >
                 {testTypes.map((type) => (
                   <SelectItem key={type.uid}>{testTypeMessages[type.uid]}</SelectItem>
+                ))}
+              </Select>
+            </div>
+
+            <div>
+              <Select
+                isDisabled={isDeleted}
+                size="sm"
+                variant="bordered"
+                selectedKeys={[automationStatuses[testCase.automationStatus].uid]}
+                onSelectionChange={(newSelection) => {
+                  if (newSelection !== 'all' && newSelection.size !== 0) {
+                    const selectedUid = Array.from(newSelection)[0];
+                    const index = automationStatuses.findIndex((status) => status.uid === selectedUid);
+                    setTestCase({ ...testCase, automationStatus: index });
+                    setIsDirty(true);
+                  }
+                }}
+                label={messages.automationStatus}
+                className="mt-3 max-w-xs"
+              >
+                {automationStatuses.map((status, i) => (
+                  <SelectItem key={status.uid}>{automationLabels[i]}</SelectItem>
                 ))}
               </Select>
             </div>

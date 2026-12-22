@@ -143,7 +143,7 @@ export default function RunEditor({
   const [folderIds, setFolderIds] = useState<Set<string>>(new Set());
   const [runStatusCounts, setRunStatusCounts] = useState<RunStatusCountType[]>([]);
   const [selectedKeys, setSelectedKeys] = useState<Selection>(new Set([]));
-  const [selectedFolder, setSelectedFolder] = useState<TreeNodeData | null>(null);
+  const [selectedFolderId, setSelectedFolderId] = useState<string | null>(null);
   const [testCases, setTestCases] = useState<CaseType[]>([]);
   const [filteredTestCases, setFilteredTestCases] = useState<CaseType[]>([]);
   const [isNameInvalid] = useState<boolean>(false);
@@ -230,6 +230,7 @@ export default function RunEditor({
       }
     });
     setTestCases(casesData);
+    return casesData as CaseType[];
   };
 
   const isSignedIn = tokenContext.isSignedIn();
@@ -247,8 +248,11 @@ export default function RunEditor({
         const tree = buildFolderTree(foldersData);
         setTreeData(tree);
         setFolderIds(new Set(foldersData.map((folder: FolderType) => folder.id.toString())));
-        setSelectedFolder(foldersData[0]);
-        await initTestCases();
+        // open on the first folder that holds cases of this run, so the table isn't empty
+        const inRun = (await initTestCases()).filter(isInRun);
+        const first = foldersData.find((folder: FolderType) => inRun.some((c) => c.folderId === folder.id));
+        if (!first && inRun.length > 0) setSelectedFolderId(DELETED_FOLDERS);
+        else setSelectedFolderId((first ?? foldersData[0])?.id.toString() ?? null);
         const membersData = await fetchProjectMembersForRun(tokenContext.token.access_token, projectId);
         setMembers(membersData || []);
       } catch (error: unknown) {
@@ -262,14 +266,14 @@ export default function RunEditor({
 
   useEffect(() => {
     function onFilter() {
-      if (selectedFolder && selectedFolder.id) {
+      if (selectedFolderId) {
         try {
           const filteredData = testCases.filter(
             (testCase) =>
               (view === 'add' || isInRun(testCase)) &&
-              (selectedFolder.id === DELETED_FOLDERS
+              (selectedFolderId === DELETED_FOLDERS
                 ? !folderIds.has(testCase.folderId.toString())
-                : testCase.folderId.toString() === selectedFolder.id)
+                : testCase.folderId.toString() === selectedFolderId)
           );
           setFilteredTestCases(filteredData);
         } catch (error: unknown) {
@@ -279,7 +283,7 @@ export default function RunEditor({
     }
 
     onFilter();
-  }, [selectedFolder, testCases, folderIds, view]);
+  }, [selectedFolderId, testCases, folderIds, view]);
 
   // Cases of this run whose folder was deleted are listed under one extra tree entry, so their results stay reachable.
   const hasDeletedFolders = folderIds.size > 0 && testCases.some((c) => !folderIds.has(c.folderId.toString()));
@@ -296,6 +300,13 @@ export default function RunEditor({
         },
       ]
     : treeData;
+
+  // a signed-off run still names assignees who have left the project, as they were at sign-off
+  const people = [...members];
+  for (const { assignee } of frozenCases) {
+    if (!assignee || people.some((m) => m.User?.id === assignee.id)) continue;
+    people.push({ userId: assignee.id, User: { id: assignee.id, username: assignee.label } } as MemberType);
+  }
 
   const jwt = tokenContext.token.access_token;
   const selectedCaseIds = () =>
@@ -590,7 +601,7 @@ export default function RunEditor({
                 activeTagFilters={tagFilter}
                 activeAssigneeFilter={assigneeFilter}
                 projectId={projectId}
-                members={members}
+                members={people}
                 onFilterChange={(newTitleFilter, newStatusFilters, newTagFilters, newAssigneeFilter) => {
                   setShowFilter(false);
                   onFilterChange(newTitleFilter, newStatusFilters, newTagFilters, newAssigneeFilter);
@@ -849,7 +860,7 @@ export default function RunEditor({
                   <AssigneePicker
                     isAvatarOnly={false}
                     assigneeUserId={null}
-                    members={members}
+                    members={people}
                     isDisabled={false}
                     unassignedLabel={messages.unassigned}
                     searchPlaceholder={messages.searchAssignee}
@@ -968,10 +979,10 @@ export default function RunEditor({
               {({ node, style }: { node: NodeApi<TreeNodeData>; style: React.CSSProperties }) => (
                 <TreeItem
                   style={style}
-                  isSelected={selectedFolder ? node.data.id === selectedFolder.id : false}
+                  isSelected={node.data.id === selectedFolderId}
                   onClick={() => {
                     setSelectedKeys(new Set([]));
-                    setSelectedFolder(node.data);
+                    setSelectedFolderId(node.data.id);
                   }}
                   toggleButton={
                     node.data.children && node.data.children.length > 0 ? (
@@ -1004,7 +1015,7 @@ export default function RunEditor({
               view={view}
               isDisabled={!isReporter || locked}
               isManager={isManager && !locked}
-              members={members}
+              members={people}
               selectedKeys={selectedKeys}
               onSelectionChange={setSelectedKeys}
               onChangeStatus={handleChangeStatus}
@@ -1052,7 +1063,7 @@ export default function RunEditor({
             locked={locked}
             frozenCase={frozenCases.find((c) => c.runCaseId === openRunCase.id)}
             initialTab={searchParams.get('tab')}
-            members={members}
+            members={people}
             locale={locale}
             hasPrev={openIndex > 0}
             hasNext={openIndex >= 0 && openIndex < orderedIds.length - 1}

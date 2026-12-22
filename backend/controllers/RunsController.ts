@@ -50,6 +50,12 @@ interface ExportedRunCase extends RunCaseRow {
   RunCaseSteps: ExportedStep[];
 }
 
+/** The JSON export adds each result's name next to its number. */
+type NamedStatus<T> = T & { statusName: string };
+interface JsonRunCase extends NamedStatus<Omit<ExportedRunCase, 'RunCaseSteps'>> {
+  RunCaseSteps: NamedStatus<ExportedStep>[];
+}
+
 interface ExportedStep {
   id: number;
   runCaseId: number;
@@ -103,6 +109,14 @@ function toJUnit(runCases: ExportedRunCase[], folderNames: Map<number, string>):
   return root.end({ prettyPrint: true });
 }
 
+const named = <T extends { status: number }>(row: T) => ({ ...row, statusName: testRunCaseStatus[row.status] });
+
+const toJsonRow = (rc: ExportedRunCase): JsonRunCase => {
+  // the rows are models: plain objects first, or the spread copies their internals
+  const row = (rc as unknown as RunCase).get({ plain: true }) as unknown as ExportedRunCase;
+  return { ...named(row), RunCaseSteps: row.RunCaseSteps.map(named) };
+};
+
 const toCsvRow = (rc: ExportedRunCase) => ({
   id: rc.Case.id,
   title: rc.Case.title,
@@ -128,7 +142,7 @@ export class RunsController extends Controller {
     @Request() req: express.Request,
     @Path() runId: Id,
     @Query() type?: string
-  ): Promise<ExportedRunCase[] | undefined> {
+  ): Promise<JsonRunCase[] | undefined> {
     return guard(INTERNAL, async () => {
       const run = await Run.findByPk(runId);
       if (!run) throw new HttpError(404, 'Run not found');
@@ -155,7 +169,7 @@ export class RunsController extends Controller {
         res.send(toJUnit(runCases, new Map(folders.map((f) => [f.id, f.name]))));
         return;
       }
-      if (type === 'json') return runCases;
+      if (type === 'json') return runCases.map(toJsonRow);
       if (type === 'csv') {
         res.setHeader('Content-Type', 'text/csv; charset=utf-8');
         res.send(Papa.unparse(runCases.map(toCsvRow), { quotes: true, skipEmptyLines: true }));

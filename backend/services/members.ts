@@ -1,3 +1,4 @@
+import { Op } from 'sequelize';
 import { HttpError } from '../http/errors.js';
 import { Member, Run, RunCase } from '../models/index.js';
 import { memberRoles } from '../auth/settings.js';
@@ -32,12 +33,19 @@ export async function updateMemberRole(
   return member;
 }
 
-/** Remove the member and clear their run case assignments in this project. */
+/** Remove the member and clear their run case assignments in this project; signed-off runs keep theirs. */
 export async function removeMember(ctx: WriteContext, userId: number, projectId: number): Promise<void> {
   const { transaction } = ctx;
   const member = await Member.findOne({ where: { userId, projectId }, transaction });
   if (!member) throw new HttpError(404, 'Member not found');
-  const runs = await Run.findAll({ where: { projectId }, attributes: ['id'], transaction });
+  // 4 = done (signed off). FOR SHARE, like assertRunOpen: no sign-off lands before the update below
+  const runs = await Run.findAll({
+    where: { projectId, state: { [Op.or]: [{ [Op.ne]: 4 }, { [Op.is]: null }] } },
+    attributes: ['id'],
+    order: [['id', 'ASC']],
+    lock: transaction.LOCK.SHARE,
+    transaction,
+  });
   let unassignedRunCaseIds: number[] = [];
   if (runs.length > 0) {
     const where = { runId: runs.map((r) => r.id), assigneeUserId: userId };
