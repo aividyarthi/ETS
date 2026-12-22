@@ -687,7 +687,9 @@
       "run": {
         "create": "Run created",
         "update": "Run updated",
-        "delete": "Run deleted"
+        "delete": "Run deleted",
+        "sign_off": "Signed off",
+        "reopen": "Reopened"
       },
       "run_case": {
         "add": "Added to run",

@@ -60,6 +60,7 @@ import {
   exportRun,
   assignRunCases,
   fetchProjectMembersForRun,
+  fetchSignOff,
 } from '../runsControl';
 import { fetchFolders } from '../../folders/foldersControl';
 import { formatPlanId } from '../../plans/plansControl';
@@ -76,7 +77,7 @@ import ResizablePanes from '@/components/ResizablePane';
 import DeleteConfirmDialog from '@/components/DeleteConfirmDialog';
 import { Link, NextUiLinkClasses, useRouter } from '@/src/i18n/routing';
 import { RESULT_ORDER, RUN_STATE_CHOICES, testRunCaseStatus, testRunStatus } from '@/config/selection';
-import { RunType, RunStatusCountType, RunMessages } from '@/types/run';
+import { RunType, RunStatusCountType, RunMessages, FrozenCaseType } from '@/types/run';
 import { LocaleCodeType } from '@/types/locale';
 import { CaseType, RunCaseType } from '@/types/case';
 import { FolderType, TreeNodeData } from '@/types/folder';
@@ -162,6 +163,7 @@ export default function RunEditor({
   const [rerunOfName, setRerunOfName] = useState<string | null>(null);
   const [isSignOffOpen, setIsSignOffOpen] = useState(false);
   const [isReopenOpen, setIsReopenOpen] = useState(false);
+  const [frozenCases, setFrozenCases] = useState<FrozenCaseType[]>([]);
   const router = useRouter();
   const searchParams = useSearchParams();
   const openCaseId = Number(searchParams.get('case')) || null;
@@ -180,8 +182,8 @@ export default function RunEditor({
   useFormGuard(isDirty, messages.areYouSureLeave, [`/projects/${projectId}/runs/${runId}\\?case=\\d+`]);
 
   const fetchRunAndStatusCount = async () => {
-    const { run, statusCounts } = await fetchRun(tokenContext.token.access_token, Number(runId));
-    setTestRun(run);
+    const { run, signOff, statusCounts } = await fetchRun(tokenContext.token.access_token, Number(runId));
+    setTestRun({ ...run, signOff });
     setRunStatusCounts(statusCounts);
   };
 
@@ -192,6 +194,16 @@ export default function RunEditor({
       .then(({ run }) => setRerunOfName(run.name))
       .catch((error: unknown) => logError('Error fetching source run', error));
   }, [testRun.rerunOfRunId, tokenContext.token.access_token]);
+
+  // the side panel of a signed-off run shows the cases as they were signed off
+  const signOffId = locked ? testRun.signOff?.id : undefined;
+  useEffect(() => {
+    setFrozenCases([]);
+    if (!signOffId) return;
+    fetchSignOff(tokenContext.token.access_token, Number(runId))
+      .then((signOff) => setFrozenCases(signOff.payload.cases))
+      .catch((error: unknown) => logError('Error fetching sign-off', error));
+  }, [signOffId, runId, tokenContext.token.access_token]);
 
   const handleExport = async (type: string) => {
     try {
@@ -401,6 +413,7 @@ export default function RunEditor({
   // sign-off and reopen change what may be edited: drop unsaved edits and load the run afresh
   const reloadAfterLockChange = async () => {
     setIsDirty(false);
+    setView('run');
     try {
       await reloadCases();
     } catch (error: unknown) {
@@ -647,20 +660,22 @@ export default function RunEditor({
               ].filter((item) => item !== false)}
             </DropdownMenu>
           </Dropdown>
-          <Button
-            startContent={
-              <Badge isInvisible={!isDirty} color="danger" size="sm" content="" shape="circle">
-                <Save size={16} />
-              </Badge>
-            }
-            size="sm"
-            isDisabled={!tokenContext.isProjectReporter(Number(projectId))}
-            color="primary"
-            isLoading={isUpdating}
-            onPress={onSave}
-          >
-            {isUpdating ? messages.updating : messages.update}
-          </Button>
+          {!locked && (
+            <Button
+              startContent={
+                <Badge isInvisible={!isDirty} color="danger" size="sm" content="" shape="circle">
+                  <Save size={16} />
+                </Badge>
+              }
+              size="sm"
+              isDisabled={!tokenContext.isProjectReporter(Number(projectId))}
+              color="primary"
+              isLoading={isUpdating}
+              onPress={onSave}
+            >
+              {isUpdating ? messages.updating : messages.update}
+            </Button>
+          )}
           <Button
             size="sm"
             color="primary"
@@ -720,6 +735,7 @@ export default function RunEditor({
               label={messages.title}
               value={testRun.name}
               isInvalid={isNameInvalid}
+              isDisabled={locked}
               errorMessage={isNameInvalid ? messages.pleaseEnter : ''}
               onChange={(e) => editRun({ name: e.target.value })}
               className="mt-3"
@@ -730,6 +746,7 @@ export default function RunEditor({
               variant="bordered"
               label={messages.description}
               value={testRun.description}
+              isDisabled={locked}
               onValueChange={(changeValue) => editRun({ description: changeValue })}
               className="mt-3"
             />
@@ -793,7 +810,7 @@ export default function RunEditor({
             <Button
               size="sm"
               variant="bordered"
-              isDisabled={!isReporter}
+              isDisabled={!isReporter || locked}
               startContent={view === 'run' ? <ListPlus size={16} /> : <ArrowLeft size={16} />}
               onPress={() => switchView(view === 'run' ? 'add' : 'run')}
               data-testid="toggle-add-cases"
@@ -802,7 +819,7 @@ export default function RunEditor({
             </Button>
           </div>
           <div className="flex items-center gap-2">
-            {(selectedKeys === 'all' || selectedKeys.size > 0) && view === 'run' && (
+            {(selectedKeys === 'all' || selectedKeys.size > 0) && view === 'run' && !locked && (
               <>
                 <Dropdown>
                   <DropdownTrigger>
@@ -927,6 +944,11 @@ export default function RunEditor({
           />
         )}
 
+        {locked && (
+          <p className="mt-3 text-sm text-default-500" data-testid="run-locked-hint">
+            {messages.lockedHint}
+          </p>
+        )}
         <div className="mt-3 flex rounded-small border-2 dark:border-neutral-700 mb-12">
           <div className={`w-3/12 border-r dark:border-neutral-700 ${showTree ? '' : 'hidden'}`}>
             <Tree
@@ -980,8 +1002,8 @@ export default function RunEditor({
               locale={locale}
               cases={filteredTestCases}
               view={view}
-              isDisabled={!tokenContext.isProjectReporter(Number(projectId))}
-              isManager={isManager}
+              isDisabled={!isReporter || locked}
+              isManager={isManager && !locked}
               members={members}
               selectedKeys={selectedKeys}
               onSelectionChange={setSelectedKeys}
@@ -1003,7 +1025,13 @@ export default function RunEditor({
         <Divider className="my-6" />
         <h6 className="font-bold">{historyMessages.title}</h6>
         <div className="mt-3 mb-6">
-          <History entityType="run" entityId={Number(runId)} messages={historyMessages} />
+          {/* keyed on the sign-off state so a sign-off or reopen shows up at once */}
+          <History
+            key={`${testRun.state}-${testRun.signOff?.id ?? ''}`}
+            entityType="run"
+            entityId={Number(runId)}
+            messages={historyMessages}
+          />
         </div>
       </div>
     </>
@@ -1021,6 +1049,8 @@ export default function RunEditor({
             runId={runId}
             caseId={openCaseId}
             runCase={openRunCase}
+            locked={locked}
+            frozenCase={frozenCases.find((c) => c.runCaseId === openRunCase.id)}
             initialTab={searchParams.get('tab')}
             members={members}
             locale={locale}
