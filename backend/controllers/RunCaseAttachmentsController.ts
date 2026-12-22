@@ -11,6 +11,7 @@ interface RunCaseAttachmentRow {
   title: string;
   detail: string | null;
   filename: string;
+  sha256: string | null;
   createdAt: Date;
   updatedAt: Date;
   deletedAt: Date | null;

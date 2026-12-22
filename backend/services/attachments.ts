@@ -1,3 +1,4 @@
+import { createHash } from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import { uploadDir } from '../config/upload.js';
@@ -9,16 +10,16 @@ import { runCaseProjectId } from './runCases.js';
 import { assertRunCaseOpen } from './runs.js';
 import type { WriteContext } from './context.js';
 
-export type UploadedFile = Pick<Express.Multer.File, 'originalname' | 'filename'>;
+export type UploadedFile = Pick<Express.Multer.File, 'originalname' | 'filename'> & { sha256: string };
 
 const notFound = () => new HttpError(404, 'Attachment not found');
 
 // Attachment events are recorded on the owning case or run case; the payload names the file, never its bytes.
-const fileInfo = (a: Attachment) => ({ attachmentId: a.id, title: a.title, filename: a.filename });
+const fileInfo = (a: Attachment) => ({ attachmentId: a.id, title: a.title, filename: a.filename, sha256: a.sha256 });
 
 const createAttachments = (ctx: WriteContext, files: UploadedFile[]) =>
   Attachment.bulkCreate(
-    files.map((file) => ({ title: file.originalname, filename: file.filename })),
+    files.map((file) => ({ title: file.originalname, filename: file.filename, sha256: file.sha256 })),
     { transaction: ctx.transaction }
   );
 
@@ -87,6 +88,22 @@ export async function deleteRunCaseAttachment(
   await attachment.destroy({ transaction });
   const projectId = await runCaseProjectId(ctx, runCaseId);
   await record(ctx, { action: 'attachment.delete', entityType: 'run_case', entityId: runCaseId, projectId, before: fileInfo(attachment) });
+}
+
+/** Streams an uploaded file through sha256; null when it isn't on disk. */
+export async function hashFile(filename: string): Promise<{ sha256: string; size: number } | null> {
+  const hash = createHash('sha256');
+  let size = 0;
+  try {
+    for await (const chunk of fs.createReadStream(path.join(uploadDir, filename))) {
+      hash.update(chunk);
+      size += chunk.length;
+    }
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === 'ENOENT') return null;
+    throw err;
+  }
+  return { sha256: hash.digest('hex'), size };
 }
 
 /** Fire and forget: a file that cannot be removed is logged, not an error. Only for failed uploads now. */

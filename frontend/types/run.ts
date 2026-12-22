@@ -85,7 +85,7 @@ type FrozenCaseType = {
   testedAt: string | null;
   assignee: FrozenPerson;
   steps: FrozenStepType[];
-  attachments: { id: number; title: string; filename: string }[];
+  attachments: { id: number; title: string; filename: string; sha256?: string | null }[];
 };
 
 type RunStatusCountType = {

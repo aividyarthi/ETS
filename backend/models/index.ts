@@ -95,6 +95,8 @@ export class Attachment extends Model<InferAttributes<Attachment>, InferCreation
   declare title: string;
   declare detail: string | null;
   declare filename: string;
+  /** Of the file as uploaded; null for a file uploaded before hashes were kept. */
+  declare sha256: CreationOptional<string | null>;
   declare createdAt: CreationOptional<Date>;
   declare updatedAt: CreationOptional<Date>;
   declare deletedAt: CreationOptional<Date | null>;
@@ -303,7 +305,9 @@ init(Case, 'Case', 'cases', {
 }, paranoid);
 init(Step, 'Step', 'steps', { step: str(), result: str() });
 init(CaseStep, 'CaseStep', 'caseSteps', { ...id, caseId: int(), stepId: int(), stepNo: int() });
-init(Attachment, 'Attachment', 'attachments', { title: str(), detail: str(true), filename: str() }, paranoid);
+init(Attachment, 'Attachment', 'attachments', {
+  title: str(), detail: str(true), filename: str(), sha256: { type: TEXT, allowNull: true },
+}, paranoid);
 init(CaseAttachment, 'CaseAttachment', 'caseAttachments', { ...id, caseId: int(), attachmentId: int() });
 init(Tags, 'Tags', 'tags', { name: str(), projectId: int() });
 init(CaseTag, 'caseTags', 'caseTags', { id: { type: INTEGER, autoIncrement: true, primaryKey: true }, caseId: int(), tagId: int() });
