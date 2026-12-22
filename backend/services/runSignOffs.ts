@@ -16,6 +16,7 @@ import {
   Step,
   User,
 } from '../models/index.js';
+import { hashFile } from './attachments.js';
 import { canonicalJson, record } from './audit.js';
 import type { WriteContext } from './context.js';
 
@@ -51,7 +52,8 @@ export interface FrozenCase {
   testedAt: string | null;
   assignee: Person;
   steps: FrozenStep[];
-  attachments: { id: number; title: string; filename: string }[];
+  /** sha256: absent in copies frozen before hashes were kept; null only in an open run's live copy. */
+  attachments: { id: number; title: string; filename: string; sha256?: string | null }[];
 }
 
 type Counts = { untested: number; passed: number; failed: number; blocked: number; retest: number; skipped: number };
@@ -152,7 +154,7 @@ async function buildPayload(
       attachments: links
         .filter((l) => l.runCaseId === rc.id)
         .flatMap((l) => attachments.filter((a) => a.id === l.attachmentId))
-        .map((a) => ({ id: a.id, title: a.title, filename: a.filename })),
+        .map((a) => ({ id: a.id, title: a.title, filename: a.filename, sha256: a.sha256 })),
     };
   });
   const { id, name, description, planId, rerunOfRunId } = run;
@@ -167,6 +169,21 @@ export function livePayload(run: Run): Promise<SignOffPayload> {
     const missing = await missingStepRows(runCases, caseSteps, transaction);
     return buildPayload(transaction, run, runCases, caseSteps, RunCaseStep.bulkBuild(missing.map((m) => ({ ...m, status: 0 }))));
   });
+}
+
+/** Refuse files that are gone or differ from their upload; a file without an upload hash gets today's. */
+async function checkFiles({ cases }: SignOffPayload) {
+  const bad: string[] = [];
+  for (const file of cases.flatMap((c) => c.attachments)) {
+    const now = await hashFile(file.filename);
+    if (!now || (file.sha256 && file.sha256 !== now.sha256)) bad.push(`"${file.title}"`);
+    else file.sha256 = now.sha256;
+  }
+  if (!bad.length) return;
+  const text = bad.length === 1
+    ? 'is missing or was changed after upload. Remove it or upload it again, then sign off.'
+    : 'are missing or were changed after upload. Remove them or upload them again, then sign off.';
+  throw new HttpError(409, { error: `${bad.join(', ')} ${text}` });
 }
 
 /** Freeze and fingerprint the run's results and the case content tested, then make the run done. */
@@ -184,6 +201,7 @@ export async function signOffRun(ctx: WriteContext, runId: number, comment: stri
   const missing = await missingStepRows(runCases, caseSteps, transaction);
   if (missing.length) await RunCaseStep.bulkCreate(missing, { transaction });
   const payload = await buildPayload(transaction, run, runCases, caseSteps);
+  await checkFiles(payload);
 
   const fields = {
     runId, signedByUserId: ctx.actor.id as number, signedByLabel: ctx.actor.label, signedAt: new Date(),
