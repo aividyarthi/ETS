@@ -84,6 +84,7 @@ interface CaseDetail extends CaseWithTags {
     title: string;
     detail: string | null;
     filename: string;
+    sha256: string | null;
     createdAt: Date;
     updatedAt: Date;
     caseAttachments: { caseId: number; attachmentId: number; createdAt: Date; updatedAt: Date };
