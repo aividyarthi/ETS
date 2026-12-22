@@ -195,6 +195,7 @@
     "audit_log": "Audit Log",
     "access_until": "Access until",
     "until": "until {date}",
+    "access_ended": "Access ended {date}",
     "change_end_date": "Change end date",
     "end_date_changed": "End date changed",
     "invalid_access_until": "Choose a date, today or later",

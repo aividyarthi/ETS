@@ -117,6 +117,7 @@ export type AdminMessages = {
   auditLog: string;
   accessUntil: string;
   until: string;
+  accessEnded: string;
   changeEndDate: string;
   endDateChanged: string;
   invalidAccessUntil: string;

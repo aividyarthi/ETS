@@ -58,7 +58,9 @@ export default async function Page({ params }: PageType) {
     passwordReset: t('password_reset'),
     auditLog: t('audit_log'),
     accessUntil: t('access_until'),
-    until: t.raw('until'), // filled in on the client
+    // filled in on the client
+    until: t.raw('until'),
+    accessEnded: t.raw('access_ended'),
     changeEndDate: t('change_end_date'),
     endDateChanged: t('end_date_changed'),
     invalidAccessUntil: t('invalid_access_until'),

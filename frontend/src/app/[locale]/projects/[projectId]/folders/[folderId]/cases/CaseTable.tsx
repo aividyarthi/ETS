@@ -312,7 +312,7 @@ export default function CaseTable({
                 group.rows.map((row) => (
                   <tr
                     key={row.id}
-                    draggable
+                    draggable={!isDisabled}
                     data-active={row.id === activeCaseId}
                     className={`${classes.tr()} cursor-pointer data-[active=true]:bg-primary-50 dark:data-[active=true]:bg-primary-50/20`}
                     onDragStart={(e) => handleDragStart(e, row.id)}

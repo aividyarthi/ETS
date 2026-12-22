@@ -32,6 +32,7 @@ export default function StepsEditor({ isDisabled, steps, onStepUpdate, onStepPlu
               <Textarea
                 size="sm"
                 variant="bordered"
+                isReadOnly={isDisabled}
                 label={messages.detailsOfTheStep}
                 value={step.step}
                 onValueChange={(changeValue) => {
@@ -43,6 +44,7 @@ export default function StepsEditor({ isDisabled, steps, onStepUpdate, onStepPlu
               <Textarea
                 size="sm"
                 variant="bordered"
+                isReadOnly={isDisabled}
                 label={messages.expectedResult}
                 value={step.result}
                 onValueChange={(changeValue) => {

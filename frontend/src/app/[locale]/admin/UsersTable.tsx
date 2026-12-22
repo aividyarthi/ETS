@@ -15,6 +15,7 @@ import {
   Chip,
 } from '@heroui/react';
 import { ChevronDown, MoreVertical } from 'lucide-react';
+import { isValidAccessUntil } from '../account/validate';
 import { UserType, AdminMessages } from '@/types/user';
 import { AUDITOR_ROLE, roles } from '@/config/selection';
 import UserAvatar from '@/components/UserAvatar';
@@ -113,12 +114,19 @@ export default function UsersTable({
         );
 
       case 'status':
+        if (user.isActive !== false && user.accessUntil && !isValidAccessUntil(user.accessUntil)) {
+          return (
+            <Chip size="sm" variant="flat">
+              {messages.accessEnded.replace('{date}', user.accessUntil)}
+            </Chip>
+          );
+        }
         return (
           <div className="flex items-center gap-2 whitespace-nowrap">
             <Chip size="sm" variant="flat" color={user.isActive === false ? 'default' : 'success'}>
               {user.isActive === false ? messages.deactivated : messages.active}
             </Chip>
-            {user.accessUntil && messages.until.replace('{date}', user.accessUntil)}
+            {user.isActive !== false && user.accessUntil && messages.until.replace('{date}', user.accessUntil)}
           </div>
         );
       case 'actions':
