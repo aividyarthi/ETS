@@ -147,6 +147,13 @@ type RunsMessages = {
   noRunsFound: string;
   areYouSure: string;
   delete: string;
+  exportList: string;
+  exportRunList: string;
+  fromUtc: string;
+  toUtc: string;
+  exportListHint: string;
+  exportListFailed: string;
+  download: string;
 };
 
 type RunMessages = {

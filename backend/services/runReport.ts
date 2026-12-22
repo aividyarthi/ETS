@@ -25,6 +25,8 @@ const TYPE_LABELS: Record<string, string> = { smokeSanity: 'Smoke & Sanity' };
 const STATE_LABELS: Record<string, string> = { inProgress: 'In progress', underReview: 'Under review' };
 
 const capital = (s: string | undefined) => (s ? s[0].toUpperCase() + s.slice(1) : '');
+/** state is null in runs made without one: they are new. */
+export const stateLabel = (state: number | null) => STATE_LABELS[testRunStatus[state ?? 0]] ?? capital(testRunStatus[state ?? 0]);
 const resultLabel = (result: number) => capital(testRunCaseStatus[result]);
 const typeLabel = (type: number) => TYPE_LABELS[testTypes[type]] ?? capital(testTypes[type]);
 const byFolder = (cases: FrozenCase[]) =>
@@ -43,10 +45,9 @@ export async function loadRunReport(
     Project.findByPk(run.projectId, { attributes: ['name'], transaction }),
     AuditEvent.findOne({ where: { entityType: 'run', entityId: run.id, action: 'run.create' }, attributes: ['actorLabel'], transaction }),
   ]);
-  const state = testRunStatus[run.state ?? 0];
   return {
     projectName: project?.name ?? '',
-    state: STATE_LABELS[state] ?? capital(state),
+    state: stateLabel(run.state),
     createdAt: run.createdAt,
     createdBy: created?.actorLabel ?? null,
     generatedAt: new Date(),
@@ -82,7 +83,7 @@ const CUT = '… [cut: see the report]';
 const cell = (v: string | null) => (v && v.length > MAX_CELL ? v.slice(0, MAX_CELL - CUT.length) + CUT : (v ?? ''));
 const day = (iso: string | null) => (iso ? new Date(iso) : '');
 
-function sheet(rows: unknown[][], widths: number[], filter = true) {
+export function sheet(rows: unknown[][], widths: number[], filter = true) {
   const ws = XLSX.utils.aoa_to_sheet(
     rows.map((row) => row.map((v) => (typeof v === 'string' ? cell(v) : v))),
     { UTC: true, cellDates: true, dateNF: 'yyyy-mm-dd hh:mm:ss' }

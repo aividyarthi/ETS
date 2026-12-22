@@ -181,10 +181,8 @@ async function deleteRun(jwt: string, runId: number) {
   }
 }
 
-async function downloadRun(jwt: string, runId: number, type: string) {
-  const url = `${apiServer}/runs/download/${runId}?type=${type}`;
-
-  const response = await fetch(url, {
+async function download(jwt: string, path: string) {
+  const response = await fetch(`${apiServer}/runs/${path}`, {
     method: 'GET',
     headers: {
       Authorization: `Bearer ${jwt}`,
@@ -198,10 +196,9 @@ async function downloadRun(jwt: string, runId: number, type: string) {
   return response;
 }
 
-async function exportRun(jwt: string, runId: number, type: 'xlsx' | 'xml' | 'json' | 'csv' | 'zip') {
-  const response = await downloadRun(jwt, runId, type);
-  const disposition = response.headers.get('content-disposition');
-  const filename = getFilenameFromContentDisposition(disposition) ?? `cases.${type}`;
+/** Saves a download under the name the server gives it. */
+async function saveDownload(response: Response, fallbackName: string) {
+  const filename = getFilenameFromContentDisposition(response.headers.get('content-disposition')) ?? fallbackName;
 
   const blob = await response.blob();
   const objectUrl = window.URL.createObjectURL(blob);
@@ -214,13 +211,22 @@ async function exportRun(jwt: string, runId: number, type: 'xlsx' | 'xml' | 'jso
   window.URL.revokeObjectURL(objectUrl);
 }
 
+async function exportRun(jwt: string, runId: number, type: 'xlsx' | 'xml' | 'json' | 'csv' | 'zip') {
+  await saveDownload(await download(jwt, `download/${runId}?type=${type}`), `cases.${type}`);
+}
+
+/** Every run created from one day to another (YYYY-MM-DD, UTC, both included), as an Excel file. */
+async function exportRunList(jwt: string, projectId: number, from: string, to: string) {
+  await saveDownload(await download(jwt, `export?projectId=${projectId}&from=${from}&to=${to}`), 'runs.xlsx');
+}
+
 /** The printable report, in its own tab. */
 async function openRunReport(jwt: string, runId: number) {
   // opened before the request: browsers block a tab that opens later than the click
   const tab = window.open('', '_blank');
   if (!tab) throw new Error('The browser blocked the report tab');
   try {
-    const blob = await (await downloadRun(jwt, runId, 'html')).blob();
+    const blob = await (await download(jwt, `download/${runId}?type=html`)).blob();
     // never revoked: reloading the tab needs the URL, and it goes when this page does
     tab.location.href = window.URL.createObjectURL(blob);
   } catch (error: unknown) {
@@ -528,6 +534,7 @@ export {
   updateRun,
   deleteRun,
   exportRun,
+  exportRunList,
   openRunReport,
   fetchRunCases,
   changeStatus,

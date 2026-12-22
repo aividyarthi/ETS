@@ -20,12 +20,14 @@ import {
 import { HttpError, guard } from '../http/errors.js';
 import type { Id } from '../http/types.js';
 import { Case, Folder, Run, RunCase, RunCaseStep, RunSignOff, User } from '../models/index.js';
+import { isDay } from '../auth/settings.js';
 import { contentDisposition, toSafeFileName } from '../config/contentDisposition.js';
 import { automationStatus, priorities, testRunCaseStatus, testRunStatus, testTypes } from '../config/enums.js';
 import { inWrite } from '../services/context.js';
 import { tagInclude } from '../services/cases.js';
 import { buildPackage, loadEvidence, recordExport, streamPackage } from '../services/evidence.js';
 import * as service from '../services/runs.js';
+import { loadRunList, runListXlsx } from '../services/runList.js';
 import { loadRunReport, runReportHtml, runReportXlsx } from '../services/runReport.js';
 import * as signOffs from '../services/runSignOffs.js';
 import type { CaseWithTags } from './CasesController.js';
@@ -85,6 +87,7 @@ const signOffView = (row: RunSignOff): SignOffView => ({
 });
 
 const INTERNAL = 'Internal Server Error';
+const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
 // JUnit has passed, failed and skipped only: blocked (5) is skipped with message "blocked"; untested (0) and retest (3) are left out.
 // folderOf: which cases share a suite (key), and the suite's name.
@@ -188,7 +191,7 @@ export class RunsController extends Controller {
         const report = await loadRunReport(run, req.user?.email ?? '');
         res.setHeader(
           'Content-Type',
-          type === 'html' ? 'text/html; charset=utf-8' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+          type === 'html' ? 'text/html; charset=utf-8' : XLSX_TYPE
         );
         res.send(type === 'html' ? runReportHtml(report) : runReportXlsx(report));
         return;
@@ -231,6 +234,27 @@ export class RunsController extends Controller {
         return;
       }
       throw new HttpError(400, { error: 'Unsupported type. Use ?type=xlsx, html, xml, json, csv or zip' });
+    });
+  }
+
+  /** An Excel list of every run created from one day to another (YYYY-MM-DD, UTC, both included), deleted runs too. */
+  @Get('export')
+  @Security('jwt', ['visible:projectId'])
+  public async exportRunList(
+    @Request() req: express.Request,
+    @Query() projectId: Id,
+    @Query() from?: string,
+    @Query() to?: string
+  ): Promise<void> {
+    return guard(INTERNAL, async () => {
+      if (!isDay(from) || !isDay(to)) throw new HttpError(400, { error: 'from and to must be real dates (YYYY-MM-DD)' });
+      if (from > to) throw new HttpError(400, { error: 'from must not be after to' });
+      const list = await loadRunList(projectId, from, to, req.user?.email ?? '');
+      const res = req.res as express.Response;
+      res.setHeader('Access-Control-Expose-Headers', 'Content-Disposition');
+      res.setHeader('Content-Disposition', contentDisposition(`runs-${toSafeFileName(list.projectName)}-${from}-to-${to}.xlsx`));
+      res.setHeader('Content-Type', XLSX_TYPE);
+      res.send(runListXlsx(list));
     });
   }
 

@@ -478,7 +478,14 @@
     "nobody": "Nobody",
     "pick_person": "Pick a person",
     "search_members": "Search members",
-    "no_cases_to_add": "No cases to add"
+    "no_cases_to_add": "No cases to add",
+    "export_list": "Export list",
+    "export_run_list": "Export run list",
+    "from_utc": "From (UTC)",
+    "to_utc": "To (UTC)",
+    "export_list_hint": "Lists every run created in this period, including deleted runs.",
+    "export_list_failed": "The list could not be downloaded. Try again.",
+    "download": "Download"
   },
   "Run": {
     "back_to_runs": "Back to test runs",
