@@ -12,13 +12,16 @@ type Props = {
   messages: RunsMessages;
 };
 
-/** Mounted only while open. A failed download shows inside and keeps it open. */
+/** Mounted only while open. A failed download shows inside and keeps it open; it can't be closed while downloading. */
 export default function ExportRunsDialog({ projectId, onClose, messages }: Props) {
   const context = useContext(TokenContext);
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [hasFailed, setHasFailed] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
+
+  // a date field accepts years over 9999, which the server refuses
+  const isPeriod = from.length === 10 && to.length === 10 && from <= to;
 
   const download = async () => {
     setIsDownloading(true);
@@ -34,7 +37,7 @@ export default function ExportRunsDialog({ projectId, onClose, messages }: Props
   };
 
   return (
-    <Modal isOpen onOpenChange={(open) => !open && onClose()}>
+    <Modal isOpen onOpenChange={(open) => !open && !isDownloading && onClose()}>
       <ModalContent>
         <ModalHeader>{messages.exportRunList}</ModalHeader>
         <ModalBody>
@@ -50,10 +53,10 @@ export default function ExportRunsDialog({ projectId, onClose, messages }: Props
           )}
         </ModalBody>
         <ModalFooter>
-          <Button variant="light" onPress={onClose}>
+          <Button variant="light" isDisabled={isDownloading} onPress={onClose}>
             {messages.close}
           </Button>
-          <Button color="primary" isLoading={isDownloading} isDisabled={!from || !to || from > to} onPress={download}>
+          <Button color="primary" isLoading={isDownloading} isDisabled={!isPeriod} onPress={download}>
             {messages.download}
           </Button>
         </ModalFooter>
