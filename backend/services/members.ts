@@ -1,7 +1,7 @@
 import { Op } from 'sequelize';
 import { HttpError } from '../http/errors.js';
-import { Member, Run, RunCase } from '../models/index.js';
-import { memberRoles } from '../auth/settings.js';
+import { Member, Run, RunCase, User } from '../models/index.js';
+import { AUDITOR, memberRoles } from '../auth/settings.js';
 import { record, recordChanges, snapshot } from './audit.js';
 import type { WriteContext } from './context.js';
 
@@ -26,6 +26,8 @@ export async function updateMemberRole(
   const { transaction } = ctx;
   const member = await Member.findOne({ where: { userId: userId as number, projectId }, transaction });
   if (!member) throw new HttpError(404, 'Member not found');
+  const user = await User.findByPk(member.userId, { attributes: ['role'], transaction });
+  if (user?.role === AUDITOR) throw new HttpError(400, { error: 'An auditor has no project role to change' });
   const before = snapshot(member);
   await member.update({ role: role as number }, { transaction });
   const entry = { action: 'member.role_change', entityType: 'member', entityId: member.id, projectId };

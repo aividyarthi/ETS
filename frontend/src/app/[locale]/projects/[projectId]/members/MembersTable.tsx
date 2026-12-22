@@ -16,7 +16,7 @@ import {
 } from '@heroui/react';
 import { ChevronDown } from 'lucide-react';
 import { MemberType, UserType } from '@/types/user';
-import { memberRoles } from '@/config/selection';
+import { AUDITOR_ROLE, memberRoles } from '@/config/selection';
 import { MembersMessages } from '@/types/member';
 import UserAvatar from '@/components/UserAvatar';
 
@@ -72,6 +72,8 @@ export default function MembersTable({ members, isDisabled, onChangeRole, onDele
           </>
         );
       case 'role':
+        // read-only everywhere, whatever the project role
+        if (member.User.role === AUDITOR_ROLE) return <span className="px-3">{messages.auditor}</span>;
         return (
           <Dropdown>
             <DropdownTrigger>

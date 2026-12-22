@@ -784,7 +784,7 @@ export default function RunEditor({
               label={messages.title}
               value={testRun.name}
               isInvalid={isNameInvalid}
-              isDisabled={locked}
+              isDisabled={!isReporter || locked}
               errorMessage={isNameInvalid ? messages.pleaseEnter : ''}
               onChange={(e) => editRun({ name: e.target.value })}
               className="mt-3"
@@ -795,7 +795,7 @@ export default function RunEditor({
               variant="bordered"
               label={messages.description}
               value={testRun.description}
-              isDisabled={locked}
+              isDisabled={!isReporter || locked}
               onValueChange={(changeValue) => editRun({ description: changeValue })}
               className="mt-3"
             />
@@ -822,6 +822,7 @@ export default function RunEditor({
               <Select
                 size="sm"
                 variant="bordered"
+                isDisabled={!isReporter}
                 selectedKeys={[testRunStatus[testRun.state].uid]}
                 onSelectionChange={(newSelection) => {
                   if (newSelection !== 'all' && newSelection.size !== 0) {

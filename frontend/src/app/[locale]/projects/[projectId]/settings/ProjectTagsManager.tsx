@@ -143,6 +143,7 @@ export default function ProjectTagsManager({ projectId, messages }: ProjectTagsM
             type="text"
             placeholder={messages.tagName}
             variant="bordered"
+            isDisabled={!isProjectDeveloper}
             isInvalid={!isValidTag}
             errorMessage={errorMessage}
             value={tagName}

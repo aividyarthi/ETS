@@ -3,7 +3,8 @@ import { useState, useEffect, useContext } from 'react';
 import { Button, addToast } from '@heroui/react';
 import UsersTable from './UsersTable';
 import PasswordResetDialog from './PasswordResetDialog';
-import AddUserDialog from './AddUserDialog';
+import AddUserDialog, { type NewUser } from './AddUserDialog';
+import AccessUntilDialog from './AccessUntilDialog';
 import DeleteConfirmDialog from '@/components/DeleteConfirmDialog';
 import { UserType, AdminMessages } from '@/types/user';
 import { TokenContext } from '@/utils/TokenProvider';
@@ -39,10 +40,7 @@ export async function fetchUsers(jwt: string) {
   return data;
 }
 
-async function createUser(
-  jwt: string,
-  newUser: { email: string; username: string; role: number; password: string }
-): Promise<{ user?: UserType; error?: string; status: number }> {
+async function createUser(jwt: string, newUser: NewUser): Promise<{ user?: UserType; error?: string; status: number }> {
   const response = await fetch(`${apiServer}/users`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jwt}` },
@@ -64,6 +62,15 @@ async function setUserActive(
   });
   const data = await response.json().catch(() => ({}));
   return { ...data, status: response.status };
+}
+
+async function setAccessUntil(jwt: string, userId: number, accessUntil: string): Promise<{ user?: UserType }> {
+  const response = await fetch(`${apiServer}/users/${userId}/access-until`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jwt}` },
+    body: JSON.stringify({ accessUntil }),
+  });
+  return response.json().catch(() => ({}));
 }
 
 export default function AdminPage({ messages, locale }: Props) {
@@ -187,7 +194,7 @@ export default function AdminPage({ messages, locale }: Props) {
   // Add user dialog state
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
 
-  const onAdd = async (newUser: { email: string; username: string; role: number; password: string }) => {
+  const onAdd = async (newUser: NewUser) => {
     try {
       const data = await createUser(tokenContext.token.access_token, newUser);
       if (data.user) {
@@ -224,6 +231,24 @@ export default function AdminPage({ messages, locale }: Props) {
     }
   };
 
+  // The auditor whose end date is being changed
+  const [endDateTarget, setEndDateTarget] = useState<UserType | null>(null);
+
+  const onSaveEndDate = async (accessUntil: string) => {
+    const id = endDateTarget?.id;
+    setEndDateTarget(null);
+    if (!id) return;
+    try {
+      const data = await setAccessUntil(tokenContext.token.access_token, id, accessUntil);
+      if (!data.user) throw new Error('the server refused the date');
+      setUsers((prev) => prev.map((u) => (u.id === id ? { ...u, accessUntil } : u)));
+      addToast({ title: 'Success', color: 'success', description: messages.endDateChanged });
+    } catch (error: unknown) {
+      logError('Failed to change the end date', error);
+      addToast({ title: 'Error', color: 'danger', description: messages.actionFailed });
+    }
+  };
+
   return (
     <>
       <div className="container mx-auto max-w-3xl pt-16 px-6 grow">
@@ -245,6 +270,7 @@ export default function AdminPage({ messages, locale }: Props) {
           onChangeRole={handleChangeRole}
           openResetDialog={openResetDialog}
           onSetActive={handleSetActive}
+          onChangeEndDate={setEndDateTarget}
           messages={messages}
         />
         <Button className="mt-4" color="danger" variant="bordered" onPress={() => setIsConfirmDialogOpen(true)}>
@@ -267,6 +293,15 @@ export default function AdminPage({ messages, locale }: Props) {
         onAdd={onAdd}
         messages={messages}
       />
+
+      {endDateTarget && (
+        <AccessUntilDialog
+          accessUntil={endDateTarget.accessUntil ?? ''}
+          onCancel={() => setEndDateTarget(null)}
+          onSave={onSaveEndDate}
+          messages={messages}
+        />
+      )}
 
       <PasswordResetDialog
         isOpen={isResetDialogOpen}

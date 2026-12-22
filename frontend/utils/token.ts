@@ -1,5 +1,5 @@
 import { ProjectRoleType, TokenType } from '@/types/user';
-import { roles, memberRoles } from '@/config/selection';
+import { AUDITOR_ROLE, roles, memberRoles } from '@/config/selection';
 import Config from '@/config/config';
 const apiServer = Config.apiServer;
 const CHANGE_PASSWORD_PATH = '/account/change-password';
@@ -38,6 +38,8 @@ function isAdmin(token: TokenType) {
 
   return false;
 }
+
+const isAuditor = (token: TokenType): boolean => isSignedIn(token) && token.user?.role === AUDITOR_ROLE;
 
 async function fetchMyRoles(jwt: string) {
   const fetchOptions = {
@@ -195,6 +197,7 @@ function checkSignInPage(token: TokenType, pathname: string) {
 export {
   isSignedIn,
   isAdmin,
+  isAuditor,
   isProjectOnwer,
   isProjectManager,
   isProjectDeveloper,

@@ -24,6 +24,7 @@ export default async function Page({ params }: { params: Promise<{ projectId: st
     manager: t('manager'),
     developer: t('developer'),
     reporter: t('reporter'),
+    auditor: t('auditor'),
     delete: t('delete'),
     deleteMember: t('deleteMember'),
     noMembersFound: t('no_members_found'),

@@ -4,7 +4,7 @@ import { Button, Card, CardHeader, CardFooter } from '@heroui/react';
 import { ArrowRight, Settings } from 'lucide-react';
 import { Link, NextUiLinkClasses } from '@/src/i18n/routing';
 import { TokenContext } from '@/utils/TokenProvider';
-import { fetchMyProjects } from '@/utils/projectsControl';
+import { fetchMyProjects, fetchProjects } from '@/utils/projectsControl';
 import { ProjectType } from '@/types/project';
 import PublicityChip from '@/components/PublicityChip';
 import UserAvatar from '@/components/UserAvatar';
@@ -36,7 +36,9 @@ export default function AccountPage({ messages, locale }: Props) {
       }
 
       try {
-        const data = await fetchMyProjects(context.token.access_token);
+        // an auditor owns none: show the ones it was added to
+        const fetchList = context.isAuditor() ? fetchProjects : fetchMyProjects;
+        const data = await fetchList(context.token.access_token);
         setMyProjects(data);
       } catch (error: unknown) {
         logError('Error fetching data:', error);

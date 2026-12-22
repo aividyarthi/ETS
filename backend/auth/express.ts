@@ -2,7 +2,7 @@ import type { Request, RequestHandler } from 'express';
 import { HttpError, sendHttpError } from '../http/errors.js';
 import { User } from '../models/index.js';
 import { authenticateToken } from './token.js';
-import { checkAdmin, checkProjectAccess, type Level, type Source } from './access.js';
+import { checkAdmin, checkProjectAccess, checkReadOnly, type Level, type Source } from './access.js';
 
 // Express middleware over the auth rules: an HttpError becomes the legacy response, anything else goes to next(err).
 const adapt =
@@ -20,6 +20,7 @@ const adapt =
 export const signedIn = (allowPasswordChange: boolean) =>
   adapt(async (req) => {
     const user = await authenticateToken(req.header('Authorization'), allowPasswordChange);
+    if (!allowPasswordChange) checkReadOnly(user, req.method);
     req.userId = user.id;
     req.user = user;
   });

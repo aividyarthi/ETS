@@ -29,6 +29,8 @@ export class User extends Model<InferAttributes<User>, InferCreationAttributes<U
   declare isActive: CreationOptional<boolean>;
   declare tokenVersion: CreationOptional<number>;
   declare mustChangePassword: CreationOptional<boolean>;
+  /** YYYY-MM-DD, the last day (UTC) an auditor has access; null for everyone else. */
+  declare accessUntil: CreationOptional<string | null>;
   declare createdAt: CreationOptional<Date>;
   declare updatedAt: CreationOptional<Date>;
 }
@@ -295,6 +297,7 @@ init(User, 'User', 'users', {
   isActive: { type: BOOLEAN, allowNull: false, defaultValue: true },
   tokenVersion: { type: INTEGER, allowNull: false, defaultValue: 0 },
   mustChangePassword: { type: BOOLEAN, allowNull: false, defaultValue: false },
+  accessUntil: { type: DataTypes.DATEONLY, allowNull: true },
 }, { underscored: true });
 init(Project, 'Project', 'projects', { name: str(), detail: str(true), isPublic: { type: BOOLEAN, allowNull: false }, userId: int() }, paranoid);
 init(Folder, 'Folder', 'folders', { name: str(), detail: str(true), parentFolderId: int(true), projectId: int() }, paranoid);

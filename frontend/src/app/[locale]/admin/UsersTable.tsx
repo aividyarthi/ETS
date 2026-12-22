@@ -15,8 +15,9 @@ import {
   Chip,
 } from '@heroui/react';
 import { ChevronDown, MoreVertical } from 'lucide-react';
+import { isValidAccessUntil } from '../account/validate';
 import { UserType, AdminMessages } from '@/types/user';
-import { roles } from '@/config/selection';
+import { AUDITOR_ROLE, roles } from '@/config/selection';
 import UserAvatar from '@/components/UserAvatar';
 
 type Props = {
@@ -25,10 +26,19 @@ type Props = {
   onChangeRole: (userEdit: UserType, role: number) => void;
   openResetDialog: (user: UserType) => void;
   onSetActive: (user: UserType, active: boolean) => void;
+  onChangeEndDate: (user: UserType) => void;
   messages: AdminMessages;
 };
 
-export default function UsersTable({ users, myself, onChangeRole, openResetDialog, onSetActive, messages }: Props) {
+export default function UsersTable({
+  users,
+  myself,
+  onChangeRole,
+  openResetDialog,
+  onSetActive,
+  onChangeEndDate,
+  messages,
+}: Props) {
   const headerColumns = [
     { name: messages.avatar, uid: 'avatar', sortable: false },
     { name: messages.id, uid: 'id', sortable: true },
@@ -75,6 +85,8 @@ export default function UsersTable({ users, myself, onChangeRole, openResetDialo
       case 'name':
         return cellValue;
       case 'role':
+        // fixed when the account is created
+        if (user.role === AUDITOR_ROLE) return <span className="px-3">{messages.auditor}</span>;
         return (
           <Dropdown>
             <DropdownTrigger>
@@ -88,20 +100,34 @@ export default function UsersTable({ users, myself, onChangeRole, openResetDialo
               </Button>
             </DropdownTrigger>
             <DropdownMenu aria-label="global role actions">
-              {roles.map((role, index) => (
-                <DropdownItem key={index} onPress={() => onChangeRole(user, index)}>
-                  {messages[role.uid]}
-                </DropdownItem>
-              ))}
+              {roles.flatMap((role, index) =>
+                index === AUDITOR_ROLE
+                  ? []
+                  : [
+                      <DropdownItem key={index} onPress={() => onChangeRole(user, index)}>
+                        {messages[role.uid]}
+                      </DropdownItem>,
+                    ]
+              )}
             </DropdownMenu>
           </Dropdown>
         );
 
       case 'status':
+        if (user.isActive !== false && user.accessUntil && !isValidAccessUntil(user.accessUntil)) {
+          return (
+            <Chip size="sm" variant="flat">
+              {messages.accessEnded.replace('{date}', user.accessUntil)}
+            </Chip>
+          );
+        }
         return (
-          <Chip size="sm" variant="flat" color={user.isActive === false ? 'default' : 'success'}>
-            {user.isActive === false ? messages.deactivated : messages.active}
-          </Chip>
+          <div className="flex items-center gap-2 whitespace-nowrap">
+            <Chip size="sm" variant="flat" color={user.isActive === false ? 'default' : 'success'}>
+              {user.isActive === false ? messages.deactivated : messages.active}
+            </Chip>
+            {user.isActive !== false && user.accessUntil && messages.until.replace('{date}', user.accessUntil)}
+          </div>
         );
       case 'actions':
         return (
@@ -113,12 +139,21 @@ export default function UsersTable({ users, myself, onChangeRole, openResetDialo
                 </Button>
               </DropdownTrigger>
               <DropdownMenu aria-label="Static Actions">
-                <DropdownItem key="edit" onPress={() => openResetDialog(user)}>
-                  {messages.resetPassword}
-                </DropdownItem>
-                <DropdownItem key="active" onPress={() => onSetActive(user, user.isActive === false)}>
-                  {user.isActive === false ? messages.reactivate : messages.deactivate}
-                </DropdownItem>
+                {[
+                  ...(user.role === AUDITOR_ROLE
+                    ? [
+                        <DropdownItem key="endDate" onPress={() => onChangeEndDate(user)}>
+                          {messages.changeEndDate}
+                        </DropdownItem>,
+                      ]
+                    : []),
+                  <DropdownItem key="edit" onPress={() => openResetDialog(user)}>
+                    {messages.resetPassword}
+                  </DropdownItem>,
+                  <DropdownItem key="active" onPress={() => onSetActive(user, user.isActive === false)}>
+                    {user.isActive === false ? messages.reactivate : messages.deactivate}
+                  </DropdownItem>,
+                ]}
               </DropdownMenu>
             </Dropdown>
           )

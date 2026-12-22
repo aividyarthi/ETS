@@ -26,6 +26,7 @@ export default async function Page({ params }: PageType) {
     role: t('role'),
     administrator: t('administrator'),
     user: t('user'),
+    auditor: t('auditor'),
     noUsersFound: t('no_users_found'),
     quitAdmin: t('quit_admin'),
     quit: t('quit'),
@@ -56,6 +57,14 @@ export default async function Page({ params }: PageType) {
     actionFailed: t('action_failed'),
     passwordReset: t('password_reset'),
     auditLog: t('audit_log'),
+    accessUntil: t('access_until'),
+    // filled in on the client
+    until: t.raw('until'),
+    accessEnded: t.raw('access_ended'),
+    changeEndDate: t('change_end_date'),
+    endDateChanged: t('end_date_changed'),
+    invalidAccessUntil: t('invalid_access_until'),
+    save: t('save'),
   };
 
   return (

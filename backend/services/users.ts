@@ -1,7 +1,7 @@
 import { sequelize } from '../db.js';
 import { HttpError } from '../http/errors.js';
 import { User } from '../models/index.js';
-import { roles } from '../auth/settings.js';
+import { AUDITOR, roles } from '../auth/settings.js';
 import { record, recordChanges, snapshot } from './audit.js';
 import type { WriteContext } from './context.js';
 
@@ -42,7 +42,7 @@ export async function createFirstAdmin(
 /** Admin-created account with a temporary password the user must change at first sign-in. */
 export async function createUser(
   ctx: WriteContext,
-  fields: { email: string; username: string; role: number; passwordHash: string }
+  fields: { email: string; username: string; role: number; passwordHash: string; accessUntil: string | null }
 ): Promise<User> {
   try {
     const user = await User.create(
@@ -52,6 +52,7 @@ export async function createUser(
         role: fields.role,
         password: fields.passwordHash,
         mustChangePassword: true,
+        accessUntil: fields.accessUntil,
       },
       { transaction: ctx.transaction }
     );
@@ -133,6 +134,10 @@ export async function setRole(ctx: WriteContext, actorId: number, userId: number
   if (!admins.some((a) => a.id === actorId)) throw new HttpError(403, 'Forbidden');
   const target = await User.findByPk(userId, { lock: transaction.LOCK.UPDATE, transaction });
   if (!target) throw new HttpError(404, 'User not found');
+  // An auditor account never becomes a staff account, nor the reverse.
+  if (target.role === AUDITOR || newRole === AUDITOR) {
+    throw new HttpError(400, { error: 'The auditor role cannot be changed' });
+  }
   // At least one administrator is required.
   if (newRole === roleIndex('user') && admins.length <= 1 && admins.some((a) => a.id === target.id)) {
     throw new HttpError(400, 'At least one administrator is required.');
@@ -142,6 +147,18 @@ export async function setRole(ctx: WriteContext, actorId: number, userId: number
   const entry = { action: 'user.role_change', entityType: 'user', entityId: userId, projectId: null };
   await recordChanges(ctx, entry, before, { role: target.role });
   return target;
+}
+
+/** Move an auditor's end date; accessUntil is already checked with isAccessDate. */
+export async function setAccessUntil(ctx: WriteContext, id: number, accessUntil: string): Promise<User> {
+  const { transaction } = ctx;
+  const user = await User.findByPk(id, { lock: transaction.LOCK.UPDATE, transaction });
+  if (!user) throw new HttpError(404, { error: 'User not found' });
+  if (user.role !== AUDITOR) throw new HttpError(400, { error: 'Only an auditor has an end date' });
+  const before = { accessUntil: user.accessUntil };
+  await user.update({ accessUntil }, { transaction });
+  await userChange(ctx, id, before, { accessUntil: user.accessUntil });
+  return user;
 }
 
 export async function setActive(ctx: WriteContext, actorId: number, id: number, active: boolean): Promise<User> {

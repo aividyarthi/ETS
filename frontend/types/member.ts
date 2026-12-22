@@ -7,6 +7,7 @@ export type MembersMessages = {
   manager: string;
   developer: string;
   reporter: string;
+  auditor: string;
   delete: string;
   deleteMember: string;
   noMembersFound: string;

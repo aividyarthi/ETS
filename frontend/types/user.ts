@@ -11,6 +11,8 @@ export type UserType = {
   locale: LocaleCodeType | null;
   isActive?: boolean;
   mustChangePassword?: boolean;
+  /** YYYY-MM-DD, an auditor's last day (UTC); null for everyone else. */
+  accessUntil?: string | null;
 };
 
 export type TokenProps = {
@@ -33,6 +35,7 @@ export type TokenContextType = {
   };
   isSignedIn: () => boolean;
   isAdmin: () => boolean;
+  isAuditor: () => boolean;
   isProjectOwner: (projectId: number) => boolean;
   isProjectManager: (projectId: number) => boolean;
   isProjectDeveloper: (projectId: number) => boolean;
@@ -82,6 +85,7 @@ export type AdminMessages = {
   noUsersFound: string;
   administrator: string;
   user: string;
+  auditor: string;
   quitAdmin: string;
   quit: string;
   quitConfirm: string;
@@ -111,6 +115,13 @@ export type AdminMessages = {
   actionFailed: string;
   passwordReset: string;
   auditLog: string;
+  accessUntil: string;
+  until: string;
+  accessEnded: string;
+  changeEndDate: string;
+  endDateChanged: string;
+  invalidAccessUntil: string;
+  save: string;
 };
 
 export type AccountDropDownMessages = {

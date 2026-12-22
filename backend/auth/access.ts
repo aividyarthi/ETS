@@ -11,9 +11,9 @@ import {
   RunCase,
   RunCaseAttachment,
   RunCaseStep,
-  User,
+  type User,
 } from '../models/index.js';
-import { roles, memberRoles } from './settings.js';
+import { AUDITOR, roles, memberRoles } from './settings.js';
 
 export type Level = 'owner' | 'manager' | 'signer' | 'developer' | 'reporter' | 'visible';
 export type Source =
@@ -32,7 +32,25 @@ type ProjectWithMembers = Project & { Members?: Member[] };
 const forbidden = () => new HttpError(403, { error: 'Forbidden' });
 const roleIndex = (uid: string) => memberRoles.findIndex((entry) => entry.uid === uid);
 
-const isAdmin = (user: User | null) => !!user && user.role === roles.findIndex((entry) => entry.uid === 'administrator');
+const isAdmin = (user: User) => user.role === roles.findIndex((entry) => entry.uid === 'administrator');
+
+export const isAuditor = (user: User): boolean => user.role === AUDITOR;
+
+/** An auditor reads and never changes anything: every method but GET and HEAD is refused. */
+export function checkReadOnly(user: User, method: string): void {
+  if (isAuditor(user) && method !== 'GET' && method !== 'HEAD') throw forbidden();
+}
+
+/** The audit log is for administrators, and for auditors within their projects. */
+export function checkAuditReader(user: User): void {
+  if (!isAuditor(user)) checkAdmin(user);
+}
+
+/** The projects an auditor was added to, without deleted ones. */
+export async function auditorProjectIds(user: User): Promise<number[]> {
+  const include = [{ model: Member, attributes: [], where: { userId: user.id } }];
+  return (await Project.findAll({ attributes: ['id'], include })).map((p) => p.id);
+}
 
 /** Legacy verifyAdmin: only the administrator role passes. */
 export function checkAdmin(user: User): void {
@@ -70,12 +88,15 @@ const idFrom = (req: express.Request, name: string, required?: string) => numeri
 
 // Each role rule (legacy isDeveloper / isReporter / isVisible): one query for the project and the user's membership.
 // A missing project fails the rule (403), it is not a 404.
-async function hasRole(level: 'developer' | 'reporter' | 'visible', projectId: Id, userId: number) {
+async function hasRole(level: 'developer' | 'reporter' | 'visible', projectId: Id, user: User) {
+  const userId = user.id;
   const project = (await Project.findOne({
     where: { id: projectId },
     include: [{ model: Member, where: { userId }, required: false }],
   })) as ProjectWithMembers | null;
   if (!project) return false;
+  // public status, ownership and the project role give an auditor nothing
+  if (isAuditor(user)) return level === 'visible' && !!project.Members?.length;
   if (level === 'visible' && project.isPublic) return true;
   if (project.userId === userId) return true;
   const member = project.Members && project.Members[0];
@@ -85,13 +106,15 @@ async function hasRole(level: 'developer' | 'reporter' | 'visible', projectId: I
   return allowed.some((uid) => member.role === roleIndex(uid));
 }
 
-/** The caller may see the project (public, owner or member); a missing or deleted project fails. */
+/** The caller may see the project (public, owner or member; an auditor only as a member); a missing or deleted project fails. */
 export async function canSeeProject(user: User, projectId: number): Promise<boolean> {
-  return hasRole('visible', projectId, user.id);
+  return hasRole('visible', projectId, user);
 }
 
 // Legacy manager checks: owner, or a member with the manager role (separate member query).
-async function isManager(project: Project, userId: number) {
+async function isManager(project: Project, user: User) {
+  if (isAuditor(user)) return false;
+  const userId = user.id;
   if (project.userId === userId) return true;
   const member = await Member.findOne({ where: { userId, projectId: project.id } });
   return !!member && member.role === roleIndex('manager');
@@ -172,27 +195,27 @@ async function projectOfAnyAttachment(attachmentId?: string) {
   return run && run.projectId;
 }
 
-type Rule = (req: express.Request, userId: number) => Promise<boolean>;
+type Rule = (req: express.Request, user: User) => Promise<boolean>;
 
-const managerOfRun: Rule = async (req, userId) => {
+const managerOfRun: Rule = async (req, user) => {
   const run = await Run.findByPk(idFrom(req, 'runId'));
   if (!run) throw new HttpError(404, 'Run not found');
   const project = await Project.findByPk(run.projectId);
   if (!project) throw new HttpError(404, 'Project not found');
-  return isManager(project, userId);
+  return isManager(project, user);
 };
 
 const byRole =
   (level: 'developer' | 'reporter' | 'visible', projectOf: (req: express.Request) => Promise<Id>): Rule =>
-  async (req, userId) =>
-    hasRole(level, await projectOf(req), userId);
+  async (req, user) =>
+    hasRole(level, await projectOf(req), user);
 
 const attachment =
   (level: 'developer' | 'visible', projectOf: (attachmentId?: string) => Promise<Id | null>): Rule =>
-  async (req, userId) => {
+  async (req, user) => {
     const projectId = await projectOf(numeric(paramFrom(req, 'attachmentId')));
     if (!projectId) throw new HttpError(404, 'Attachment not found');
-    return hasRole(level, projectId, userId);
+    return hasRole(level, projectId, user);
   };
 
 const projectIdOf = async (req: express.Request) => idFrom(req, 'projectId');
@@ -200,21 +223,21 @@ const runCaseOf = (req: express.Request) => projectOfRunCase(idFrom(req, 'runCas
 
 // One rule per legacy middleware function; a (level, source) pair missing here has no legacy check.
 const RULES: Partial<Record<`${Level}:${Source}`, Rule>> = {
-  'owner:projectId': async (req, userId) => {
+  'owner:projectId': async (req, user) => {
     const projectId = paramFrom(req, 'projectId');
     if (!projectId) throw new HttpError(400, { error: 'projectId is required' });
     const project = await Project.findByPk(numeric(projectId));
     if (!project) throw new HttpError(404, 'Project not found');
-    return project.userId === userId;
+    return !isAuditor(user) && project.userId === user.id;
   },
-  'manager:projectId': async (req, userId) => {
+  'manager:projectId': async (req, user) => {
     const project = await Project.findByPk(idFrom(req, 'projectId'));
     if (!project) throw new HttpError(404, 'Project not found');
-    return isManager(project, userId);
+    return isManager(project, user);
   },
   'manager:runId': managerOfRun,
   // sign-off and reopen: the run's managers, or any administrator
-  'signer:runId': async (req, userId) => (await managerOfRun(req, userId)) || isAdmin(await User.findByPk(userId)),
+  'signer:runId': async (req, user) => (await managerOfRun(req, user)) || isAdmin(user),
   'developer:projectId': byRole('developer', projectIdOf),
   'developer:folderId': byRole('developer', projectOfFolder),
   'developer:caseId': byRole('developer', projectOfCase),
@@ -241,5 +264,5 @@ const RULES: Partial<Record<`${Level}:${Source}`, Rule>> = {
 export async function checkProjectAccess(user: User, level: Level, source: Source, req: express.Request) {
   const rule = RULES[`${level}:${source}`];
   if (!rule) throw new Error(`no access check for ${level}:${source}`);
-  if (!(await rule(req, user.id))) throw forbidden();
+  if (!(await rule(req, user))) throw forbidden();
 }

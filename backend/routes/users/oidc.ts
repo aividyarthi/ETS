@@ -3,6 +3,7 @@ import { auth, type ConfigParams } from 'express-openid-connect';
 import { API_PATH, FRONTEND_ORIGIN, IS_PROD, PORT, SECRET_KEY } from '../../config/config.js';
 import { normalizeEmail } from '../../auth/settings.js';
 import { issueToken } from '../../auth/issueToken.js';
+import { accessEnded } from '../../auth/token.js';
 import { sequelize } from '../../db.js';
 import { User } from '../../models/index.js';
 import { recordSignIn } from '../../services/audit.js';
@@ -66,8 +67,9 @@ if (isOIDCConfigured) {
       const user =
         (await User.findOne({ where: { email } })) ??
         (await sequelize.transaction((t) => createSsoUser(systemContext('sso-sign-in', t, req), email, username)));
-      if (!user.isActive) {
-        await recordSignIn(req, 'auth.sign_in_failed', user, email, { method: 'sso', reason: 'inactive' });
+      if (!user.isActive || accessEnded(user)) {
+        const reason = user.isActive ? 'access_ended' : 'inactive';
+        await recordSignIn(req, 'auth.sign_in_failed', user, email, { method: 'sso', reason });
         return res.redirect(signInURL);
       }
       await recordSignIn(req, 'auth.sign_in', user, user.email, { method: 'sso' });

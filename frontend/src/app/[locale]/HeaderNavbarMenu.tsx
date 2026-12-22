@@ -27,6 +27,7 @@ import { BRAND } from '@/config/brand';
 type NabbarMenuMessages = {
   projects: string;
   admin: string;
+  auditLog: string;
   account: string;
   profileSettings: string;
   signUp: string;
@@ -52,6 +53,9 @@ export default function HeaderNavbarMenu({ messages, locale }: Props) {
       label: messages.projects,
       isExternal: false,
     },
+    ...(context.isAuditor()
+      ? [{ uid: 'auditLog', href: '/admin/audit', label: messages.auditLog, isExternal: false }]
+      : []),
   ];
 
   const router = useRouter();

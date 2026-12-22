@@ -471,7 +471,7 @@ export default function CasesPane({
               startContent={<FileUp size={16} />}
               size="sm"
               variant="bordered"
-              isDisabled={isAll}
+              isDisabled={isAll || isDisabled}
               onPress={() => setIsImportDialogOpen(true)}
             >
               {messages.import}
