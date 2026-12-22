@@ -292,7 +292,7 @@ export async function folderProjectId(ctx: WriteContext, folderId: number): Prom
   return folder?.projectId ?? null;
 }
 
-/** Copy the cases, with their steps, into the target folder. */
+/** Copy the cases, with their steps and tags, into the target folder. */
 export async function copyCases(
   ctx: WriteContext,
   sources: CaseWithSteps[],
@@ -300,6 +300,7 @@ export async function copyCases(
   projectId: number
 ): Promise<void> {
   const { transaction } = ctx;
+  const tagLinks = await CaseTag.findAll({ where: { caseId: sources.map((s) => s.id) }, transaction });
   for (const source of sources) {
     const { Steps, ...fields } = source.get({ plain: true }) as CaseWithSteps;
     const newCase = await Case.create(
@@ -308,6 +309,11 @@ export async function copyCases(
     );
     const entry = { action: 'case.clone', entityType: 'case', entityId: newCase.id, projectId };
     await record(ctx, { ...entry, after: { ...snapshot(newCase), sourceCaseId: source.id } });
+    const tagIds = tagLinks.filter((l) => l.caseId === source.id).map((l) => l.tagId);
+    await CaseTag.bulkCreate(
+      tagIds.map((tagId) => ({ caseId: newCase.id, tagId })),
+      { transaction }
+    );
     if (!Steps?.length) continue;
     const newSteps = await Step.bulkCreate(
       Steps.map((s) => ({ step: s.step, result: s.result })),

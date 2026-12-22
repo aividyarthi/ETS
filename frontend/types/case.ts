@@ -185,6 +185,11 @@ type CaseMessages = {
   testCaseDescription: string;
   priority: string;
   type: string;
+  automationStatus: string;
+  automated: string;
+  automationNotRequired: string;
+  cannotBeAutomated: string;
+  obsolete: string;
   template: string;
   testDetail: string;
   preconditions: string;

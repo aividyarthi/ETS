@@ -15,6 +15,7 @@ export default async function Page({
 }) {
   const { projectId, caseId, locale } = await params;
   const t = await getTranslations('Case');
+  const tc = await getTranslations('Cases');
   const messages = {
     backToCases: t('back_to_cases'),
     caseDeleted: t('case_deleted'),
@@ -31,6 +32,11 @@ export default async function Page({
     testCaseDescription: t('test_case_description'),
     priority: t('priority'),
     type: t('type'),
+    automationStatus: tc('automation_status'),
+    automated: tc('automated'),
+    automationNotRequired: tc('automation_not_required'),
+    cannotBeAutomated: tc('cannot_be_automated'),
+    obsolete: tc('obsolete'),
     template: t('template'),
     testDetail: t('test_detail'),
     preconditions: t('preconditions'),
