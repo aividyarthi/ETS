@@ -182,6 +182,7 @@ type RunMessages = {
   type: string;
   testDetail: string;
   steps: string;
+  key: string;
   preconditions: string;
   expectedResult: string;
   detailsOfTheStep: string;

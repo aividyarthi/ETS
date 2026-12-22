@@ -34,7 +34,10 @@
     "destructive": "破壊",
     "regression": "回帰",
     "automated": "自動",
-    "manual": "手動"
+    "manual": "手動",
+    "negative": "Negative",
+    "boundary": "Boundary",
+    "end_to_end": "End-to-end"
   },
   "ProjectDialog": {
     "project": "プロジェクト",
@@ -443,7 +446,8 @@
     "collapse": "Show table",
     "create_and_next": "Create & Next",
     "case_conflict": "This case was changed by someone else. Reload it to see their changes.",
-    "reload": "Reload"
+    "reload": "Reload",
+    "key": "Key"
   },
   "Runs": {
     "run_list": "テストラン一覧",
@@ -583,7 +587,8 @@
     "signed_off": "Signed off",
     "signed_off_by": "Signed off by {name} on {date}",
     "as_signed_off": "As signed off",
-    "locked_hint": "This run is signed off. Reopen it to make changes."
+    "locked_hint": "This run is signed off. Reopen it to make changes.",
+    "key": "Key"
   },
   "Comments": {
     "comments": "コメント",

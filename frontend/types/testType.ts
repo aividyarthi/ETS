@@ -11,7 +11,10 @@ type TestTypeUidType =
   | 'destructive'
   | 'regression'
   | 'automated'
-  | 'manual';
+  | 'manual'
+  | 'negative'
+  | 'boundary'
+  | 'endToEnd';
 
 type TestTypeType = {
   uid: TestTypeUidType;
@@ -32,6 +35,9 @@ type TestTypeMessages = {
   regression: string;
   automated: string;
   manual: string;
+  negative: string;
+  boundary: string;
+  endToEnd: string;
 };
 
 export type { TestTypeUidType, TestTypeType, TestTypeMessages };

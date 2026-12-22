@@ -258,6 +258,11 @@ export default function RunCasePanel({
       {shownCase && (
         <>
           <div className="flex flex-wrap items-center gap-3 mt-2 text-sm text-default-500">
+            {shownCase.externalId && (
+              <span>
+                {messages.key}: {shownCase.externalId}
+              </span>
+            )}
             <TestCasePriority priorityValue={shownCase.priority} priorityMessages={priorityMessages} />
             <span>{testTypeMessages[testTypes[shownCase.type].uid]}</span>
             <span className="flex items-center gap-1">
@@ -280,7 +285,7 @@ export default function RunCasePanel({
               <p className="whitespace-pre-wrap">{shownCase.preConditions}</p>
             </>
           )}
-          {!isStepCase && shownCase.expectedResults && (
+          {shownCase.expectedResults && (
             <>
               <p className="font-bold mt-3">{messages.expectedResult}</p>
               <p className="whitespace-pre-wrap">{shownCase.expectedResults}</p>

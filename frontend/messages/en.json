@@ -34,7 +34,10 @@
     "destructive": "Destructive",
     "regression": "Regression",
     "automated": "Automated",
-    "manual": "Manual"
+    "manual": "Manual",
+    "negative": "Negative",
+    "boundary": "Boundary",
+    "end_to_end": "End-to-end"
   },
   "ProjectDialog": {
     "project": "Project",
@@ -265,7 +268,7 @@
     "no_cases_found": "No test cases found",
     "case_title": "Test Case Title",
     "case_description": "Test Case Description",
-    "case_title_or_description": "Test case title or description",
+    "case_title_or_description": "Test case title, description or key",
     "create": "Create",
     "please_enter": "Please enter test case title",
     "filter": "Filter",
@@ -443,7 +446,8 @@
     "collapse": "Show table",
     "create_and_next": "Create & Next",
     "case_conflict": "This case was changed by someone else. Reload it to see their changes.",
-    "reload": "Reload"
+    "reload": "Reload",
+    "key": "Key"
   },
   "Runs": {
     "run_list": "Test Run List",
@@ -521,7 +525,7 @@
     "apply": "Apply",
     "select_status": "Select status",
     "please_save": "Please save changes",
-    "case_title_or_description": "Test case title or description",
+    "case_title_or_description": "Test case title, description or key",
     "selected": "Selected",
     "tags": "Tags",
     "select_tags": "Select tags",
@@ -583,7 +587,8 @@
     "signed_off": "Signed off",
     "signed_off_by": "Signed off by {name} on {date}",
     "as_signed_off": "As signed off",
-    "locked_hint": "This run is signed off. Reopen it to make changes."
+    "locked_hint": "This run is signed off. Reopen it to make changes.",
+    "key": "Key"
   },
   "Comments": {
     "comments": "Comments",

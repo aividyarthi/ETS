@@ -107,6 +107,9 @@ export async function getCaseTableMessages() {
     regression: testTypeTranslation('regression'),
     automated: testTypeTranslation('automated'),
     manual: testTypeTranslation('manual'),
+    negative: testTypeTranslation('negative'),
+    boundary: testTypeTranslation('boundary'),
+    endToEnd: testTypeTranslation('end_to_end'),
   };
 
   const rcst = await getTranslations('RunCaseStatus');

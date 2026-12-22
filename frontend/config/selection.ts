@@ -59,6 +59,7 @@ const priorities: PriorityType[] = [
   { uid: 'low', color: '#94d2bd', chartColor: '#94d2bd' },
 ];
 
+// Indexed by the stored code, so append-only
 const testTypes: TestTypeType[] = [
   { uid: 'other', chartColor: categoricalPalette[0] },
   { uid: 'security', chartColor: categoricalPalette[1] },
@@ -73,6 +74,9 @@ const testTypes: TestTypeType[] = [
   { uid: 'regression', chartColor: categoricalPalette[2] },
   { uid: 'automated', chartColor: categoricalPalette[3] },
   { uid: 'manual', chartColor: categoricalPalette[4] },
+  { uid: 'negative', chartColor: categoricalPalette[5] },
+  { uid: 'boundary', chartColor: categoricalPalette[6] },
+  { uid: 'endToEnd', chartColor: categoricalPalette[7] },
 ];
 
 const automationStatus: AutomationStatusType[] = [
