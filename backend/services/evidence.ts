@@ -97,7 +97,8 @@ function attachmentPath(id: number, title: string) {
   let stem = [...safe.slice(0, safe.length - path.extname(safe).length)];
   // file systems count bytes, not characters
   while (Buffer.byteLength(stem.join('')) > MAX_STEM_BYTES) stem = stem.slice(0, -1);
-  return `attachments/${id}-${stem.join('')}${ext}`;
+  // again: the cut can end on a space
+  return `attachments/${id}-${stem.join('')}${ext}`.replace(/[. ]+$/, '');
 }
 
 const json = (value: unknown) => Buffer.from(`${JSON.stringify(value, null, 2)}\n`);
