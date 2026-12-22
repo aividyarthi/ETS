@@ -10,13 +10,22 @@ export class HttpError extends Error {
   }
 }
 
+/** The database lock trigger's error (SQLSTATE ETS01), as raised or wrapped by Sequelize. */
+export function isRunLocked(err: unknown): boolean {
+  const e = err as { code?: unknown; parent?: { code?: unknown }; original?: { code?: unknown } } | null;
+  return [e?.code, e?.parent?.code, e?.original?.code].includes('ETS01');
+}
+
+export const runLocked = () => new HttpError(409, { error: 'This run is signed off. Reopen it to make changes.' });
+
 export async function guard<T>(body500: string | object, fn: () => Promise<T>): Promise<T> {
   try {
     return await fn();
   } catch (err) {
     if (err instanceof HttpError) throw err;
     console.error(err);
-    throw new HttpError(500, body500);
+    // a write the service lock check missed, refused by the trigger
+    throw isRunLocked(err) ? runLocked() : new HttpError(500, body500);
   }
 }
 

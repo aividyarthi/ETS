@@ -11,11 +11,11 @@ import {
   RunCase,
   RunCaseAttachment,
   RunCaseStep,
-  type User,
+  User,
 } from '../models/index.js';
 import { roles, memberRoles } from './settings.js';
 
-export type Level = 'owner' | 'manager' | 'developer' | 'reporter' | 'visible';
+export type Level = 'owner' | 'manager' | 'signer' | 'developer' | 'reporter' | 'visible';
 export type Source =
   | 'projectId'
   | 'folderId'
@@ -32,9 +32,11 @@ type ProjectWithMembers = Project & { Members?: Member[] };
 const forbidden = () => new HttpError(403, { error: 'Forbidden' });
 const roleIndex = (uid: string) => memberRoles.findIndex((entry) => entry.uid === uid);
 
+const isAdmin = (user: User | null) => !!user && user.role === roles.findIndex((entry) => entry.uid === 'administrator');
+
 /** Legacy verifyAdmin: only the administrator role passes. */
 export function checkAdmin(user: User): void {
-  if (user.role !== roles.findIndex((entry) => entry.uid === 'administrator')) throw forbidden();
+  if (!isAdmin(user)) throw forbidden();
 }
 
 // Params-only read (legacy verifyProjectOwner and the attachment checks). Named route params are strings; Express
@@ -172,6 +174,14 @@ async function projectOfAnyAttachment(attachmentId?: string) {
 
 type Rule = (req: express.Request, userId: number) => Promise<boolean>;
 
+const managerOfRun: Rule = async (req, userId) => {
+  const run = await Run.findByPk(idFrom(req, 'runId'));
+  if (!run) throw new HttpError(404, 'Run not found');
+  const project = await Project.findByPk(run.projectId);
+  if (!project) throw new HttpError(404, 'Project not found');
+  return isManager(project, userId);
+};
+
 const byRole =
   (level: 'developer' | 'reporter' | 'visible', projectOf: (req: express.Request) => Promise<Id>): Rule =>
   async (req, userId) =>
@@ -202,13 +212,9 @@ const RULES: Partial<Record<`${Level}:${Source}`, Rule>> = {
     if (!project) throw new HttpError(404, 'Project not found');
     return isManager(project, userId);
   },
-  'manager:runId': async (req, userId) => {
-    const run = await Run.findByPk(idFrom(req, 'runId'));
-    if (!run) throw new HttpError(404, 'Run not found');
-    const project = await Project.findByPk(run.projectId);
-    if (!project) throw new HttpError(404, 'Project not found');
-    return isManager(project, userId);
-  },
+  'manager:runId': managerOfRun,
+  // sign-off and reopen: the run's managers, or any administrator
+  'signer:runId': async (req, userId) => (await managerOfRun(req, userId)) || isAdmin(await User.findByPk(userId)),
   'developer:projectId': byRole('developer', projectIdOf),
   'developer:folderId': byRole('developer', projectOfFolder),
   'developer:caseId': byRole('developer', projectOfCase),

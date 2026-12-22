@@ -1,7 +1,7 @@
 import express, { type Request, type Response } from 'express';
 import { requireAccess, signedIn } from '../../auth/express.js';
 import { uploadFiles } from '../../config/upload.js';
-import { HttpError, sendHttpError } from '../../http/errors.js';
+import { HttpError, isRunLocked, runLocked, sendHttpError } from '../../http/errors.js';
 import type { Attachment } from '../../models/index.js';
 import { inWrite, type WriteContext } from '../../services/context.js';
 import { createCaseAttachments, removeUploadedFile, type UploadedFile } from '../../services/attachments.js';
@@ -20,6 +20,7 @@ export const saveUploads = (idName: 'caseId' | 'runCaseId', create: Create) => a
     // e.g. a 404 for a deleted case
     if (error instanceof HttpError) return sendHttpError(res, error);
     console.error(error);
+    if (isRunLocked(error)) return sendHttpError(res, runLocked());
     return res.status(500).json({ error: 'Internal server error' });
   }
 };

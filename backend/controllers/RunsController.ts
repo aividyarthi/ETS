@@ -19,12 +19,13 @@ import {
 } from '@tsoa/runtime';
 import { HttpError, guard } from '../http/errors.js';
 import type { Id } from '../http/types.js';
-import { Case, Folder, Run, RunCase, RunCaseStep, User } from '../models/index.js';
+import { Case, Folder, Run, RunCase, RunCaseStep, RunSignOff, User } from '../models/index.js';
 import { contentDisposition, toSafeFileName } from '../config/contentDisposition.js';
 import { automationStatus, priorities, testRunCaseStatus, testRunStatus, testTypes } from '../config/enums.js';
 import { inWrite } from '../services/context.js';
 import { tagInclude } from '../services/cases.js';
 import * as service from '../services/runs.js';
+import * as signOffs from '../services/runSignOffs.js';
 import type { CaseWithTags } from './CasesController.js';
 import type { RunCaseRow } from './RunCasesController.js';
 
@@ -63,6 +64,17 @@ interface ExportedStep {
   updatedAt: Date;
   deletedAt: Date | null;
 }
+
+interface SignOffView {
+  id: number;
+  signedBy: { id: number; label: string };
+  signedAt: Date;
+  comment: string | null;
+}
+
+const signOffView = (row: RunSignOff): SignOffView => ({
+  id: row.id, signedBy: { id: row.signedByUserId, label: row.signedByLabel }, signedAt: row.signedAt, comment: row.comment,
+});
 
 const INTERNAL = 'Internal Server Error';
 
@@ -183,6 +195,48 @@ export class RunsController extends Controller {
     });
   }
 
+  /** Sign the run off: freezes its results and the case content tested, and makes it done. */
+  @Post('{runId}/sign-off')
+  @SuccessResponse(201, 'Created')
+  @Security('jwt', ['signer:runId'])
+  public async signOffRun(
+    @Request() req: express.Request,
+    @Path() runId: Id,
+    @Body() body: { comment?: string | null }
+  ): Promise<SignOffView & { hash: string }> {
+    return guard(INTERNAL, async () => {
+      const row = await inWrite(req, (ctx) => signOffs.signOffRun(ctx, runId, body.comment ?? null));
+      return { ...signOffView(row), hash: row.hash };
+    });
+  }
+
+  /** Reopen a done run with a reason; a new sign-off is needed. */
+  @Post('{runId}/reopen')
+  @Security('jwt', ['signer:runId'])
+  public async reopenRun(
+    @Request() req: express.Request,
+    @Path() runId: Id,
+    @Body() body: { reason?: string }
+  ): Promise<{ id: number; reopenedAt: Date | null; reopenReason: string | null }> {
+    return guard(INTERNAL, async () => {
+      const row = await inWrite(req, (ctx) => signOffs.reopenRun(ctx, runId, body.reason ?? ''));
+      return { id: row.id, reopenedAt: row.reopenedAt, reopenReason: row.reopenReason };
+    });
+  }
+
+  /** The active sign-off with its frozen copy. */
+  @Get('{runId}/sign-off')
+  @Security('jwt', ['visible:runId'])
+  public async showSignOff(
+    @Path() runId: Id
+  ): Promise<SignOffView & { hash: string; payload: signOffs.SignOffPayload }> {
+    return guard(INTERNAL, async () => {
+      const row = await signOffs.latestSignOff(runId, true);
+      if (!row) throw new HttpError(404, { error: 'Run is not signed off' });
+      return { ...signOffView(row), hash: row.hash, payload: row.payload as signOffs.SignOffPayload };
+    });
+  }
+
   // a missing projectId is answered by the visible:projectId check (400 'projectId is required')
   @Get()
   @Security('jwt', ['visible:projectId'])
@@ -192,7 +246,9 @@ export class RunsController extends Controller {
 
   @Get('{runId}')
   @Security('jwt', ['visible:runId'])
-  public async showRun(@Path() runId: Id): Promise<{ run: RunRow; statusCounts: { status: number; count: number }[] }> {
+  public async showRun(
+    @Path() runId: Id
+  ): Promise<{ run: RunRow; signOff: SignOffView | null; statusCounts: { status: number; count: number }[] }> {
     return guard(INTERNAL, async () => {
       const run = await Run.findByPk(runId);
       if (!run) throw new HttpError(404, 'Run not found');
@@ -201,7 +257,12 @@ export class RunsController extends Controller {
         where: { runId: run.id },
         group: ['status'],
       });
-      return { run, statusCounts: statusCounts as unknown as { status: number; count: number }[] };
+      const signOff = await signOffs.latestSignOff(run.id, false);
+      return {
+        run,
+        signOff: signOff && signOffView(signOff),
+        statusCounts: statusCounts as unknown as { status: number; count: number }[],
+      };
     });
   }
 
