@@ -38,7 +38,7 @@ export interface CaseFields {
 export interface ImportedCase {
   fields: Omit<
     InferCreationAttributes<Case>,
-    'id' | 'folderId' | 'ownerUserId' | 'createdAt' | 'updatedAt' | 'deletedAt'
+    'id' | 'folderId' | 'ownerUserId' | 'externalId' | 'importedAt' | 'createdAt' | 'updatedAt' | 'deletedAt'
   >;
   steps: { step: string; result: string }[];
 }
@@ -74,12 +74,13 @@ const ids = (csv: string) =>
     .map((v) => parseInt(v.trim(), 10))
     .filter((v) => !isNaN(v));
 
-/** Title/description search; 400 over 100 characters. Returns {} for no search. */
+/** Title/description/key search; 400 over 100 characters. Returns {} for no search. */
 export function searchWhere(search: string | undefined): WhereOptions<Case> {
   const term = search?.trim() ?? '';
   if (term.length > 100) throw new HttpError(400, { error: 'too long search param' });
   if (term.length < 1) return {};
-  return { [Op.or]: [{ title: { [Op.iLike]: `%${term}%` } }, { description: { [Op.iLike]: `%${term}%` } }] };
+  const like = { [Op.iLike]: `%${term}%` };
+  return { [Op.or]: [{ title: like }, { description: like }, { externalId: like }] };
 }
 
 export function tagInclude(tag: string | undefined): Includeable {
@@ -292,7 +293,7 @@ export async function folderProjectId(ctx: WriteContext, folderId: number): Prom
   return folder?.projectId ?? null;
 }
 
-/** Copy the cases, with their steps and tags, into the target folder. */
+/** Copy the cases, with their steps and tags, into the target folder. The key stays with the original: it is unique in a project. */
 export async function copyCases(
   ctx: WriteContext,
   sources: CaseWithSteps[],
@@ -304,7 +305,15 @@ export async function copyCases(
   for (const source of sources) {
     const { Steps, ...fields } = source.get({ plain: true }) as CaseWithSteps;
     const newCase = await Case.create(
-      { ...fields, id: undefined, createdAt: undefined, updatedAt: undefined, folderId: targetFolderId },
+      {
+        ...fields,
+        id: undefined,
+        externalId: undefined,
+        importedAt: undefined,
+        createdAt: undefined,
+        updatedAt: undefined,
+        folderId: targetFolderId,
+      },
       { transaction }
     );
     const entry = { action: 'case.clone', entityType: 'case', entityId: newCase.id, projectId };

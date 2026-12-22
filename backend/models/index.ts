@@ -17,6 +17,7 @@ const int = (allowNull = false) => ({ type: INTEGER, allowNull });
 // Explicit id: belongsToMany drops an implicit id from its through model, but these tables have one.
 const id = { id: { type: INTEGER, allowNull: false, autoIncrement: true, primaryKey: true } };
 const str = (allowNull = false) => ({ type: STRING, allowNull });
+const text = (allowNull = false) => ({ type: TEXT, allowNull });
 
 export class User extends Model<InferAttributes<User>, InferCreationAttributes<User>> {
   declare id: CreationOptional<number>;
@@ -68,6 +69,9 @@ export class Case extends Model<InferAttributes<Case>, InferCreationAttributes<C
   declare template: number;
   declare preConditions: string | null;
   declare expectedResults: string | null;
+  /** The case's key in the file it came from. Set by an import only. */
+  declare externalId: CreationOptional<string | null>;
+  declare importedAt: CreationOptional<Date | null>;
   declare folderId: number;
   declare ownerUserId: CreationOptional<number | null>;
   declare createdAt: CreationOptional<Date>;
@@ -303,10 +307,10 @@ init(Project, 'Project', 'projects', { name: str(), detail: str(true), isPublic:
 init(Folder, 'Folder', 'folders', { name: str(), detail: str(true), parentFolderId: int(true), projectId: int() }, paranoid);
 init(Case, 'Case', 'cases', {
   title: str(), state: int(), priority: int(), type: int(), automationStatus: int(),
-  description: str(true), template: int(), preConditions: str(true), expectedResults: str(true), folderId: int(),
-  ownerUserId: int(true),
+  description: text(true), template: int(), preConditions: text(true), expectedResults: text(true), folderId: int(),
+  ownerUserId: int(true), externalId: text(true), importedAt: { type: DataTypes.DATE, allowNull: true },
 }, paranoid);
-init(Step, 'Step', 'steps', { step: str(), result: str() });
+init(Step, 'Step', 'steps', { step: text(), result: text() });
 init(CaseStep, 'CaseStep', 'caseSteps', { ...id, caseId: int(), stepId: int(), stepNo: int() });
 init(Attachment, 'Attachment', 'attachments', {
   title: str(), detail: str(true), filename: str(), sha256: { type: TEXT, allowNull: true },

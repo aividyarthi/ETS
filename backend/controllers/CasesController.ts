@@ -35,6 +35,8 @@ interface CaseRow {
   template: number;
   preConditions: string | null;
   expectedResults: string | null;
+  externalId: string | null;
+  importedAt: Date | null;
   folderId: number;
   ownerUserId: number | null;
   createdAt: Date;
@@ -106,6 +108,7 @@ interface ExportedCase {
   folderId: number;
   folder: string;
   title: string;
+  key: string | null;
   state: string | number;
   priority: string | number;
   type: string | number;
@@ -160,7 +163,7 @@ export class CasesController extends Controller {
       res.setHeader('Content-Disposition', contentDisposition(`${toSafeFileName(folder.name)}.${type}`));
 
       const rows = (await Case.findAll({
-        attributes: { exclude: ['createdAt', 'updatedAt'] },
+        attributes: { exclude: ['createdAt', 'updatedAt', 'importedAt'] },
         include: [
           { model: Step, through: { attributes: [] }, attributes: { exclude: ['createdAt', 'updatedAt'] } },
           { model: Folder, attributes: ['name'] },
@@ -366,7 +369,7 @@ export class CasesController extends Controller {
   }
 }
 
-type RawExportRow = Omit<CaseRow, 'createdAt' | 'updatedAt'> & {
+type RawExportRow = Omit<CaseRow, 'createdAt' | 'updatedAt' | 'importedAt'> & {
   'Folder.name': string;
   'Steps.id': number | null;
   'Steps.step': string | null;
@@ -389,6 +392,7 @@ const caseColumns = (c: LabelledRow) => ({
   folderId: c.folderId,
   folder: c['Folder.name'],
   title: c.title,
+  key: c.externalId,
   state: c.state,
   priority: c.priority,
   type: c.type,

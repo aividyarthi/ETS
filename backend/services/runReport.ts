@@ -21,7 +21,7 @@ export interface RunReport {
 const PASSED = 1;
 // Failed, Blocked, Retest, Skipped, Passed, Untested
 const SUMMARY_ORDER = [2, 5, 3, 4, 1, 0];
-const TYPE_LABELS: Record<string, string> = { smokeSanity: 'Smoke & Sanity' };
+const TYPE_LABELS: Record<string, string> = { smokeSanity: 'Smoke & Sanity', endToEnd: 'End-to-end' };
 const STATE_LABELS: Record<string, string> = { inProgress: 'In progress', underReview: 'Under review' };
 
 const capital = (s: string | undefined) => (s ? s[0].toUpperCase() + s.slice(1) : '');
