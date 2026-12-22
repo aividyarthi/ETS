@@ -5,6 +5,7 @@ import { Body, Controller, Get, Path, Post, Put, Query, Request, Route, Security
 import { HttpError, guard } from '../http/errors.js';
 import type { Id } from '../http/types.js';
 import { Member, User } from '../models/index.js';
+import { isAuditor } from '../auth/access.js';
 import { issueToken, publicUser, type PublicUser, type TokenResponse } from '../auth/issueToken.js';
 import { AUDITOR, MIN_PASSWORD_LENGTH, isAccessDate, normalizeEmail, roles } from '../auth/settings.js';
 import { accessEnded } from '../auth/token.js';
@@ -71,7 +72,7 @@ export class UsersController extends Controller {
     return guard(INTERNAL, async () => ({ open: (await User.count()) === 0 }));
   }
 
-  /** Active users matching the text, minus the caller and the project's members (max 7). */
+  /** Active users matching the text, minus the caller and the project's members (max 7). Not for auditors. */
   @Get('search')
   @Security('jwt')
   public async search(
@@ -80,6 +81,7 @@ export class UsersController extends Controller {
     @Query() search?: string
   ): Promise<UserSummary[]> {
     return guard(INTERNAL, async () => {
+      if (isAuditor(me(req))) throw new HttpError(403, { error: 'Forbidden' });
       if (projectId === undefined || !search) {
         throw new HttpError(400, { error: 'projectId and search text are required' });
       }
@@ -97,12 +99,14 @@ export class UsersController extends Controller {
     });
   }
 
+  /** An auditor gets the user without the email. */
   @Get('find/{userId}')
   @Security('jwt')
-  public async find(@Path() userId: Id): Promise<UserSummary> {
+  public async find(@Request() req: express.Request, @Path() userId: Id): Promise<UserSummary> {
     return guard(INTERNAL, async () => {
       const user = await User.findByPk(userId, { attributes: SUMMARY });
       if (!user) throw new HttpError(404, 'User not found');
+      if (isAuditor(me(req))) user.email = '';
       return user;
     });
   }

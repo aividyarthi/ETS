@@ -148,10 +148,13 @@ export async function recordSignIn(
   }
 }
 
+/** Attributes without the actor's ip and user agent, which only administrators see. */
+export const NO_CLIENT = { exclude: ['ip', 'userAgent'] };
+
 export interface AuditFilters {
   from?: Date;
   to?: Date;
-  projectId?: number;
+  projectId?: number | number[];
   actorId?: number;
   /** A prefix such as `case.`; % and _ are matched literally. */
   action?: string;
@@ -171,16 +174,17 @@ function auditWhere(f: AuditFilters): WhereOptions<AuditEvent> {
 export const findHistory = (entityType: string, entityId: number) =>
   AuditEvent.findAll({
     where: { entityType, entityId },
-    attributes: { exclude: ['ip', 'userAgent'] },
+    attributes: NO_CLIENT,
     order: [['id', 'DESC']],
     limit: 500,
   });
 
 export const AUDIT_PAGE_SIZE = 50;
 
-export const findAuditPage = (f: AuditFilters, page: number) =>
+export const findAuditPage = (f: AuditFilters, page: number, attributes?: typeof NO_CLIENT) =>
   AuditEvent.findAndCountAll({
     where: auditWhere(f),
+    attributes,
     order: [['id', 'DESC']],
     limit: AUDIT_PAGE_SIZE,
     offset: (page - 1) * AUDIT_PAGE_SIZE,

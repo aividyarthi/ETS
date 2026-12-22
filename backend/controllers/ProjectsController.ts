@@ -1,6 +1,7 @@
 import type express from 'express';
 import { Op } from 'sequelize';
 import { Body, Controller, Delete, Get, Path, Post, Put, Query, Request, Route, Security, Tags } from '@tsoa/runtime';
+import { auditorProjectIds, isAuditor } from '../auth/access.js';
 import { sequelize } from '../db.js';
 import { HttpError, guard } from '../http/errors.js';
 import type { Id } from '../http/types.js';
@@ -33,7 +34,7 @@ const INTERNAL = 'Internal Server Error';
 @Route('projects')
 @Tags('projects')
 export class ProjectsController extends Controller {
-  /** Public, owned and member projects; only owned ones with onlyUserProjects=true. */
+  /** Public, owned and member projects (an auditor: member projects); only owned ones with onlyUserProjects=true. */
   @Get()
   @Security('jwt')
   public async listProjects(
@@ -41,8 +42,10 @@ export class ProjectsController extends Controller {
     @Query() onlyUserProjects?: string
   ): Promise<ProjectRow[]> {
     return guard(INTERNAL, async () => {
-      const userId = (req.user as User).id;
+      const user = req.user as User;
+      const userId = user.id;
       if (onlyUserProjects === 'true') return Project.findAll({ where: { userId } });
+      if (isAuditor(user)) return Project.findAll({ where: { id: await auditorProjectIds(user) } });
       return Project.findAll({
         include: [{ model: Member, attributes: [], where: { userId }, required: false }],
         where: {
