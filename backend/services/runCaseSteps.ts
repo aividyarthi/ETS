@@ -4,6 +4,7 @@ import { record } from './audit.js';
 import { withUser } from './comments.js';
 import type { WriteContext } from './context.js';
 import { testedFields } from './runCases.js';
+import { assertRunCaseOpen } from './runs.js';
 
 export interface RunCaseStepView {
   id: number;
@@ -91,6 +92,8 @@ export async function listSteps(runCaseId: number): Promise<RunCaseStepView[]> {
 
 /** The step's row, created as Untested with copied text if it has none yet (before its first comment). */
 export async function ensureStep(ctx: WriteContext, runCaseId: number, stepId: number): Promise<RunCaseStepView> {
+  // a step comment on a done run reads the row its sign-off created; only making a row is a write
+  if (!(await RunCaseStep.findOne({ where: { runCaseId, stepId }, transaction: ctx.transaction }))) await assertRunCaseOpen(ctx, runCaseId);
   const { runCase, caseStep, projectId, row } = await load(ctx, runCaseId, stepId);
   let step = row;
   if (!step) {
@@ -110,6 +113,7 @@ export async function setStepResult(
   stepId: number,
   status: number
 ): Promise<{ step: RunCaseStepView; runCase: RunCase }> {
+  await assertRunCaseOpen(ctx, runCaseId);
   const { transaction } = ctx;
   const { runCase, steps, caseStep, projectId, row } = await load(ctx, runCaseId, stepId);
   const tested = testedFields(ctx, status);

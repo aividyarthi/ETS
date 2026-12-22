@@ -6,6 +6,7 @@ import { Attachment, CaseAttachment, RunCaseAttachment } from '../models/index.j
 import { record } from './audit.js';
 import { folderProjectId, liveCase } from './cases.js';
 import { runCaseProjectId } from './runCases.js';
+import { assertRunCaseOpen } from './runs.js';
 import type { WriteContext } from './context.js';
 
 export type UploadedFile = Pick<Express.Multer.File, 'originalname' | 'filename'>;
@@ -44,6 +45,7 @@ export async function createRunCaseAttachments(
   runCaseId: number,
   files: UploadedFile[]
 ): Promise<Attachment[]> {
+  await assertRunCaseOpen(ctx, runCaseId);
   const attachments = await createAttachments(ctx, files);
   await RunCaseAttachment.bulkCreate(
     attachments.map((attachment) => ({ runCaseId, attachmentId: attachment.id })),
@@ -76,6 +78,7 @@ export async function deleteRunCaseAttachment(
   runCaseId: number,
   attachmentId: number
 ): Promise<void> {
+  await assertRunCaseOpen(ctx, runCaseId);
   const { transaction } = ctx;
   const link = await RunCaseAttachment.findOne({ where: { runCaseId, attachmentId }, transaction });
   if (!link) throw notFound();

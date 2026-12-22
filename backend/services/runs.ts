@@ -1,4 +1,4 @@
-import { HttpError } from '../http/errors.js';
+import { HttpError, runLocked } from '../http/errors.js';
 import { Case, Folder, Plan, PlanQuery, Run, RunCase } from '../models/index.js';
 import { record, recordChanges, snapshot } from './audit.js';
 import type { WriteContext } from './context.js';
@@ -22,7 +22,32 @@ const fields = ({ name, configurations, description, state }: RunFields) => ({
   state,
 });
 
+const DONE = 4;
+
+/**
+ * First statement of every run write: a done (signed-off) run refuses it. FOR SHARE makes the write and a sign-off
+ * (FOR UPDATE) wait for each other, so no result lands between the sign-off's frozen copy and the run turning done.
+ * A missing run passes: each caller keeps its own 404.
+ */
+export async function assertRunOpen(ctx: WriteContext, runId: number): Promise<void> {
+  const run = await Run.findByPk(runId, { transaction: ctx.transaction, lock: ctx.transaction.LOCK.SHARE });
+  if (run?.state === DONE) throw runLocked();
+}
+
+/** assertRunOpen for the run of a run case (also a removed one). */
+export async function assertRunCaseOpen(ctx: WriteContext, runCaseId: number): Promise<void> {
+  const runCase = await RunCase.findByPk(runCaseId, { paranoid: false, transaction: ctx.transaction });
+  if (runCase) await assertRunOpen(ctx, runCase.runId);
+}
+
+// done only through sign-off; closed (5) is retired
+function checkState(state: RunFields['state']) {
+  if (state != null && !(Number.isInteger(state) && state >= 0 && state <= 3))
+    throw new HttpError(400, { error: 'state must be one of 0-3' });
+}
+
 export async function createRun(ctx: WriteContext, projectId: number, body: RunFields): Promise<Run> {
+  checkState(body.state);
   const run = await Run.create({ ...fields(body), projectId }, { transaction: ctx.transaction });
   await record(ctx, { action: 'run.create', entityType: 'run', entityId: run.id, projectId, after: snapshot(run) });
   return run;
@@ -30,8 +55,11 @@ export async function createRun(ctx: WriteContext, projectId: number, body: RunF
 
 export async function updateRun(ctx: WriteContext, runId: number, body: RunFields): Promise<Run> {
   const { transaction } = ctx;
-  const run = await Run.findByPk(runId, { transaction });
+  // FOR UPDATE, not assertRunOpen's FOR SHARE: two edits both holding SHARE would deadlock on the update
+  const run = await Run.findByPk(runId, { transaction, lock: transaction.LOCK.UPDATE });
   if (!run) throw new HttpError(404, 'Run not found');
+  if (run.state === DONE) throw runLocked();
+  checkState(body.state);
   const before = snapshot(run);
   await run.update(fields(body), { transaction });
   const entry = { action: 'run.update', entityType: 'run', entityId: runId, projectId: run.projectId };
@@ -42,8 +70,9 @@ export async function updateRun(ctx: WriteContext, runId: number, body: RunField
 
 export async function deleteRun(ctx: WriteContext, runId: number): Promise<void> {
   const { transaction } = ctx;
-  const run = await Run.findByPk(runId, { transaction });
+  const run = await Run.findByPk(runId, { transaction, lock: transaction.LOCK.UPDATE });
   if (!run) throw new HttpError(404, 'Run not found');
+  if (run.state === DONE) throw runLocked();
   await run.destroy({ transaction });
   const entry = { action: 'run.delete', entityType: 'run', entityId: runId, projectId: run.projectId };
   await record(ctx, { ...entry, before: snapshot(run) });

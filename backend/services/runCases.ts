@@ -1,6 +1,7 @@
 import { HttpError } from '../http/errors.js';
 import { Case, Folder, Run, RunCase, RunCaseStep } from '../models/index.js';
 import { isProjectPerson } from './people.js';
+import { assertRunOpen } from './runs.js';
 import { record, snapshot } from './audit.js';
 import type { WriteContext } from './context.js';
 
@@ -35,6 +36,7 @@ export async function updateRunCases(
   runId: number,
   edits: RunCaseEdit[]
 ): Promise<(RunCase | RunCaseEdit | undefined)[]> {
+  await assertRunOpen(ctx, runId);
   const { transaction } = ctx;
   const changedIds = edits.filter((e) => e.editState === 'changed').map((e) => e.id as number);
   const newCaseIds = edits.filter((e) => e.editState === 'new').map((e) => e.caseId as number);
@@ -93,6 +95,7 @@ export async function setRunCaseResults(
   runCaseIds: number[],
   status: number
 ): Promise<RunCase[]> {
+  await assertRunOpen(ctx, runId);
   const { transaction } = ctx;
   const run = await Run.findByPk(runId, { transaction });
   if (!run) throw new HttpError(404, { error: 'Run not found' });
@@ -128,6 +131,7 @@ export async function assignRunCases(
   runCaseIds: number[],
   assigneeUserId: number | null
 ): Promise<RunCase[]> {
+  await assertRunOpen(ctx, runId);
   const { transaction } = ctx;
   const run = await Run.findByPk(runId, { transaction });
   if (!run) throw new HttpError(404, { error: 'Run not found' });
