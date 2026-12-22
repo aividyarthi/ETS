@@ -34,7 +34,7 @@ export default function ProjectDialog({ isOpen, editingProject, onCancel, onSubm
     errorMessage: '',
   });
 
-  const [isProjectPublic, setIsProjectPublic] = useState(editingProject ? editingProject.isPublic : true);
+  const [isProjectPublic, setIsProjectPublic] = useState(editingProject ? editingProject.isPublic : false);
 
   useEffect(() => {
     if (editingProject) {
@@ -60,10 +60,11 @@ export default function ProjectDialog({ isOpen, editingProject, onCancel, onSubm
         text: '',
       });
 
-      setIsProjectPublic(true);
+      setIsProjectPublic(false);
     }
+    // isOpen: the dialog stays mounted, so a ticked Public would carry over to the next new project
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [editingProject]);
+  }, [editingProject, isOpen]);
 
   const clear = () => {
     setProjectName({
