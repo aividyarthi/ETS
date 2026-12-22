@@ -481,7 +481,7 @@ export default function CaseEditor({
           <div className="p-5 pt-2">
             <h6 className="font-bold">{messages.basic}</h6>
             <Input
-              isReadOnly={isDeleted}
+              isReadOnly={!canEdit}
               size="sm"
               type="text"
               variant="bordered"
@@ -496,7 +496,7 @@ export default function CaseEditor({
             />
 
             <Textarea
-              isReadOnly={isDeleted}
+              isReadOnly={!canEdit}
               size="sm"
               variant="bordered"
               label={messages.description}
@@ -509,7 +509,7 @@ export default function CaseEditor({
             />
 
             <Select
-              isDisabled={isDeleted}
+              isDisabled={!canEdit}
               size="sm"
               variant="bordered"
               label={messages.owner}
@@ -539,7 +539,7 @@ export default function CaseEditor({
             </Select>
 
             <CaseTagsEditor
-              isDisabled={isDeleted}
+              isDisabled={!canEdit}
               projectId={projectId}
               selectedTags={selectedTags}
               onChange={(tags) => {
@@ -551,7 +551,7 @@ export default function CaseEditor({
 
             <div>
               <Select
-                isDisabled={isDeleted}
+                isDisabled={!canEdit}
                 size="sm"
                 variant="bordered"
                 selectedKeys={[priorities[testCase.priority].uid]}
@@ -580,7 +580,7 @@ export default function CaseEditor({
 
             <div>
               <Select
-                isDisabled={isDeleted}
+                isDisabled={!canEdit}
                 size="sm"
                 variant="bordered"
                 selectedKeys={[testTypes[testCase.type].uid]}
@@ -602,7 +602,7 @@ export default function CaseEditor({
 
             <div>
               <Select
-                isDisabled={isDeleted}
+                isDisabled={!canEdit}
                 size="sm"
                 variant="bordered"
                 selectedKeys={[automationStatuses[testCase.automationStatus].uid]}
@@ -625,7 +625,7 @@ export default function CaseEditor({
 
             <div>
               <Select
-                isDisabled={isDeleted}
+                isDisabled={!canEdit}
                 size="sm"
                 variant="bordered"
                 selectedKeys={[templates[testCase.template].uid]}
@@ -651,7 +651,7 @@ export default function CaseEditor({
                 <h6 className="font-bold">{messages.testDetail}</h6>
                 <div className="flex">
                   <Textarea
-                    isReadOnly={isDeleted}
+                    isReadOnly={!canEdit}
                     size="sm"
                     variant="bordered"
                     label={messages.preconditions}
@@ -663,7 +663,7 @@ export default function CaseEditor({
                   />
 
                   <Textarea
-                    isReadOnly={isDeleted}
+                    isReadOnly={!canEdit}
                     size="sm"
                     variant="bordered"
                     label={messages.expectedResult}

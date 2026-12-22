@@ -4,7 +4,9 @@ import { TestTypeType } from '@/types/testType';
 import { PriorityType } from '@/types/priority';
 import { LocaleType } from '@/types/locale';
 
-const roles: GlobalRoleType[] = [{ uid: 'administrator' }, { uid: 'user' }];
+// Append-only: users store the index. Same list in backend/auth/settings.ts.
+const roles: GlobalRoleType[] = [{ uid: 'administrator' }, { uid: 'user' }, { uid: 'auditor' }];
+const AUDITOR_ROLE = roles.findIndex((entry) => entry.uid === 'auditor');
 const memberRoles: MemberRoleType[] = [{ uid: 'manager' }, { uid: 'developer' }, { uid: 'reporter' }];
 
 const categoricalPalette = ['#fba91e', '#6ea56c', '#3ac6e1', '#feda2f', '#f15f47', '#244470', '#9c80bb', '#f595a6'];
@@ -84,6 +86,7 @@ const templates: TemplateType[] = [{ uid: 'text' }, { uid: 'step' }];
 
 export {
   roles,
+  AUDITOR_ROLE,
   memberRoles,
   locales,
   priorities,

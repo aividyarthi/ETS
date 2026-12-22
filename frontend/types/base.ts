@@ -5,7 +5,7 @@ export type PageType = {
 };
 
 export type GlobalRoleType = {
-  uid: 'administrator' | 'user';
+  uid: 'administrator' | 'user' | 'auditor';
 };
 
 export type MemberRoleType = {

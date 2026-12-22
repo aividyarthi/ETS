@@ -10,11 +10,11 @@ import {
   SelectItem,
 } from '@heroui/react';
 import { useState } from 'react';
-import { isValidEmail, isValidPassword } from '../account/validate';
+import { isValidAccessUntil, isValidEmail, isValidPassword, todayUtc } from '../account/validate';
 import { AdminMessages } from '@/types/user';
-import { roles } from '@/config/selection';
+import { AUDITOR_ROLE, roles } from '@/config/selection';
 
-type NewUser = { email: string; username: string; role: number; password: string };
+export type NewUser = { email: string; username: string; role: number; password: string; accessUntil?: string };
 
 type Props = {
   isOpen: boolean;
@@ -30,6 +30,7 @@ export default function AddUserDialog({ isOpen, onCancel, onAdd, messages }: Pro
   const [email, setEmail] = useState('');
   const [username, setUsername] = useState('');
   const [role, setRole] = useState(defaultRole);
+  const [accessUntil, setAccessUntil] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
@@ -38,6 +39,7 @@ export default function AddUserDialog({ isOpen, onCancel, onAdd, messages }: Pro
     setEmail('');
     setUsername('');
     setRole(defaultRole);
+    setAccessUntil('');
     setPassword('');
     setConfirmPassword('');
     setErrorMessage('');
@@ -48,10 +50,16 @@ export default function AddUserDialog({ isOpen, onCancel, onAdd, messages }: Pro
     onCancel();
   };
 
+  const isAuditor = role === AUDITOR_ROLE;
+
   const submit = async () => {
     const trimmedEmail = email.trim();
     if (!isValidEmail(trimmedEmail)) {
       setErrorMessage(messages.invalidEmail);
+      return;
+    }
+    if (isAuditor && !isValidAccessUntil(accessUntil)) {
+      setErrorMessage(messages.invalidAccessUntil);
       return;
     }
     if (!isValidPassword(password)) {
@@ -63,7 +71,9 @@ export default function AddUserDialog({ isOpen, onCancel, onAdd, messages }: Pro
       return;
     }
 
-    const error = await onAdd({ email: trimmedEmail, username: username.trim(), role, password });
+    const newUser = { email: trimmedEmail, username: username.trim(), role, password };
+    // the server refuses a date for anyone but an auditor
+    const error = await onAdd(isAuditor ? { ...newUser, accessUntil } : newUser);
     if (error) {
       setErrorMessage(error);
       return;
@@ -97,6 +107,16 @@ export default function AddUserDialog({ isOpen, onCancel, onAdd, messages }: Pro
                 <SelectItem key={String(index)}>{messages[r.uid]}</SelectItem>
               ))}
             </Select>
+            {isAuditor && (
+              <Input
+                size="sm"
+                type="date"
+                label={messages.accessUntil}
+                min={todayUtc()}
+                value={accessUntil}
+                onChange={(e) => setAccessUntil(e.target.value)}
+              />
+            )}
             <Input
               size="sm"
               type="password"

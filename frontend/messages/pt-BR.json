@@ -77,6 +77,7 @@
     "roadmap": "Roteiro",
     "projects": "Projetos",
     "admin": "Administração",
+    "audit_log": "Audit Log",
     "account": "Conta",
     "profile_settings": "Configurações do Perfil",
     "signup": "Cadastre-se",
@@ -161,6 +162,7 @@
     "role": "Função",
     "administrator": "Administrador",
     "user": "Usuário",
+    "auditor": "Auditor",
     "no_users_found": "Nenhum usuário encontrado",
     "quit_admin": "Sair da Administração",
     "close": "Fechar",
@@ -190,7 +192,13 @@
     "user_reactivated": "Usuário reativado",
     "action_failed": "A ação falhou",
     "password_reset": "A senha foi redefinida",
-    "audit_log": "Audit Log"
+    "audit_log": "Audit Log",
+    "access_until": "Access until",
+    "until": "until {date}",
+    "change_end_date": "Change end date",
+    "end_date_changed": "End date changed",
+    "invalid_access_until": "Choose a date, today or later",
+    "save": "Save"
   },
   "Projects": {
     "project_list": "Lista de Projetos",
@@ -608,6 +616,7 @@
     "manager": "Gerente",
     "developer": "Desenvolvedor",
     "reporter": "Relator",
+    "auditor": "Auditor",
     "delete": "Excluir",
     "deleteMember": "Excluir membro",
     "no_members_found": "Nenhum membro encontrado",

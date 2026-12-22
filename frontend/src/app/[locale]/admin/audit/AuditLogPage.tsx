@@ -45,6 +45,8 @@ export default function AuditLogPage({ messages }: Props) {
   const [verifyResult, setVerifyResult] = useState<{ ok: boolean; checked: number; firstBrokenId: string | null }>();
 
   const isAdmin = tokenContext.isAdmin();
+  // an auditor sees the events of its own projects
+  const canRead = isAdmin || tokenContext.isAuditor();
   const jwt = tokenContext.token.access_token;
   const failed = (message: string, error: unknown) => {
     logError(message, error);
@@ -52,10 +54,11 @@ export default function AuditLogPage({ messages }: Props) {
   };
 
   useEffect(() => {
-    if (!isAdmin) return;
+    if (!canRead) return;
     fetchProjects(jwt).then(setProjects, (e: unknown) => logError('Error fetching projects', e));
-    fetchUsers(jwt).then(setUsers, (e: unknown) => logError('Error fetching users', e));
-  }, [isAdmin, jwt]);
+    // the person filter: an auditor may not list staff
+    if (isAdmin) fetchUsers(jwt).then(setUsers, (e: unknown) => logError('Error fetching users', e));
+  }, [canRead, isAdmin, jwt]);
 
   // the action box is applied after typing stops
   useEffect(() => {
@@ -67,10 +70,10 @@ export default function AuditLogPage({ messages }: Props) {
   }, [action]);
 
   useEffect(() => {
-    if (!isAdmin) return;
+    if (!canRead) return;
     fetchAuditLog(jwt, filters, page).then(setData, (e: unknown) => failed('Error fetching audit log', e));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isAdmin, jwt, filters, page]);
+  }, [canRead, jwt, filters, page]);
 
   const projectNames = useMemo(() => new Map(projects.map((p) => [p.id, p.name])), [projects]);
   const setFilter = (key: keyof AuditFilters, value: string) => {
@@ -93,8 +96,8 @@ export default function AuditLogPage({ messages }: Props) {
     }
   };
 
-  // non-admins get the empty page, as on /admin; the server refuses them anyway
-  if (!isAdmin) return null;
+  // anyone else gets the empty page, as on /admin; the server refuses them anyway
+  if (!canRead) return null;
 
   return (
     <div className="container mx-auto max-w-6xl pt-16 px-6 grow">
@@ -147,16 +150,18 @@ export default function AuditLogPage({ messages }: Props) {
             <SelectItem key={String(p.id)}>{p.name}</SelectItem>
           ))}
         </Select>
-        <Select
-          size="sm"
-          label={messages.actor}
-          selectedKeys={filters.actorId ? [filters.actorId] : []}
-          onSelectionChange={(keys) => setFilter('actorId', keys === 'all' ? '' : String(Array.from(keys)[0] ?? ''))}
-        >
-          {users.map((u) => (
-            <SelectItem key={String(u.id)}>{u.username}</SelectItem>
-          ))}
-        </Select>
+        {isAdmin && (
+          <Select
+            size="sm"
+            label={messages.actor}
+            selectedKeys={filters.actorId ? [filters.actorId] : []}
+            onSelectionChange={(keys) => setFilter('actorId', keys === 'all' ? '' : String(Array.from(keys)[0] ?? ''))}
+          >
+            {users.map((u) => (
+              <SelectItem key={String(u.id)}>{u.username}</SelectItem>
+            ))}
+          </Select>
+        )}
         <Input
           size="sm"
           label={messages.action}

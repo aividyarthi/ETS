@@ -15,4 +15,10 @@ function isValidPassword(password: string) {
   }
 }
 
-export { isValidEmail, isValidPassword };
+// The server counts an auditor's last day in UTC
+const todayUtc = () => new Date().toISOString().slice(0, 10);
+
+/** A YYYY-MM-DD date (empty when nothing is picked), today or later. */
+const isValidAccessUntil = (date: string) => date >= todayUtc();
+
+export { isValidEmail, isValidPassword, isValidAccessUntil, todayUtc };

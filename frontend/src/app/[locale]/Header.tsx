@@ -7,6 +7,7 @@ export default function Header(params: { locale: LocaleCodeType }) {
   const messages = {
     projects: t('projects'),
     admin: t('admin'),
+    auditLog: t('audit_log'),
     account: t('account'),
     profileSettings: t('profile_settings'),
     signUp: t('signup'),

@@ -302,41 +302,48 @@ export default function ProfileSettingsPage({ messages, locale: defaultLocale }:
     return null;
   }
 
+  // the server lets an auditor change only the password
+  const isAuditor = context.isAuditor();
+
   return (
     <div className="container mx-auto max-w-xl pt-6 px-6 grow">
       <h1 className="text-2xl font-bold mb-6">{messages.profileSettings}</h1>
 
-      {/* Change Username */}
-      <Card className="mb-6">
-        <CardHeader>
-          <h2 className="text-large font-semibold">{messages.changeUsername}</h2>
-        </CardHeader>
-        <CardBody>
-          <form>
-            <div className="space-y-4">
-              <Input
+      {!isAuditor && (
+        <>
+          {/* Change Username */}
+          <Card className="mb-6">
+            <CardHeader>
+              <h2 className="text-large font-semibold">{messages.changeUsername}</h2>
+            </CardHeader>
+            <CardBody>
+              <form>
+                <div className="space-y-4">
+                  <Input
+                    size="sm"
+                    autoComplete="username"
+                    label={messages.newUsername}
+                    placeholder={context.token?.user?.username || ''}
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
+                  />
+                </div>
+              </form>
+            </CardBody>
+            <CardFooter className="flex justify-end">
+              <Button
+                color="primary"
+                onPress={handleUsernameUpdate}
+                isLoading={isUpdatingUsername}
+                isDisabled={!username.trim()}
                 size="sm"
-                autoComplete="username"
-                label={messages.newUsername}
-                placeholder={context.token?.user?.username || ''}
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-              />
-            </div>
-          </form>
-        </CardBody>
-        <CardFooter className="flex justify-end">
-          <Button
-            color="primary"
-            onPress={handleUsernameUpdate}
-            isLoading={isUpdatingUsername}
-            isDisabled={!username.trim()}
-            size="sm"
-          >
-            {messages.updateUsername}
-          </Button>
-        </CardFooter>
-      </Card>
+              >
+                {messages.updateUsername}
+              </Button>
+            </CardFooter>
+          </Card>
+        </>
+      )}
 
       {/* Change Password */}
       <Card className="mb-6">
@@ -397,91 +404,100 @@ export default function ProfileSettingsPage({ messages, locale: defaultLocale }:
         </CardFooter>
       </Card>
 
-      {/* Change Locale */}
-      <Card className="mb-6">
-        <CardHeader>
-          <Globe size={16} />
-          <h2 className="text-large font-semibold ml-2">{messages.changeLocale}</h2>
-        </CardHeader>
-        <CardBody>
-          <form>
-            <div className="space-y-4">
-              <Select<LocaleType>
-                fullWidth
-                aria-label="change locale"
-                selectedKeys={[locale]}
-                disabledKeys={[locale]}
-                onSelectionChange={(value) => {
-                  const selectedLocale = locales.find((locale) => locale.code === value.currentKey);
-                  if (!selectedLocale) return;
-                  setLocale(selectedLocale.code);
-                }}
+      {!isAuditor && (
+        <>
+          {/* Change Locale */}
+          <Card className="mb-6">
+            <CardHeader>
+              <Globe size={16} />
+              <h2 className="text-large font-semibold ml-2">{messages.changeLocale}</h2>
+            </CardHeader>
+            <CardBody>
+              <form>
+                <div className="space-y-4">
+                  <Select<LocaleType>
+                    fullWidth
+                    aria-label="change locale"
+                    selectedKeys={[locale]}
+                    disabledKeys={[locale]}
+                    onSelectionChange={(value) => {
+                      const selectedLocale = locales.find((locale) => locale.code === value.currentKey);
+                      if (!selectedLocale) return;
+                      setLocale(selectedLocale.code);
+                    }}
+                  >
+                    {locales.map((locale) => (
+                      <SelectItem key={locale.code}>{locale.name}</SelectItem>
+                    ))}
+                  </Select>
+                </div>
+              </form>
+            </CardBody>
+            <CardFooter className="flex justify-end">
+              <Button
+                color="primary"
+                onPress={handleLocaleUpdate}
+                isLoading={isUpdatingLocale}
+                isDisabled={locale === context.token?.user?.locale}
+                size="sm"
               >
-                {locales.map((locale) => (
-                  <SelectItem key={locale.code}>{locale.name}</SelectItem>
-                ))}
-              </Select>
-            </div>
-          </form>
-        </CardBody>
-        <CardFooter className="flex justify-end">
-          <Button
-            color="primary"
-            onPress={handleLocaleUpdate}
-            isLoading={isUpdatingLocale}
-            isDisabled={locale === context.token?.user?.locale}
-            size="sm"
-          >
-            {messages.updateLocale}
-          </Button>
-        </CardFooter>
-      </Card>
+                {messages.updateLocale}
+              </Button>
+            </CardFooter>
+          </Card>
 
-      {/* Change Avatar */}
-      <Card className="mb-6">
-        <CardHeader>
-          <h2 className="text-large font-semibold">{messages.changeAvatar}</h2>
-        </CardHeader>
-        <CardBody>
-          <form>
-            <div className="space-y-4">
-              <div className="flex items-center gap-4">
-                <UserAvatar
-                  size={96}
-                  username={context.token?.user?.username}
-                  avatarPath={context.token?.user?.avatarPath}
-                />
-                <div className="text-sm text-gray-500">{messages.maxFileSize5mb}</div>
-              </div>
-              <div className="flex gap-2">
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/*"
-                  onChange={handleAvatarUpload}
-                  className="hidden"
-                />
-              </div>
-            </div>
-          </form>
-        </CardBody>
-        <CardFooter className="flex justify-end">
-          {context.token?.user?.avatarPath && (
-            <Button
-              size="sm"
-              color="danger"
-              className="me-2"
-              onPress={handleAvatarRemove}
-              isLoading={isUploadingAvatar}
-            >
-              {messages.removeAvatar}
-            </Button>
-          )}
-          <Button size="sm" color="primary" onPress={() => fileInputRef.current?.click()} isLoading={isUploadingAvatar}>
-            {messages.uploadAvatar}
-          </Button>
-        </CardFooter>
-      </Card>
+          {/* Change Avatar */}
+          <Card className="mb-6">
+            <CardHeader>
+              <h2 className="text-large font-semibold">{messages.changeAvatar}</h2>
+            </CardHeader>
+            <CardBody>
+              <form>
+                <div className="space-y-4">
+                  <div className="flex items-center gap-4">
+                    <UserAvatar
+                      size={96}
+                      username={context.token?.user?.username}
+                      avatarPath={context.token?.user?.avatarPath}
+                    />
+                    <div className="text-sm text-gray-500">{messages.maxFileSize5mb}</div>
+                  </div>
+                  <div className="flex gap-2">
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="image/*"
+                      onChange={handleAvatarUpload}
+                      className="hidden"
+                    />
+                  </div>
+                </div>
+              </form>
+            </CardBody>
+            <CardFooter className="flex justify-end">
+              {context.token?.user?.avatarPath && (
+                <Button
+                  size="sm"
+                  color="danger"
+                  className="me-2"
+                  onPress={handleAvatarRemove}
+                  isLoading={isUploadingAvatar}
+                >
+                  {messages.removeAvatar}
+                </Button>
+              )}
+              <Button
+                size="sm"
+                color="primary"
+                onPress={() => fileInputRef.current?.click()}
+                isLoading={isUploadingAvatar}
+              >
+                {messages.uploadAvatar}
+              </Button>
+            </CardFooter>
+          </Card>
+        </>
+      )}
     </div>
   );
 }

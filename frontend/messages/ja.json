@@ -77,6 +77,7 @@
     "roadmap": "ロードマップ",
     "projects": "プロジェクト",
     "admin": "管理",
+    "audit_log": "Audit Log",
     "account": "アカウント",
     "profile_settings": "プロフィール設定",
     "signup": "新規登録",
@@ -161,6 +162,7 @@
     "role": "ロール",
     "administrator": "管理者",
     "user": "ユーザー",
+    "auditor": "Auditor",
     "no_users_found": "ユーザーがいません",
     "quit_admin": "管理者を辞める",
     "close": "閉じる",
@@ -190,7 +192,13 @@
     "user_reactivated": "ユーザーを再び有効にしました",
     "action_failed": "操作に失敗しました",
     "password_reset": "パスワードをリセットしました",
-    "audit_log": "Audit Log"
+    "audit_log": "Audit Log",
+    "access_until": "Access until",
+    "until": "until {date}",
+    "change_end_date": "Change end date",
+    "end_date_changed": "End date changed",
+    "invalid_access_until": "Choose a date, today or later",
+    "save": "Save"
   },
   "Projects": {
     "project_list": "プロジェクト一覧",
@@ -608,6 +616,7 @@
     "manager": "管理者",
     "developer": "開発者",
     "reporter": "報告者",
+    "auditor": "Auditor",
     "delete": "削除",
     "deleteMember": "メンバーの削除",
     "no_members_found": "メンバーがいません",

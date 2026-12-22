@@ -3,7 +3,8 @@ import { logError } from '@/utils/errorHandler';
 import { CaseType } from '@/types/case';
 import { RunType, RunCaseType, CaseSelection, RunCaseStepView, RunSignOffType, FrozenCaseType } from '@/types/run';
 import Config from '@/config/config';
-import { testRunCaseStatus } from '@/config/selection';
+import { MemberType } from '@/types/user';
+import { AUDITOR_ROLE, testRunCaseStatus } from '@/config/selection';
 const apiServer = Config.apiServer;
 
 async function fetchRun(jwt: string, runId: number) {
@@ -502,7 +503,9 @@ async function fetchProjectMembersForRun(jwt: string, projectId: string) {
       throw new Error(`HTTP error! Status: ${response.status}`);
     }
 
-    return await response.json();
+    // an auditor can't be given work
+    const members: MemberType[] = await response.json();
+    return members.filter((member) => member.User.role !== AUDITOR_ROLE);
   } catch (error: unknown) {
     logError('Error fetching project members:', error);
     return [];

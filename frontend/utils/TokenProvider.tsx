@@ -4,6 +4,7 @@ import { addToast } from '@heroui/react';
 import {
   isSignedIn as tokenIsSinedIn,
   isAdmin as tokenIsAdmin,
+  isAuditor as tokenIsAuditor,
   isProjectOnwer as tokenIsProjectOnwer,
   isProjectManager as tokenIsProjectManager,
   isProjectDeveloper as tokenIsProjectDeveloper,
@@ -35,6 +36,7 @@ const defaultContext = {
   },
   isSignedIn: () => false,
   isAdmin: () => false,
+  isAuditor: () => false,
   isProjectOwner: () => {
     return false;
   },
@@ -65,7 +67,9 @@ const TokenProvider = ({ toastMessages, locale, children }: TokenProps) => {
     expires_at: 0,
     user: null,
   });
-  const [projectRoles, setProjectRoles] = useState<ProjectRoleType[]>([]);
+  const [memberships, setMemberships] = useState<ProjectRoleType[]>([]);
+  // an auditor is a member only to see the project: no role, so every edit control is off
+  const projectRoles = tokenIsAuditor(token) ? [] : memberships;
 
   const isSignedIn = () => {
     return tokenIsSinedIn(token);
@@ -73,6 +77,10 @@ const TokenProvider = ({ toastMessages, locale, children }: TokenProps) => {
 
   const isAdmin = () => {
     return tokenIsAdmin(token);
+  };
+
+  const isAuditor = () => {
+    return tokenIsAuditor(token);
   };
 
   const isProjectOwner = (projectId: number) => {
@@ -98,7 +106,7 @@ const TokenProvider = ({ toastMessages, locale, children }: TokenProps) => {
 
     try {
       const data = await fetchMyRoles(token.access_token);
-      setProjectRoles(data);
+      setMemberships(data);
     } catch (error: unknown) {
       logError('Error fetching project roles', error);
     }
@@ -109,6 +117,7 @@ const TokenProvider = ({ toastMessages, locale, children }: TokenProps) => {
     projectRoles,
     isSignedIn,
     isAdmin,
+    isAuditor,
     isProjectOwner,
     isProjectManager,
     isProjectDeveloper,
