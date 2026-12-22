@@ -14,6 +14,8 @@ export interface PublicUser {
   locale: string | null;
   isActive: boolean;
   mustChangePassword: boolean;
+  /** YYYY-MM-DD, an auditor's last day (UTC); null for everyone else. */
+  accessUntil: string | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -26,8 +28,21 @@ export interface TokenResponse {
 
 // An allowlist, so the hash, the token version and any later secret column never reach clients.
 export function publicUser(user: User): PublicUser {
-  const { id, email, username, role, avatarPath, locale, isActive, mustChangePassword, createdAt, updatedAt } = user;
-  return { id, email, username, role, avatarPath, locale, isActive, mustChangePassword, createdAt, updatedAt };
+  const { id, email, username, role, avatarPath, locale, isActive, mustChangePassword, accessUntil } = user;
+  const { createdAt, updatedAt } = user;
+  return {
+    id,
+    email,
+    username,
+    role,
+    avatarPath,
+    locale,
+    isActive,
+    mustChangePassword,
+    accessUntil,
+    createdAt,
+    updatedAt,
+  };
 }
 
 export function issueToken(user: User): TokenResponse {

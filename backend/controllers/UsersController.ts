@@ -6,7 +6,8 @@ import { HttpError, guard } from '../http/errors.js';
 import type { Id } from '../http/types.js';
 import { Member, User } from '../models/index.js';
 import { issueToken, publicUser, type PublicUser, type TokenResponse } from '../auth/issueToken.js';
-import { MIN_PASSWORD_LENGTH, normalizeEmail, roles } from '../auth/settings.js';
+import { AUDITOR, MIN_PASSWORD_LENGTH, isAccessDate, normalizeEmail, roles } from '../auth/settings.js';
+import { accessEnded } from '../auth/token.js';
 import { SUPPORTED_LOCALES } from '../config/locale.js';
 import { sequelize } from '../db.js';
 import { recordSignIn } from '../services/audit.js';
@@ -25,6 +26,7 @@ interface UserSummary {
 /** A row of the admin user list. */
 interface UserListRow extends UserSummary {
   isActive: boolean;
+  accessUntil: string | null;
 }
 
 /** The caller's profile after a change. */
@@ -44,6 +46,8 @@ interface SignUpBody extends SignInBody {
 
 interface CreateUserBody extends SignUpBody {
   role?: unknown;
+  /** YYYY-MM-DD: required for an auditor, refused for anyone else. */
+  accessUntil?: unknown;
 }
 
 interface PasswordChangeBody {
@@ -189,6 +193,7 @@ export class UsersController extends Controller {
       const user = await User.findOne({ where: { email: normalizeEmail(email) } });
       if (!user) throw await fail('unknown_email');
       if (!user.isActive) throw await fail('inactive', user);
+      if (accessEnded(user)) throw await fail('access_ended', user);
       if (!(await bcrypt.compare(password, user.password))) throw await fail('wrong_password', user);
       await recordSignIn(req, 'auth.sign_in', user, user.email, { method: 'password' });
       return issueToken(user);
@@ -198,7 +203,7 @@ export class UsersController extends Controller {
   @Get()
   @Security('jwt', ['admin'])
   public async listUsers(): Promise<UserListRow[]> {
-    return guard(INTERNAL, () => User.findAll({ attributes: [...SUMMARY, 'isActive'] }));
+    return guard(INTERNAL, () => User.findAll({ attributes: [...SUMMARY, 'isActive', 'accessUntil'] }));
   }
 
   /** Admin creates an account with a temporary password the user must change at first sign-in. */
@@ -210,7 +215,7 @@ export class UsersController extends Controller {
   ): Promise<{ user: PublicUser }> {
     return guard(INTERNAL, async () => {
       const email = normalizeEmail(body.email);
-      const { username, role, password } = body;
+      const { username, role, password, accessUntil } = body;
       if (
         !email ||
         typeof username !== 'string' ||
@@ -218,12 +223,19 @@ export class UsersController extends Controller {
         typeof password !== 'string' ||
         password.length < MIN_PASSWORD_LENGTH ||
         !Number.isInteger(role) ||
-        !roles[role as number]
+        !roles[role as number] ||
+        (role === AUDITOR ? !isAccessDate(accessUntil) : accessUntil != null)
       ) {
         throw new HttpError(400, { error: 'Invalid user details' });
       }
       const passwordHash = await hash(password);
-      const fields = { email, username: username.trim(), role: role as number, passwordHash };
+      const fields = {
+        email,
+        username: username.trim(),
+        role: role as number,
+        passwordHash,
+        accessUntil: (accessUntil as string | null | undefined) ?? null,
+      };
       return { user: publicUser(await inWrite(req, (ctx) => service.createUser(ctx, fields))) };
     });
   }
@@ -266,6 +278,21 @@ export class UsersController extends Controller {
       if (!active && userId === me(req).id) throw new HttpError(400, { error: 'You cannot deactivate yourself' });
       const user = await inWrite(req, (ctx) => service.setActive(ctx, me(req).id, userId, active));
       return { user: publicUser(user) };
+    });
+  }
+
+  /** Admin moves an auditor's last day of access. */
+  @Put('{id}/access-until')
+  @Security('jwt', ['admin'])
+  public async setAccessUntil(
+    @Request() req: express.Request,
+    @Path() id: Id,
+    @Body() body: { accessUntil?: unknown }
+  ): Promise<{ user: PublicUser }> {
+    return guard(INTERNAL, async () => {
+      const { accessUntil } = body;
+      if (!isAccessDate(accessUntil)) throw new HttpError(400, { error: 'accessUntil must be a date, today or later' });
+      return { user: publicUser(await inWrite(req, (ctx) => service.setAccessUntil(ctx, id, accessUntil))) };
     });
   }
 
