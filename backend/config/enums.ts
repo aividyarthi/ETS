@@ -10,7 +10,7 @@ const testRunStatus = ['new', 'inProgress', 'underReview', 'rejected', 'done', '
 // Priority levels
 const priorities = ['critical', 'high', 'medium', 'low'];
 
-// Test types
+// Test types. Append-only: the index is stored.
 const testTypes = [
   'other',
   'security',
@@ -25,6 +25,9 @@ const testTypes = [
   'regression',
   'automated',
   'manual',
+  'negative',
+  'boundary',
+  'endToEnd',
 ];
 
 // Automation status

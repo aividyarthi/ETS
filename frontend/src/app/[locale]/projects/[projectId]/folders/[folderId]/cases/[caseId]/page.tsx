@@ -27,6 +27,7 @@ export default async function Page({
     updatedTestCase: t('updated_test_case'),
     basic: t('basic'),
     title: t('title'),
+    key: t('key'),
     pleaseEnterTitle: t('please_enter_title'),
     description: t('description'),
     testCaseDescription: t('test_case_description'),
@@ -91,6 +92,9 @@ export default async function Page({
     regression: tt('regression'),
     automated: tt('automated'),
     manual: tt('manual'),
+    negative: tt('negative'),
+    boundary: tt('boundary'),
+    endToEnd: tt('end_to_end'),
   };
 
   const priorityTranslation = await getTranslations('Priority');

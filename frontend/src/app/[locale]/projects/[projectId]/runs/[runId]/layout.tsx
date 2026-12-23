@@ -43,6 +43,7 @@ export default async function RunLayout({
     type: t('type'),
     testDetail: t('test_detail'),
     steps: t('steps'),
+    key: t('key'),
     preconditions: t('preconditions'),
     expectedResult: t('expected_result'),
     detailsOfTheStep: t('details_of_the_step'),
@@ -162,6 +163,9 @@ export default async function RunLayout({
     regression: tt('regression'),
     automated: tt('automated'),
     manual: tt('manual'),
+    negative: tt('negative'),
+    boundary: tt('boundary'),
+    endToEnd: tt('end_to_end'),
   };
 
   const ct = await getTranslations('Comments');

@@ -63,6 +63,9 @@ export default async function Page({ params }: { params: Promise<{ projectId: st
     regression: tt('regression'),
     automated: tt('automated'),
     manual: tt('manual'),
+    negative: tt('negative'),
+    boundary: tt('boundary'),
+    endToEnd: tt('end_to_end'),
   };
 
   const pt = await getTranslations('Priority');

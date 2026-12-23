@@ -9,6 +9,8 @@ type CaseType = {
   template: number;
   preConditions: string;
   expectedResults: string;
+  /** The case's key in the file it was imported from. */
+  externalId?: string | null;
   folderId: number;
   ownerUserId?: number | null;
   updatedAt?: string;
@@ -180,6 +182,7 @@ type CaseMessages = {
   updatedTestCase: string;
   basic: string;
   title: string;
+  key: string;
   pleaseEnterTitle: string;
   description: string;
   testCaseDescription: string;

@@ -495,6 +495,17 @@ export default function CaseEditor({
               className="mt-3"
             />
 
+            {testCase.externalId && (
+              <Input
+                isReadOnly
+                size="sm"
+                variant="bordered"
+                label={messages.key}
+                value={testCase.externalId}
+                className="mt-3 max-w-xs"
+              />
+            )}
+
             <Textarea
               isReadOnly={!canEdit}
               size="sm"
@@ -646,37 +657,37 @@ export default function CaseEditor({
             </div>
 
             <Divider className="my-6" />
-            {templates[testCase.template].uid === 'text' ? (
-              <div>
-                <h6 className="font-bold">{messages.testDetail}</h6>
-                <div className="flex">
-                  <Textarea
-                    isReadOnly={!canEdit}
-                    size="sm"
-                    variant="bordered"
-                    label={messages.preconditions}
-                    value={testCase.preConditions}
-                    onValueChange={(changeValue) => {
-                      setTestCase({ ...testCase, preConditions: changeValue });
-                    }}
-                    className="mt-3 pe-1"
-                  />
+            <div>
+              <h6 className="font-bold">{messages.testDetail}</h6>
+              <div className="flex">
+                <Textarea
+                  isReadOnly={!canEdit}
+                  size="sm"
+                  variant="bordered"
+                  label={messages.preconditions}
+                  value={testCase.preConditions}
+                  onValueChange={(changeValue) => {
+                    setTestCase({ ...testCase, preConditions: changeValue });
+                  }}
+                  className="mt-3 pe-1"
+                />
 
-                  <Textarea
-                    isReadOnly={!canEdit}
-                    size="sm"
-                    variant="bordered"
-                    label={messages.expectedResult}
-                    value={testCase.expectedResults}
-                    onValueChange={(changeValue) => {
-                      setTestCase({ ...testCase, expectedResults: changeValue });
-                    }}
-                    className="mt-3 ps-1"
-                  />
-                </div>
+                <Textarea
+                  isReadOnly={!canEdit}
+                  size="sm"
+                  variant="bordered"
+                  label={messages.expectedResult}
+                  value={testCase.expectedResults}
+                  onValueChange={(changeValue) => {
+                    setTestCase({ ...testCase, expectedResults: changeValue });
+                  }}
+                  className="mt-3 ps-1"
+                />
               </div>
-            ) : (
-              <div>
+            </div>
+
+            {templates[testCase.template].uid === 'step' && (
+              <div className="mt-6">
                 <div className="flex items-center mb-3">
                   <h6 className="font-bold">{messages.steps}</h6>
                   <Button
