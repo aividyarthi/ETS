@@ -51,6 +51,11 @@ export async function deleteTag(ctx: WriteContext, projectId: number, tagId: num
   await record(ctx, { ...entry, before: { ...snapshot(tag), caseIds } });
 }
 
+/** The tag with this name; without one, the one that differs only in case. */
+export const tagNamed = (tags: Tags[], name: string): Tags | undefined =>
+  tags.find((t) => t.name === name.trim()) ??
+  tags.find((t) => t.name.toLowerCase() === name.trim().toLowerCase());
+
 const tagList = async (ctx: WriteContext, caseId: number) => {
   const tagIds = (await CaseTag.findAll({ where: { caseId }, transaction: ctx.transaction })).map((ct) => ct.tagId);
   const tags = await Tags.findAll({ where: { id: tagIds }, attributes: ['id', 'name'], order: [['id', 'ASC']], transaction: ctx.transaction });

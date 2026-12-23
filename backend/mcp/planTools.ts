@@ -5,9 +5,9 @@ import { HttpError } from '../http/errors.js';
 import { Folder, Plan, Tags, User, type PlanConditions } from '../models/index.js';
 import { folderPath } from '../services/cases.js';
 import { getPlan, listPlans, planCases } from '../services/plans.js';
-import { page, paged } from './caseTools.js';
+import { briefRow } from './caseTools.js';
 import { caseNames } from './names.js';
-import { addTool, checkVisible, id, type Caller } from './tool.js';
+import { addTool, checkVisible, id, page, paging, type Caller } from './tool.js';
 
 /** The plan, or a refusal that doesn't tell whether it exists. */
 async function visiblePlan({ user }: Caller, planId: number): Promise<Plan> {
@@ -48,15 +48,17 @@ export function addPlanTools(server: McpServer, caller: Caller): void {
     'list_plans',
     {
       description:
-        "A project's test plans, newest first, with their case counts. For anyone who can see the project. Changes nothing.",
-      input: z.strictObject({ projectId: id }),
+        "A project's test plans, newest first, with their case counts. 50 a page. For anyone who can see the project. Changes nothing.",
+      input: z.strictObject({ projectId: id, page }),
       readOnly: true,
     },
-    async ({ projectId }) => {
+    async ({ projectId, page: number }) => {
       await checkVisible(caller, projectId);
       const plans = await listPlans(projectId);
+      const { counts, offset, limit } = paging(plans.length, number);
       return {
-        plans: plans.map(({ id: planId, title, description, caseCount }) => ({
+        ...counts,
+        plans: plans.slice(offset, offset + limit).map(({ id: planId, title, description, caseCount }) => ({
           id: planId,
           title,
           description,
@@ -71,7 +73,7 @@ export function addPlanTools(server: McpServer, caller: Caller): void {
     'get_plan',
     {
       description:
-        "One test plan: its queries (fixed lists, folders or conditions) and the cases they match now, short rows with the ids of the queries that match each. For anyone who can see the plan's project. Changes nothing.",
+        "One test plan: its queries (fixed lists, folders or conditions) and the cases they match now, short rows with the ids of the queries that match each, 50 a page. In a query's conditions a null owner means no owner, and an empty list means what it asked for was deleted, so the query matches nothing. For anyone who can see the plan's project. Changes nothing.",
       input: z.strictObject({ planId: id, page }),
       readOnly: true,
     },
@@ -82,7 +84,7 @@ export function addPlanTools(server: McpServer, caller: Caller): void {
         projectId,
         plan.queries.map((q) => q.conditions)
       );
-      const { rows, ...counts } = paged(matched, number);
+      const { counts, offset, limit } = paging(matched.length, number);
       return {
         id: plan.id,
         projectId,
@@ -97,7 +99,7 @@ export function addPlanTools(server: McpServer, caller: Caller): void {
           caseCount: matched.filter((c) => c.origins.includes(q.id)).length,
         })),
         ...counts,
-        cases: rows.map((r) => ({ ...r.brief, queryIds: r.row.origins })),
+        cases: matched.slice(offset, offset + limit).map((c) => ({ ...briefRow(c), queryIds: c.origins })),
       };
     }
   );

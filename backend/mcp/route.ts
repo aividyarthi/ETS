@@ -11,7 +11,10 @@ import { addProjectTools } from './projectTools.js';
 import type { Caller } from './tool.js';
 
 function serverFor(caller: Caller): McpServer {
-  const server = new McpServer({ name: BRAND.name, version: '1.0.0' });
+  const server = new McpServer(
+    { name: BRAND.name, version: '1.0.0' },
+    { capabilities: { tools: { listChanged: false } } }
+  );
   addProjectTools(server, caller);
   addCaseTools(server, caller);
   addPlanTools(server, caller);
@@ -30,6 +33,8 @@ router.all('/', async (req, res) => {
     const user = await authenticateKey(req.get('authorization'));
     req.user = user;
     req.userId = user.id;
+    // the SDK would run all messages of a list, and the rate limit counts requests
+    if (Array.isArray(req.body)) throw new HttpError(400, { error: 'Send one message per request.' });
     // stateless: a handler and a server per request, and no streams to keep open, as the tools never change
     const handler = createMcpHandler(() => serverFor({ req, user }), { onerror: logError, maxSubscriptions: 0 });
     await toNodeHandler(handler, { onerror: logError })(req, res, req.body);

@@ -14,6 +14,18 @@ export interface Caller {
 /** An id column's range: anything else would reach Postgres and fail as a crash. */
 export const id = z.number().int().positive().max(2147483647);
 
+/** Which page of an answer; the first when left out. */
+export const page = z.number().int().positive().default(1);
+
+export const PAGE = 50;
+
+/** The counts of a paged answer, and where its rows are. */
+export const paging = (total: number, number: number, size = PAGE) => ({
+  counts: { total, page: number, pages: Math.ceil(total / size) },
+  offset: (number - 1) * size,
+  limit: size,
+});
+
 const text = (value: string) => ({ content: [{ type: 'text' as const, text: value }] });
 
 /** The sentence to send back for a refusal; null for anything unexpected. */

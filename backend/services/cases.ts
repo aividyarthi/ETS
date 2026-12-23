@@ -4,6 +4,7 @@ import {
   type Includeable,
   type InferAttributes,
   type InferCreationAttributes,
+  type Order,
   type WhereOptions,
 } from 'sequelize';
 import { sequelize } from '../db.js';
@@ -216,11 +217,12 @@ async function lastResults(caseIds: number[]): Promise<Map<number, LastResult>> 
   return new Map(rows.map(({ caseId, ...last }) => [caseId, last]));
 }
 
-/** The project's (or a folder subtree's) live cases with folder path and last result, ordered by id. */
+/** The project's (or a folder subtree's) live cases with folder path and last result, ordered by id; `total` counts all. */
 export async function listCaseTable(
   projectId: number,
   folderId: number | null,
-  filters: CaseTableFilters
+  filters: CaseTableFilters,
+  page?: { offset: number; limit: number }
 ): Promise<{
   cases: (Record<string, unknown> & { lastResult: LastResult | null; folderPath: string[] })[];
   total: number;
@@ -231,20 +233,24 @@ export async function listCaseTable(
   const folderIds = folderId === null ? folders.map((f) => f.id) : descendantFolderIds(folders, [folderId]);
   const priority = inList(filters.priority);
   const type = inList(filters.type);
-  const all = await Case.findAll({
-    where: {
-      [Op.and]: [
-        { folderId: folderIds },
-        searchWhere(filters.search),
-        ownerWhere(filters.owner),
-        priority ? { priority } : {},
-        type ? { type } : {},
-      ],
-    },
-    include: tableCaseIncludes(filters.tag),
-    order: [['id', 'ASC']],
-  });
-  // shortcut: no paging, every row goes to the browser; page here when a project passes ~10000 cases
+  const where = {
+    [Op.and]: [
+      { folderId: folderIds },
+      searchWhere(filters.search),
+      ownerWhere(filters.owner),
+      priority ? { priority } : {},
+      type ? { type } : {},
+    ],
+  };
+  const order: Order = [['id', 'ASC']];
+  if (page) {
+    const include = filters.tag ? [tagInclude(filters.tag)] : [];
+    const caseIds = (await Case.findAll({ where, include, attributes: ['id'], order })).map((c) => c.id);
+    const wanted = caseIds.slice(page.offset, page.offset + page.limit);
+    return { cases: await caseTableRows(projectId, wanted), total: caseIds.length };
+  }
+  const all = await Case.findAll({ where, include: tableCaseIncludes(filters.tag), order });
+  // shortcut: no paging in the app, every row goes to the browser; page there when a project passes ~10000 cases
   return { cases: await tableRows(folders, all), total: all.length };
 }
 
