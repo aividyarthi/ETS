@@ -5,12 +5,16 @@ import { authenticateKey } from '../auth/apiKey.js';
 import { BRAND } from '../config/brand.js';
 import { FRONTEND_ORIGIN } from '../config/config.js';
 import { HttpError, sendHttpError } from '../http/errors.js';
+import { addCaseTools } from './caseTools.js';
+import { addPlanTools } from './planTools.js';
 import { addProjectTools } from './projectTools.js';
 import type { Caller } from './tool.js';
 
 function serverFor(caller: Caller): McpServer {
   const server = new McpServer({ name: BRAND.name, version: '1.0.0' });
   addProjectTools(server, caller);
+  addCaseTools(server, caller);
+  addPlanTools(server, caller);
   return server;
 }
 

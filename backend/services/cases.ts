@@ -80,7 +80,8 @@ export function searchWhere(search: string | undefined): WhereOptions<Case> {
   const term = search?.trim() ?? '';
   if (term.length > 100) throw new HttpError(400, { error: 'too long search param' });
   if (term.length < 1) return {};
-  const like = { [Op.iLike]: `%${term}%` };
+  // % and _ are wildcards to Postgres, but not to the person searching
+  const like = { [Op.iLike]: `%${term.replace(/[\\%_]/g, '\\$&')}%` };
   return { [Op.or]: [{ title: like }, { description: like }, { externalId: like }] };
 }
 
