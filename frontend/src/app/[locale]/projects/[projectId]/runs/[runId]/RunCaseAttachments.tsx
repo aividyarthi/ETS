@@ -18,10 +18,11 @@ type Props = {
   runCaseId?: number;
   /** The run is signed off: no upload or delete. */
   locked?: boolean;
+  onSaveFailed: (what: string, error: unknown, description: string) => void;
   messages: AttachmentMessages;
 };
 
-export default function RunCaseAttachments({ projectId, runCaseId, locked = false, messages }: Props) {
+export default function RunCaseAttachments({ projectId, runCaseId, locked = false, onSaveFailed, messages }: Props) {
   const context = useContext(TokenContext);
   const [attachments, setAttachments] = useState<AttachmentType[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -61,12 +62,7 @@ export default function RunCaseAttachments({ projectId, runCaseId, locked = fals
         description: messages.attachmentUploaded,
       });
     } catch (error: unknown) {
-      logError('Error uploading run case attachments', error);
-      addToast({
-        title: 'Error',
-        color: 'danger',
-        description: messages.failedToUploadAttachment,
-      });
+      onSaveFailed('Error uploading run case attachments', error, messages.failedToUploadAttachment);
     } finally {
       setIsSubmitting(false);
     }
@@ -101,12 +97,7 @@ export default function RunCaseAttachments({ projectId, runCaseId, locked = fals
         description: messages.attachmentDeleted,
       });
     } catch (error: unknown) {
-      logError('Error deleting run case attachment', error);
-      addToast({
-        title: 'Error',
-        color: 'danger',
-        description: messages.failedToDeleteAttachment,
-      });
+      onSaveFailed('Error deleting run case attachment', error, messages.failedToDeleteAttachment);
     } finally {
       setIsSubmitting(false);
     }

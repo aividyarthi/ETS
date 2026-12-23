@@ -352,9 +352,28 @@ export default function RunEditor({
       })
     );
 
-  const actionFailed = async (what: string, error: unknown) => {
+  /** Says why a change was refused if the run was signed off meanwhile, and shows it locked. */
+  const refusedByLock = async () => {
+    try {
+      const { run } = await fetchRun(jwt, Number(runId));
+      if (run.state !== 4) return false;
+    } catch (error: unknown) {
+      logError('Error fetching run', error);
+      return false;
+    }
+    addToast({ title: 'Error', color: 'danger', description: messages.lockedHint });
+    await reloadAfterLockChange();
+    return true;
+  };
+
+  const actionFailed = async (
+    what: string,
+    error: unknown,
+    description: string = tokenContext.toastMessages.actionFailed
+  ) => {
     logError(what, error);
-    addToast({ title: 'Error', color: 'danger', description: tokenContext.toastMessages.actionFailed });
+    if (await refusedByLock()) return;
+    addToast({ title: 'Error', color: 'danger', description });
     try {
       await reloadCases();
     } catch (reloadError: unknown) {
@@ -476,6 +495,7 @@ export default function RunEditor({
       setIsDirty(false);
     } catch (error) {
       logError('Error saving run:', error);
+      if (await refusedByLock()) return;
       addToast({
         title: 'Error',
         color: 'danger',
@@ -978,7 +998,6 @@ export default function RunEditor({
         {isSignOffOpen && (
           <SignOffDialog
             run={testRun}
-            statusCounts={runStatusCounts}
             onClose={() => setIsSignOffOpen(false)}
             onSignedOff={reloadAfterLockChange}
             messages={messages}
@@ -1107,6 +1126,7 @@ export default function RunEditor({
             hasPrev={openIndex > 0}
             hasNext={openIndex >= 0 && openIndex < orderedIds.length - 1}
             onResult={onPanelResult}
+            onSaveFailed={actionFailed}
             onAssign={(userId) => saveAssignee([openRunCase.id], userId)}
             onPrev={() => openCase(orderedIds[openIndex - 1])}
             onNext={() => openCase(orderedIds[openIndex + 1])}
