@@ -1,4 +1,5 @@
 import { getTranslations } from 'next-intl/server';
+import type { ImportMessages } from '@/types/caseImport';
 import { PriorityMessages } from '@/types/priority';
 import { TestTypeMessages } from '@/types/testType';
 import { TestRunCaseStatusMessages } from '@/types/status';
@@ -42,12 +43,11 @@ export async function getCaseTableMessages() {
     selectTags: t('select_tags'),
     import: t('import'),
     importCases: t('import_cases'),
-    importAvailable: t('import_available'),
     downloadTemplate: t('download_template'),
     clickToUpload: t('click_to_upload'),
     orDragAndDrop: t('or_drag_and_drop'),
     maxFileSize: t('max_file_size'),
-    casesImported: t('cases_imported'),
+    importDialog: t.raw('import_dialog') as ImportMessages,
     createMore: t('create_more'),
     owner: t('owner'),
     lastResult: t('last_result'),

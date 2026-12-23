@@ -258,11 +258,6 @@ export default function CasesPane({
   // Import cases
   // **************************************************************************
   const [isImportDialogOpen, setIsImportDialogOpen] = useState(false);
-  const handleImport = () => {
-    changed();
-    setIsImportDialogOpen(false);
-    addToast({ title: 'Success', color: 'success', description: messages.casesImported });
-  };
 
   // **************************************************************************
   // Create test run: from the project, this folder (and subfolders), the selected or the shown cases
@@ -587,15 +582,16 @@ export default function CasesPane({
         testTypeMessages={testTypeMessages}
       />
 
-      {!isAll && (
+      {!isAll && isImportDialogOpen && (
         <CaseImportDialog
-          isOpen={isImportDialogOpen}
+          projectId={projectId}
           folderId={Number(folderId)}
           isDisabled={isDisabled}
-          onImport={handleImport}
-          onCancel={() => setIsImportDialogOpen(false)}
+          onImported={changed}
+          onClose={() => setIsImportDialogOpen(false)}
           messages={messages}
-          token={context.token.access_token}
+          priorityMessages={priorityMessages}
+          testTypeMessages={testTypeMessages}
         />
       )}
 

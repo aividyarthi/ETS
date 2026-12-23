@@ -1,3 +1,5 @@
+import type { ImportMessages } from './caseImport';
+
 type CaseType = {
   id: number;
   title: string;
@@ -129,12 +131,11 @@ type CasesMessages = {
   selectTags: string;
   import: string;
   importCases: string;
-  importAvailable: string;
   downloadTemplate: string;
   clickToUpload: string;
   orDragAndDrop: string;
   maxFileSize: string;
-  casesImported: string;
+  importDialog: ImportMessages;
   createMore: string;
   owner: string;
   lastResult: string;
