@@ -1,4 +1,4 @@
-import { useContext, useEffect, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import {
   Button,
   Card,
@@ -39,6 +39,7 @@ export type AssistantKeysMessages = {
   expired: string;
   never: string;
   noKeys: string;
+  loadFailed: string;
   newKey: string;
   lastsFor: string;
   days30: string;
@@ -48,6 +49,7 @@ export type AssistantKeysMessages = {
   keyCreated: string;
   showOnce: string;
   command: string;
+  replaceHint: string;
   copy: string;
   copied: string;
   copyFailed: string;
@@ -65,6 +67,9 @@ type Props = { messages: AssistantKeysMessages };
 export default function AssistantKeys({ messages }: Props) {
   const jwt = useContext(TokenContext).token.access_token;
   const [keys, setKeys] = useState<ApiKeyType[]>([]);
+  const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
+  // counts changes: each one loads the list again, whatever its outcome, and drops the answer of an older load
+  const [changed, setChanged] = useState(0);
   const [isCreating, setIsCreating] = useState(false);
   const [revoking, setRevoking] = useState<ApiKeyType | null>(null);
 
@@ -74,24 +79,31 @@ export default function AssistantKeys({ messages }: Props) {
   // again with a new token: changing the password ends every key
   useEffect(() => {
     let current = true;
+    const show = (list: ApiKeyType[], result: 'ready' | 'failed') => {
+      if (!current) return;
+      setKeys(list);
+      setStatus(result);
+    };
     fetchApiKeys(jwt).then(
-      (list) => current && setKeys(list),
-      () => {}
+      (list) => show(list, 'ready'),
+      () => show([], 'failed')
     );
     return () => {
       current = false;
     };
-  }, [jwt]);
+  }, [jwt, changed]);
+
+  const reload = () => setChanged((n) => n + 1);
 
   const revoke = async (id: number) => {
     setRevoking(null);
     try {
       await revokeApiKey(jwt, id);
-      setKeys((list) => list.filter((k) => k.id !== id));
       addToast({ title: 'Success', color: 'success', description: messages.revoked });
     } catch {
       failed();
     }
+    reload();
   };
 
   return (
@@ -109,7 +121,10 @@ export default function AssistantKeys({ messages }: Props) {
             <TableColumn>{messages.expires}</TableColumn>
             <TableColumn hideHeader>{messages.revoke}</TableColumn>
           </TableHeader>
-          <TableBody emptyContent={messages.noKeys} items={keys}>
+          <TableBody
+            emptyContent={{ loading: ' ', ready: messages.noKeys, failed: messages.loadFailed }[status]}
+            items={keys}
+          >
             {(key) => (
               <TableRow key={key.id}>
                 <TableCell className="break-all">{key.name}</TableCell>
@@ -123,7 +138,13 @@ export default function AssistantKeys({ messages }: Props) {
                   )}
                 </TableCell>
                 <TableCell>
-                  <Button size="sm" variant="light" color="danger" onPress={() => setRevoking(key)}>
+                  <Button
+                    size="sm"
+                    variant="light"
+                    color="danger"
+                    aria-label={`${messages.revoke} ${key.name}`}
+                    onPress={() => setRevoking(key)}
+                  >
                     {messages.revoke}
                   </Button>
                 </TableCell>
@@ -141,7 +162,7 @@ export default function AssistantKeys({ messages }: Props) {
       {isCreating && (
         <NewKeyDialog
           jwt={jwt}
-          onCreated={(key) => setKeys((list) => [key, ...list])}
+          onChanged={reload}
           onFailed={failed}
           onClose={() => setIsCreating(false)}
           messages={messages}
@@ -151,7 +172,7 @@ export default function AssistantKeys({ messages }: Props) {
         isOpen={revoking !== null}
         onCancel={() => setRevoking(null)}
         onConfirm={() => revoking && revoke(revoking.id)}
-        title={messages.revokeTitle}
+        title={messages.revokeTitle.replace('{name}', () => revoking?.name ?? '')}
         closeText={messages.close}
         confirmText={messages.revokeConfirm}
         deleteText={messages.revoke}
@@ -162,29 +183,36 @@ export default function AssistantKeys({ messages }: Props) {
 
 type DialogProps = {
   jwt: string;
-  onCreated: (key: ApiKeyType) => void;
+  /** After every attempt: a failed answer can still have made the key. */
+  onChanged: () => void;
   onFailed: () => void;
   onClose: () => void;
   messages: AssistantKeysMessages;
 };
 
 /** Asks for a name, then shows the key once. Mounted per key, so nothing of the last one is left. */
-function NewKeyDialog({ jwt, onCreated, onFailed, onClose, messages }: DialogProps) {
+function NewKeyDialog({ jwt, onChanged, onFailed, onClose, messages }: DialogProps) {
   const [name, setName] = useState('');
   const [days, setDays] = useState('90');
   const [isSaving, setIsSaving] = useState(false);
   const [command, setCommand] = useState('');
+  const copyRef = useRef<HTMLButtonElement>(null);
+
+  // the button that had the focus is gone
+  useEffect(() => {
+    if (command) copyRef.current?.focus();
+  }, [command]);
 
   const create = async () => {
     setIsSaving(true);
     try {
-      const { key, ...row } = await createApiKey(jwt, name.trim(), Number(days));
+      const { key } = await createApiKey(jwt, name.trim(), Number(days));
       setCommand(connectCommand(key));
-      onCreated(row);
     } catch {
       onFailed();
     } finally {
       setIsSaving(false);
+      onChanged();
     }
   };
 
@@ -199,8 +227,14 @@ function NewKeyDialog({ jwt, onCreated, onFailed, onClose, messages }: DialogPro
   };
 
   return (
-    // a click outside or Esc would lose the key
-    <Modal isOpen size="2xl" onOpenChange={onClose} isDismissable={false} isKeyboardDismissDisabled={!!command}>
+    // a click outside or Esc would lose the key, and so would closing before it has arrived
+    <Modal
+      isOpen
+      size="2xl"
+      onOpenChange={() => !isSaving && onClose()}
+      isDismissable={false}
+      isKeyboardDismissDisabled={isSaving || !!command}
+    >
       <ModalContent>
         <ModalHeader className="flex flex-col gap-1">{command ? messages.keyCreated : messages.newKey}</ModalHeader>
         {command ? (
@@ -214,12 +248,13 @@ function NewKeyDialog({ jwt, onCreated, onFailed, onClose, messages }: DialogPro
               >
                 {command}
               </pre>
+              <p className="text-sm text-default-500">{messages.replaceHint}</p>
             </ModalBody>
             <ModalFooter>
               <Button variant="light" onPress={onClose}>
                 {messages.done}
               </Button>
-              <Button color="primary" onPress={copy}>
+              <Button ref={copyRef} color="primary" onPress={copy}>
                 {messages.copy}
               </Button>
             </ModalFooter>
@@ -249,7 +284,7 @@ function NewKeyDialog({ jwt, onCreated, onFailed, onClose, messages }: DialogPro
               </Select>
             </ModalBody>
             <ModalFooter>
-              <Button variant="light" onPress={onClose}>
+              <Button variant="light" onPress={onClose} isDisabled={isSaving}>
                 {messages.close}
               </Button>
               <Button color="primary" onPress={create} isLoading={isSaving} isDisabled={!name.trim()}>

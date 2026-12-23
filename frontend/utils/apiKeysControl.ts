@@ -41,10 +41,10 @@ async function revokeApiKey(jwt: string, id: number): Promise<void> {
   await request(jwt, 'DELETE', `/${id}`);
 }
 
-/** The command that connects Claude Code to this app, at the address the browser uses. */
+/** The command that connects Claude Code to this app, at the address the browser uses. One line, so it works in any shell. */
 function connectCommand(key: string): string {
   const address = new URL(`${apiServer}/mcp`, window.location.origin).href;
-  return `claude mcp add --transport http emma ${address} \\\n  --header "Authorization: Bearer ${key}"`;
+  return `claude mcp add --transport http emma ${address} --header "Authorization: Bearer ${key}"`;
 }
 
 export { fetchApiKeys, createApiKey, revokeApiKey, connectCommand };
