@@ -26,6 +26,9 @@ const unguarded = (text: string) => text.replace(/^'(?='*[=+\-@\t\r])/, '');
 /** The form text is compared and saved in. */
 export const cleanText = (text: string) => text.replace(/\r\n?/g, '\n').trim();
 
+const ZIP = '504b0304';
+const OLE = 'd0cf11e0';
+
 type RawRow = { row: number; cells: string[] };
 
 const refuse = (error: string) => new HttpError(400, { error });
@@ -109,14 +112,17 @@ function separator(text: string): string {
 function excelSheets(buffer: Buffer): { name: string; rows: RawRow[] }[] {
   // SheetJS reads any bytes as text, so check for a zip (.xlsx) or an OLE file (.xls, protected .xlsx) first
   const signature = buffer.subarray(0, 4).toString('hex');
-  if (signature !== '504b0304' && signature !== 'd0cf11e0') throw refuse('This is not a valid Excel file');
+  if (signature !== ZIP && signature !== OLE) throw refuse('This is not a valid Excel file');
+  const locked = () => refuse('This file has a password. Remove the password in Excel and try again.');
   try {
+    // a protected .xlsx is an OLE file around the encrypted workbook
+    if (signature === OLE && XLSX.CFB.find(XLSX.CFB.read(buffer, { type: 'buffer' }), '/EncryptedPackage'))
+      throw locked();
     const book = XLSX.read(buffer, { type: 'buffer', cellHTML: false, cellFormula: false });
     return book.SheetNames.map((name) => ({ name, rows: sheetRows(book.Sheets[name]) }));
   } catch (error) {
-    if (/password|encrypt/i.test((error as Error).message)) {
-      throw refuse('This file has a password. Remove the password in Excel and try again.');
-    }
+    if (error instanceof HttpError) throw error;
+    if (/password/i.test((error as Error).message)) throw locked(); // a protected .xls
     throw refuse('This Excel file is damaged or not a valid Excel file');
   }
 }

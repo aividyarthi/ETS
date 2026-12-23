@@ -239,6 +239,18 @@ export class PlanQuery extends Model<InferAttributes<PlanQuery>, InferCreationAt
   declare deletedAt: CreationOptional<Date | null>;
 }
 
+/** How the project matched its import columns last time; `settings` is an ImportSettings. */
+export class CaseImportMapping extends Model<
+  InferAttributes<CaseImportMapping>,
+  InferCreationAttributes<CaseImportMapping>
+> {
+  declare id: CreationOptional<number>;
+  declare projectId: number;
+  declare settings: object;
+  declare createdAt: CreationOptional<Date>;
+  declare updatedAt: CreationOptional<Date>;
+}
+
 // One sign-off of a run: the frozen evidence and its hash. Fixed except one reopen (a trigger enforces it); never removed.
 export class RunSignOff extends Model<InferAttributes<RunSignOff>, InferCreationAttributes<RunSignOff>> {
   declare id: CreationOptional<number>;
@@ -350,6 +362,9 @@ init(PlanQuery, 'PlanQuery', 'planQueries', {
   folderIds: { type: DataTypes.ARRAY(INTEGER), allowNull: false, defaultValue: [] },
   conditions: { type: DataTypes.JSONB, allowNull: false, defaultValue: {} },
 }, paranoid);
+init(CaseImportMapping, 'CaseImportMapping', 'caseImportMappings', {
+  projectId: int(), settings: { type: DataTypes.JSONB, allowNull: false },
+});
 init(RunSignOff, 'RunSignOff', 'runSignOffs', {
   runId: int(), projectId: int(), signedByUserId: int(), signedByLabel: { type: TEXT, allowNull: false },
   signedAt: { type: DataTypes.DATE, allowNull: false }, comment: { type: TEXT, allowNull: true },
@@ -406,6 +421,8 @@ Attachment.belongsToMany(Case, { through: CaseAttachment, foreignKey: 'attachmen
 Case.belongsToMany(Tags, { through: CaseTag, foreignKey: 'caseId', otherKey: 'tagId' });
 Tags.belongsToMany(Case, { through: CaseTag, foreignKey: 'tagId', otherKey: 'caseId' });
 
+CaseImportMapping.belongsTo(Project, { foreignKey: 'projectId', onDelete: cascade });
+Case.hasMany(CaseStep, { foreignKey: 'caseId' });
 CaseStep.belongsTo(Case, { foreignKey: 'caseId', onDelete: cascade });
 CaseStep.belongsTo(Step, { foreignKey: 'stepId', onDelete: cascade });
 CaseAttachment.belongsTo(Case, { foreignKey: 'caseId', onDelete: cascade });
