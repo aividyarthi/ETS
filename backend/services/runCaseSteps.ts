@@ -93,7 +93,15 @@ export async function listSteps(runCaseId: number): Promise<RunCaseStepView[]> {
 /** The step's row, created as Untested with copied text if it has none yet (before its first comment). */
 export async function ensureStep(ctx: WriteContext, runCaseId: number, stepId: number): Promise<RunCaseStepView> {
   // a step comment on a done run reads the row its sign-off created; only making a row is a write
-  if (!(await RunCaseStep.findOne({ where: { runCaseId, stepId }, transaction: ctx.transaction }))) await assertRunCaseOpen(ctx, runCaseId);
+  const hasRow = async () => (await RunCaseStep.count({ where: { runCaseId, stepId }, transaction: ctx.transaction })) > 0;
+  if (!(await hasRow())) {
+    try {
+      await assertRunCaseOpen(ctx, runCaseId);
+    } catch (err) {
+      // that check waits for a sign-off in progress, which makes the row
+      if (!(await hasRow())) throw err;
+    }
+  }
   const { runCase, caseStep, projectId, row } = await load(ctx, runCaseId, stepId);
   let step = row;
   if (!step) {

@@ -30,6 +30,20 @@ export const testedFields = (ctx: WriteContext, status: number) =>
     ? { testedByUserId: null, testedAt: null }
     : { testedByUserId: ctx.actor.id, testedAt: new Date() };
 
+// Untested clears the step results too; the rows stay so their comments do.
+async function resetSteps(ctx: WriteContext, runCaseId: number, projectId: number): Promise<void> {
+  const { transaction } = ctx;
+  const steps = await RunCaseStep.findAll({ where: { runCaseId }, order: [['stepNo', 'ASC'], ['id', 'ASC']], transaction });
+  for (const step of steps.filter((s) => s.status !== 0)) {
+    const before = { stepId: step.stepId, status: step.status };
+    await step.update({ status: 0, ...testedFields(ctx, 0) }, { transaction });
+    await record(ctx, {
+      action: 'run_case_step.status_change', entityType: 'run_case', entityId: runCaseId, projectId,
+      before, after: { stepId: step.stepId, stepNo: step.stepNo, status: 0, testedByUserId: null },
+    });
+  }
+}
+
 // Unknown editStates echo undefined (a JSON null), deleted entries are dropped: the legacy response.
 export async function updateRunCases(
   ctx: WriteContext,
@@ -79,6 +93,7 @@ export async function updateRunCases(
         await current.update({ status, statusFromSteps: false, ...tested }, { transaction });
         const after = { status, testedByUserId: tested.testedByUserId, runId, caseId: current.caseId };
         await event('run_case.status_change', current, before, after);
+        if (status === 0) await resetSteps(ctx, current.id, projectId);
       }
       results.push(edit);
     } else {
@@ -110,17 +125,7 @@ export async function setRunCaseResults(
       action: 'run_case.status_change', entityType: 'run_case', entityId: rc.id, projectId: run.projectId,
       before, after: { status, testedByUserId: tested.testedByUserId, runId, caseId: rc.caseId },
     });
-    // Reset: step results go back to Untested; the rows stay so their comments do
-    if (status !== 0) continue;
-    const steps = await RunCaseStep.findAll({ where: { runCaseId: rc.id }, order: [['stepNo', 'ASC'], ['id', 'ASC']], transaction });
-    for (const step of steps.filter((s) => s.status !== 0)) {
-      const stepBefore = { stepId: step.stepId, status: step.status };
-      await step.update({ status: 0, ...tested }, { transaction });
-      await record(ctx, {
-        action: 'run_case_step.status_change', entityType: 'run_case', entityId: rc.id, projectId: run.projectId,
-        before: stepBefore, after: { stepId: step.stepId, stepNo: step.stepNo, status: 0, testedByUserId: null },
-      });
-    }
+    if (status === 0) await resetSteps(ctx, rc.id, run.projectId);
   }
   return runCases;
 }
