@@ -25,6 +25,7 @@ export async function createApiKey(
       name,
       prefix: key.slice(0, 9),
       keyHash: hashKey(key),
+      // as loaded at sign-in, never read again: a session that has just ended must not make a working key
       tokenVersion: user.tokenVersion,
       expiresAt: new Date(Date.now() + days * DAY_MS),
       lastUsedAt: null,

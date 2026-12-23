@@ -7,8 +7,21 @@ import { accessEnded } from './token.js';
 const LAST_USED_STEP_MS = 60_000;
 const refused = () => new HttpError(401, { error: 'This key is wrong, expired or revoked. Create a new one.' });
 
-/** The owner of the personal key in an Authorization header. A key works only while its owner could sign in: else 401. */
+/**
+ * The owner of the personal key in an Authorization header. A key works only while its owner could sign in: else 401.
+ * Throws nothing but HttpError: a database error would carry the key's hash.
+ */
 export async function authenticateKey(header: string | undefined): Promise<User> {
+  try {
+    return await ownerOf(header);
+  } catch (error) {
+    if (error instanceof HttpError) throw error;
+    console.error('Checking a key failed:', error instanceof Error ? error.message : error);
+    throw new HttpError(500, { error: 'Internal Server Error' });
+  }
+}
+
+async function ownerOf(header: string | undefined): Promise<User> {
   // a pasted key often brings a space or a line break
   const key = /^\s*Bearer\s+(emts_\S+)\s*$/i.exec(header ?? '')?.[1];
   const row = key && (await ApiKey.findOne({ where: { keyHash: hashKey(key), revokedAt: null } }));
@@ -25,7 +38,12 @@ export async function authenticateKey(header: string | undefined): Promise<User>
     throw refused();
   }
   if (!row.lastUsedAt || Date.now() - row.lastUsedAt.getTime() >= LAST_USED_STEP_MS) {
-    await row.update({ lastUsedAt: new Date() }, { silent: true });
+    // the condition refuses a key revoked since it was read
+    const [count] = await ApiKey.update(
+      { lastUsedAt: new Date() },
+      { where: { id: row.id, revokedAt: null }, silent: true }
+    );
+    if (count === 0) throw refused();
   }
   return user;
 }
