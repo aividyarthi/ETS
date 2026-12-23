@@ -151,6 +151,38 @@
     "current_password_incorrect": "Aktuelles Passwort ist falsch",
     "update_error": "Aktualisierung fehlgeschlagen"
   },
+  "AssistantKeys": {
+    "title": "AI assistant keys",
+    "description": "Let an assistant such as Claude write cases and plans as you.",
+    "name": "Name",
+    "key": "Key",
+    "last_used": "Last used",
+    "expires": "Expires",
+    "expired": "Expired",
+    "never": "Never",
+    "no_keys": "No keys yet",
+    "load_failed": "The keys couldn't be loaded. Reload the page to try again.",
+    "new_key": "New key",
+    "lasts_for": "Lasts for",
+    "days_30": "30 days",
+    "days_90": "90 days",
+    "days_365": "365 days",
+    "create": "Create key",
+    "key_created": "Key created",
+    "show_once": "Copy this now: the key is shown only once.",
+    "command": "Run this in a terminal to connect Claude Code:",
+    "replace_hint": "Replacing a key? Run this first: claude mcp remove emma",
+    "copy": "Copy",
+    "copied": "Copied",
+    "copy_failed": "Your browser blocked copying. Select the command and copy it.",
+    "done": "Done",
+    "revoke": "Revoke",
+    "revoke_title": "Revoke \"{name}\"?",
+    "revoke_confirm": "The assistant that uses this key stops working at once. This can't be undone.",
+    "revoked": "Key revoked",
+    "close": "Close",
+    "action_failed": "The action failed"
+  },
   "Health": {
     "health_check": "Health Check",
     "status": "Status",
@@ -824,6 +856,10 @@
         "create": "Query added",
         "update": "Query changed",
         "delete": "Query removed"
+      },
+      "api_key": {
+        "create": "Assistant key created",
+        "revoke": "Assistant key revoked"
       }
     }
   },

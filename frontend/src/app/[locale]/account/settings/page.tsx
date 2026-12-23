@@ -35,6 +35,40 @@ export default async function Page({ params }: PageType) {
     usernameEmpty: t('username_empty'),
     invalidLocale: t('invalid_locale'),
   };
+  const k = await getTranslations('AssistantKeys');
+  const keysMessages = {
+    title: k('title'),
+    description: k('description'),
+    name: k('name'),
+    key: k('key'),
+    lastUsed: k('last_used'),
+    expires: k('expires'),
+    expired: k('expired'),
+    never: k('never'),
+    noKeys: k('no_keys'),
+    loadFailed: k('load_failed'),
+    newKey: k('new_key'),
+    lastsFor: k('lasts_for'),
+    days30: k('days_30'),
+    days90: k('days_90'),
+    days365: k('days_365'),
+    create: k('create'),
+    keyCreated: k('key_created'),
+    showOnce: k('show_once'),
+    command: k('command'),
+    replaceHint: k('replace_hint'),
+    copy: k('copy'),
+    copied: k('copied'),
+    copyFailed: k('copy_failed'),
+    done: k('done'),
+    revoke: k('revoke'),
+    // filled in on the client
+    revokeTitle: k.raw('revoke_title'),
+    revokeConfirm: k('revoke_confirm'),
+    revoked: k('revoked'),
+    close: k('close'),
+    actionFailed: k('action_failed'),
+  };
 
-  return <ProfileSettingsPage messages={messages} locale={locale as LocaleCodeType} />;
+  return <ProfileSettingsPage messages={messages} keysMessages={keysMessages} locale={locale as LocaleCodeType} />;
 }

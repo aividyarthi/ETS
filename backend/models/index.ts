@@ -239,6 +239,22 @@ export class PlanQuery extends Model<InferAttributes<PlanQuery>, InferCreationAt
   declare deletedAt: CreationOptional<Date | null>;
 }
 
+/** A personal key: an assistant that sends it acts as its owner. */
+export class ApiKey extends Model<InferAttributes<ApiKey>, InferCreationAttributes<ApiKey>> {
+  declare id: CreationOptional<number>;
+  declare userId: number;
+  declare name: string;
+  /** The key's first characters, to recognise it by. */
+  declare prefix: string;
+  declare keyHash: string;
+  declare tokenVersion: number;
+  declare expiresAt: Date;
+  declare lastUsedAt: Date | null;
+  declare revokedAt: Date | null;
+  declare createdAt: CreationOptional<Date>;
+  declare updatedAt: CreationOptional<Date>;
+}
+
 /** How the project matched its import columns last time; `settings` is an ImportSettings. */
 export class CaseImportMapping extends Model<
   InferAttributes<CaseImportMapping>,
@@ -362,6 +378,11 @@ init(PlanQuery, 'PlanQuery', 'planQueries', {
   folderIds: { type: DataTypes.ARRAY(INTEGER), allowNull: false, defaultValue: [] },
   conditions: { type: DataTypes.JSONB, allowNull: false, defaultValue: {} },
 }, paranoid);
+init(ApiKey, 'ApiKey', 'apiKeys', {
+  userId: int(), name: text(), prefix: text(), keyHash: { type: TEXT, allowNull: false, unique: true }, tokenVersion: int(),
+  expiresAt: { type: DataTypes.DATE, allowNull: false }, lastUsedAt: { type: DataTypes.DATE, allowNull: true },
+  revokedAt: { type: DataTypes.DATE, allowNull: true },
+});
 init(CaseImportMapping, 'CaseImportMapping', 'caseImportMappings', {
   projectId: int(), settings: { type: DataTypes.JSONB, allowNull: false },
 });
@@ -402,6 +423,8 @@ const cascade = 'CASCADE';
 
 User.hasMany(Project, { foreignKey: 'userId' });
 User.hasMany(Comment, { foreignKey: 'userId', onDelete: cascade });
+
+ApiKey.belongsTo(User, { foreignKey: 'userId', onDelete: cascade });
 
 Project.belongsTo(User, { foreignKey: 'userId', onDelete: cascade });
 Project.hasMany(Folder, { foreignKey: 'projectId', onDelete: cascade });
