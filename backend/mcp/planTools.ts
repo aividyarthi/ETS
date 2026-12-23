@@ -4,7 +4,7 @@ import { canSeeProject } from '../auth/access.js';
 import { HttpError } from '../http/errors.js';
 import { Case, Folder, Plan, Tags, User, type PlanConditions } from '../models/index.js';
 import { folderPath } from '../services/cases.js';
-import { inWrite } from '../services/context.js';
+import { inWrite, type WriteContext } from '../services/context.js';
 import {
   createPlan,
   getPlan,
@@ -131,10 +131,10 @@ export function addPlanTools(server: McpServer, caller: Caller): void {
     }
   );
 
-  const saved = async ({ id: planId, title }: Plan) => ({
+  const saved = async ({ transaction }: WriteContext, { id: planId, title }: Plan) => ({
     id: planId,
     title,
-    caseCount: (await resolvePlan(planId)).length,
+    caseCount: (await resolvePlan(planId, transaction)).length,
   });
 
   addTool(
@@ -154,11 +154,13 @@ export function addPlanTools(server: McpServer, caller: Caller): void {
     async ({ projectId, title, description, caseIds: chosen }) => {
       await checkWritable(caller, projectId);
       await checkCases(projectId, chosen);
-      const plan = await inWrite(caller.req, async (ctx) => {
+      return inWrite(caller.req, async (ctx) => {
         await assertNotArchived(ctx, projectId);
-        return createPlan(ctx, projectId, { title, description, queries: [{ kind: 'list', caseIds: chosen }] });
+        return saved(
+          ctx,
+          await createPlan(ctx, projectId, { title, description, queries: [{ kind: 'list', caseIds: chosen }] })
+        );
       });
-      return saved(plan);
     }
   );
 
@@ -187,12 +189,11 @@ export function addPlanTools(server: McpServer, caller: Caller): void {
       const both = addCaseIds.find((caseId) => removeCaseIds.includes(caseId));
       if (both) throw new HttpError(400, `Case ${both} is in both addCaseIds and removeCaseIds.`);
       await checkCases(projectId, addCaseIds);
-      const plan = await inWrite(caller.req, async (ctx) => {
+      return inWrite(caller.req, async (ctx) => {
         await assertNotArchived(ctx, projectId);
         await updatePlanCases(ctx, planId, addCaseIds, removeCaseIds);
-        return updatePlan(ctx, planId, { title, description });
+        return saved(ctx, await updatePlan(ctx, planId, { title, description }));
       });
-      return saved(plan);
     }
   );
 }

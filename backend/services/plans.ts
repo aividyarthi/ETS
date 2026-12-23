@@ -199,11 +199,11 @@ export async function resolveQueries(
 }
 
 /** The plan's cases, worked out now from its live queries. */
-export async function resolvePlan(planId: number): Promise<ResolvedCase[]> {
-  const plan = await Plan.findByPk(planId);
+export async function resolvePlan(planId: number, transaction?: Transaction): Promise<ResolvedCase[]> {
+  const plan = await Plan.findByPk(planId, { transaction });
   if (!plan) throw new HttpError(404, 'Plan not found');
-  const queries = await PlanQuery.findAll({ where: { planId }, order: [['id', 'ASC']] });
-  return resolveQueries(plan.projectId, queries);
+  const queries = await PlanQuery.findAll({ where: { planId }, order: [['id', 'ASC']], transaction });
+  return resolveQueries(plan.projectId, queries, transaction);
 }
 
 // ---- writes: every event is recorded against the plan, so its History shows plan and query changes together
@@ -227,8 +227,9 @@ function title(value: unknown): string {
   return t;
 }
 
-async function findPlan(ctx: WriteContext, planId: number): Promise<Plan> {
-  const plan = await Plan.findByPk(planId, { transaction: ctx.transaction });
+/** The plan, locked: changes to it and its queries go one after the other, and each records what it found. */
+async function findPlan({ transaction }: WriteContext, planId: number): Promise<Plan> {
+  const plan = await Plan.findByPk(planId, { lock: transaction.LOCK.NO_KEY_UPDATE, transaction });
   if (!plan) throw new HttpError(404, 'Plan not found');
   return plan;
 }
@@ -328,10 +329,8 @@ export async function deleteQuery(ctx: WriteContext, planId: number, queryId: nu
  */
 export async function updatePlanCases(ctx: WriteContext, planId: number, add: number[], remove: number[]): Promise<void> {
   const { transaction } = ctx;
-  // locked, so two changes at once can't drop each other's cases
-  const plan = await Plan.findByPk(planId, { lock: transaction.LOCK.NO_KEY_UPDATE, transaction });
-  if (!plan) throw new HttpError(404, 'Plan not found');
-  const queries = await PlanQuery.findAll({ where: { planId }, order: [['id', 'ASC']], lock: transaction.LOCK.NO_KEY_UPDATE, transaction });
+  const plan = await findPlan(ctx, planId);
+  const queries = await PlanQuery.findAll({ where: { planId }, order: [['id', 'ASC']], transaction });
   const lists = queries.filter((q) => q.kind === 'list').map((q) => ({ query: q, caseIds: q.caseIds }));
   const others = queries.filter((q) => q.kind !== 'list');
   const through = new Map((await resolveQueries(plan.projectId, others, transaction)).map((r) => [r.caseId, r.queryIds]));

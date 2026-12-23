@@ -162,10 +162,10 @@ export function addCaseTools(server: McpServer, caller: Caller): void {
     'update_case',
     {
       description:
-        "Changes the given fields of one test case; what you leave out stays. steps, when given, replaces the whole list, and tags all tags except ai-draft. description replaces the text, so keep its last line, Source: .... Needs the version from get_cases; if someone changed the case since, it is refused: read it again. The case gets the tag ai-draft again, for a person to review. The change shows in open runs, not in signed-off ones. Needs the project's owner, manager or developer role.",
+        "Changes the given fields of one test case; what you leave out stays. steps, when given, replaces the whole list, and tags all tags except ai-draft. description replaces the text, so keep its last line, Source: .... Needs the case's version; if someone changed the case since, it is refused: read it again. The case gets the tag ai-draft again, for a person to review. The change shows in open runs, not in signed-off ones. Needs the project's owner, manager or developer role.",
       input: z.strictObject({
         caseId: id,
-        version: z.string().describe('from get_cases'),
+        version: z.string().describe('from get_cases, or from the answer of your last update_case'),
         title: z.string().optional().describe('at most 255 characters'),
         ...caseFields,
       }),
