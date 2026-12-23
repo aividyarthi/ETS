@@ -1,5 +1,5 @@
 'use client';
-import { useState, useEffect, useContext } from 'react';
+import { useState, useEffect, useContext, useRef } from 'react';
 import { Button, Table, TableHeader, TableColumn, TableBody, TableRow, TableCell, addToast } from '@heroui/react';
 import { Archive, Pencil } from 'lucide-react';
 import ProjectTagsManager from './ProjectTagsManager';
@@ -81,10 +81,15 @@ export default function SettingsPage({ projectId, messages, projectDialogMessage
 
   // archive confirm dialog
   const [isArchiveDialogOpen, setIsArchiveDialogOpen] = useState(false);
+  const isArchiving = useRef(false);
   const onConfirm = async () => {
+    // a second click would get a 404 and report a failure
+    if (isArchiving.current) return;
+    isArchiving.current = true;
     try {
       await archiveProject(context.token.access_token, Number(projectId));
     } catch {
+      isArchiving.current = false;
       addToast({ title: 'Error', color: 'danger', description: context.toastMessages.actionFailed });
       return;
     }
