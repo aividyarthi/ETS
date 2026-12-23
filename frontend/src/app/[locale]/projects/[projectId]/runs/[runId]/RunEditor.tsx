@@ -141,7 +141,10 @@ export default function RunEditor({
 }: Props) {
   const tokenContext = useContext(TokenContext);
   const { theme } = useTheme();
-  const [testRun, setTestRun] = useState<RunType>(defaultTestRun);
+  const [savedRun, setSavedRun] = useState<RunType>(defaultTestRun);
+  // unsaved fields, kept apart so reloading the run (after every result) doesn't drop them
+  const [edits, setEdits] = useState<Partial<RunType>>({});
+  const testRun: RunType = { ...savedRun, ...edits };
   const [treeData, setTreeData] = useState<TreeNodeData[]>([]);
   const [folderIds, setFolderIds] = useState<Set<string>>(new Set());
   const [runStatusCounts, setRunStatusCounts] = useState<RunStatusCountType[]>([]);
@@ -187,7 +190,8 @@ export default function RunEditor({
 
   const fetchRunAndStatusCount = async () => {
     const { run, signOff, statusCounts } = await fetchRun(tokenContext.token.access_token, Number(runId));
-    setTestRun({ ...run, signOff });
+    setSavedRun({ ...run, signOff });
+    if (run.state === 4) setEdits({}); // signed off, maybe by someone else: nothing can be saved any more
     setRunStatusCounts(statusCounts);
   };
 
@@ -474,7 +478,7 @@ export default function RunEditor({
 
   const editRun = (changes: Partial<RunType>) => {
     setIsDirty(true);
-    setTestRun({ ...testRun, ...changes });
+    setEdits((current) => ({ ...current, ...changes }));
   };
 
   const switchView = (next: 'run' | 'add') => {
@@ -488,6 +492,7 @@ export default function RunEditor({
       await updateRun(tokenContext.token.access_token, testRun);
       await updateRunCases(tokenContext.token.access_token, Number(runId), testCases);
       await reloadCases();
+      setEdits({});
 
       addToast({
         title: 'Success',
