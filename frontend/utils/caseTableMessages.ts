@@ -34,6 +34,8 @@ export async function getCaseTableMessages() {
     type: t('type'),
     selectTypes: t('select_types'),
     casesSelected: t('cases_selected'),
+    showingCases: t.raw('showing_cases'),
+    showMore: t('show_more'),
     selectAction: t('select_action'),
     move: t('move'),
     clone: t('clone'),

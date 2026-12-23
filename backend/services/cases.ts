@@ -212,8 +212,6 @@ async function lastResults(caseIds: number[]): Promise<Map<number, LastResult>> 
   return new Map(rows.map(({ caseId, ...last }) => [caseId, last]));
 }
 
-const TABLE_CAP = 2000;
-
 /** The project's (or a folder subtree's) live cases with folder path and last result, ordered by id. */
 export async function listCaseTable(
   projectId: number,
@@ -242,8 +240,8 @@ export async function listCaseTable(
     include: tableCaseIncludes(filters.tag),
     order: [['id', 'ASC']],
   });
-  // shortcut: no paging, 2000-row cap; page when a project passes ~2000 cases
-  return { cases: await tableRows(folders, all.slice(0, TABLE_CAP)), total: all.length };
+  // shortcut: no paging, every row goes to the browser; page here when a project passes ~10000 cases
+  return { cases: await tableRows(folders, all), total: all.length };
 }
 
 const tableCaseIncludes = (tag?: string) => [

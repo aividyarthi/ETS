@@ -281,6 +281,8 @@
     "type": "タイプ",
     "select_types": "タイプを選択",
     "cases_selected": "件のテストケース",
+    "showing_cases": "Showing {shown} of {total} cases",
+    "show_more": "Show more",
     "select_action": "アクションを選択",
     "move": "移動",
     "clone": "クローン",

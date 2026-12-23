@@ -88,7 +88,6 @@ export default function CasesPane({
 }: Props) {
   const isAll = folderId === 'all';
   const [cases, setCases] = useState<CaseTableRowType[]>([]);
-  const [total, setTotal] = useState(0);
   const [settings, setSettings] = useState<TableSettings>({ groupByFolder: true, hiddenColumns: [] });
   const [selectedKeys, setSelectedKeys] = useState<Set<number>>(new Set());
   const [quickTitle, setQuickTitle] = useState('');
@@ -139,7 +138,6 @@ export default function CasesPane({
         tag: parseQueryParam(searchParams.get('tag')),
       });
       setCases(data.cases);
-      setTotal(data.total);
     } catch (error: unknown) {
       logError('Error fetching cases:', error);
     }
@@ -265,12 +263,12 @@ export default function CasesPane({
   const [runChoice, setRunChoice] = useState<{ selection: CaseSelection; count: number | null; label: string } | null>(
     null
   );
-  // counts come from the table, so only while no filter hides cases and the 2000-row cap is not hit
-  const fullTable = activeFilterNum === 0 && total === cases.length;
+  // counts come from the table, so only while no filter hides cases
+  const fullTable = activeFilterNum === 0;
   const runOptions = {
     project: {
       selection: { kind: 'project' } as const,
-      count: isAll && fullTable ? total : null,
+      count: isAll && fullTable ? cases.length : null,
       label: createRunMessages.allCasesInProject,
     },
     folder: {
@@ -280,7 +278,7 @@ export default function CasesPane({
     },
     subfolders: {
       selection: { kind: 'folder', folderId: Number(folderId), subfolders: true } as const,
-      count: fullTable ? total : null,
+      count: fullTable ? cases.length : null,
       label: createRunMessages.thisFolderAndSubfolders,
     },
     selected: {

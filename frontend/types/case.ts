@@ -122,6 +122,9 @@ type CasesMessages = {
   type: string;
   selectTypes: string;
   casesSelected: string;
+  /** Has {shown} and {total}. */
+  showingCases: string;
+  showMore: string;
   selectAction: string;
   move: string;
   clone: string;

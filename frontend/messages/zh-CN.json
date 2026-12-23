@@ -281,6 +281,8 @@
     "type": "类型",
     "select_types": "选择类型",
     "cases_selected": "个用例已选择",
+    "showing_cases": "Showing {shown} of {total} cases",
+    "show_more": "Show more",
     "select_action": "选择操作",
     "move": "移动",
     "clone": "克隆",
