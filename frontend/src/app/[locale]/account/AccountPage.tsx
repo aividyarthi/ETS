@@ -1,6 +1,6 @@
 'use client';
 import { useState, useEffect, useContext } from 'react';
-import { Button, Card, CardHeader, CardFooter } from '@heroui/react';
+import { Button, Card, CardHeader, CardFooter, Chip } from '@heroui/react';
 import { ArrowRight, Settings } from 'lucide-react';
 import { Link, NextUiLinkClasses } from '@/src/i18n/routing';
 import { TokenContext } from '@/utils/TokenProvider';
@@ -18,6 +18,7 @@ type AccountPageMessages = {
   notOwnAnyProjects: string;
   findProjects: string;
   profileSettings: string;
+  archived: string;
 };
 
 type Props = {
@@ -90,6 +91,11 @@ export default function AccountPage({ messages, locale }: Props) {
                       <Link href={`/projects/${myProject.id}/home`} locale={locale} className={NextUiLinkClasses}>
                         {myProject.name}
                       </Link>
+                      {myProject.deletedAt && (
+                        <Chip size="sm" variant="flat">
+                          {messages.archived}
+                        </Chip>
+                      )}
                     </CardHeader>
                     <CardFooter className="justify-between pt-0">
                       <p className="text-small text-default-500">{myProject.detail}</p>

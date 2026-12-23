@@ -1,5 +1,15 @@
 import { useState, useMemo, useCallback, ReactNode } from 'react';
-import { Table, TableHeader, TableColumn, TableBody, TableRow, TableCell, SortDescriptor } from '@heroui/react';
+import {
+  Button,
+  Chip,
+  Table,
+  TableHeader,
+  TableColumn,
+  TableBody,
+  TableRow,
+  TableCell,
+  SortDescriptor,
+} from '@heroui/react';
 import dayjs from 'dayjs';
 import { Link, NextUiLinkClasses } from '@/src/i18n/routing';
 import { ProjectType, ProjectsMessages } from '@/types/project';
@@ -10,14 +20,21 @@ type Props = {
   projects: ProjectType[];
   messages: ProjectsMessages;
   locale: LocaleCodeType;
+  /** Given for the archived projects: no links, when each was archived, and a Restore button. */
+  onRestore?: (projectId: number) => void;
 };
 
-export default function ProjectsTable({ projects, messages, locale }: Props) {
+export default function ProjectsTable({ projects, messages, locale, onRestore }: Props) {
   const headerColumns = [
     { name: messages.id, uid: 'id', sortable: true },
     { name: messages.publicity, uid: 'isPublic', sortable: true },
     { name: messages.name, uid: 'name', sortable: true },
-    { name: messages.lastUpdate, uid: 'updatedAt', sortable: true },
+    ...(onRestore
+      ? [
+          { name: messages.archived, uid: 'deletedAt', sortable: true },
+          { name: messages.restore, uid: 'actions', sortable: false },
+        ]
+      : [{ name: messages.lastUpdate, uid: 'updatedAt', sortable: true }]),
   ];
 
   const [sortDescriptor, setSortDescriptor] = useState<SortDescriptor>({
@@ -59,9 +76,18 @@ export default function ProjectsTable({ projects, messages, locale }: Props) {
           const truncatedDetail = truncateText(project.detail ?? '', maxLength);
           return (
             <div>
-              <Link href={`/projects/${project.id}/home`} locale={locale} className={NextUiLinkClasses}>
-                {cellValue as string}
-              </Link>
+              {onRestore ? (
+                <span>{project.name}</span>
+              ) : (
+                <Link href={`/projects/${project.id}/home`} locale={locale} className={NextUiLinkClasses}>
+                  {project.name}
+                </Link>
+              )}
+              {!onRestore && project.deletedAt && (
+                <Chip size="sm" variant="flat" className="ms-2">
+                  {messages.archived}
+                </Chip>
+              )}
               <div className="text-xs text-default-500">
                 <div>{truncatedDetail}</div>
               </div>
@@ -69,12 +95,19 @@ export default function ProjectsTable({ projects, messages, locale }: Props) {
           );
         }
         case 'updatedAt':
+        case 'deletedAt':
           return <span>{dayjs(cellValue as number).format('YYYY/MM/DD HH:mm')}</span>;
+        case 'actions':
+          return (
+            <Button size="sm" variant="flat" onPress={() => onRestore?.(project.id)}>
+              {messages.restore}
+            </Button>
+          );
         default:
           return cellValue as string;
       }
     },
-    [locale, messages.private, messages.public]
+    [locale, messages.archived, messages.private, messages.public, messages.restore, onRestore]
   );
 
   const classNames = useMemo(
@@ -100,7 +133,7 @@ export default function ProjectsTable({ projects, messages, locale }: Props) {
     <>
       <Table
         isCompact
-        aria-label="Projects table"
+        aria-label={onRestore ? messages.archived : 'Projects table'}
         classNames={classNames}
         sortDescriptor={sortDescriptor}
         onSortChange={setSortDescriptor}

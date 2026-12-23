@@ -1,11 +1,11 @@
 'use client';
-import { useState, useEffect, useContext } from 'react';
-import { Button, Table, TableHeader, TableColumn, TableBody, TableRow, TableCell } from '@heroui/react';
-import { Pencil, Trash } from 'lucide-react';
+import { useState, useEffect, useContext, useRef } from 'react';
+import { Button, Table, TableHeader, TableColumn, TableBody, TableRow, TableCell, addToast } from '@heroui/react';
+import { Archive, Pencil } from 'lucide-react';
 import ProjectTagsManager from './ProjectTagsManager';
 import { SettingsMessages } from '@/types/settings';
 import { TokenContext } from '@/utils/TokenProvider';
-import { deleteProject, fetchProject, updateProject } from '@/utils/projectsControl';
+import { archiveProject, fetchProject, updateProject } from '@/utils/projectsControl';
 import { ProjectDialogMessages, ProjectType } from '@/types/project';
 import DeleteConfirmDialog from '@/components/DeleteConfirmDialog';
 import { useRouter } from '@/src/i18n/routing';
@@ -33,6 +33,7 @@ export default function SettingsPage({ projectId, messages, projectDialogMessage
     userId: 0,
     createdAt: '',
     updatedAt: '',
+    deletedAt: null,
     Folders: [],
     Runs: [],
   });
@@ -78,11 +79,21 @@ export default function SettingsPage({ projectId, messages, projectDialogMessage
     setIsProjectDialogOpen(false);
   };
 
-  // delete confirm dialog
-  const [isDeleteConfirmDialogOpen, setIsDeleteConfirmDialogOpen] = useState(false);
+  // archive confirm dialog
+  const [isArchiveDialogOpen, setIsArchiveDialogOpen] = useState(false);
+  const isArchiving = useRef(false);
   const onConfirm = async () => {
-    await deleteProject(context.token.access_token, Number(projectId));
-    setIsDeleteConfirmDialogOpen(false);
+    // a second click would get a 404 and report a failure
+    if (isArchiving.current) return;
+    isArchiving.current = true;
+    try {
+      await archiveProject(context.token.access_token, Number(projectId));
+    } catch {
+      isArchiving.current = false;
+      addToast({ title: 'Error', color: 'danger', description: context.toastMessages.actionFailed });
+      return;
+    }
+    setIsArchiveDialogOpen(false);
     router.push(`/projects/`, { locale: locale });
   };
 
@@ -92,13 +103,13 @@ export default function SettingsPage({ projectId, messages, projectDialogMessage
         <h3 className="font-bold">{messages.projectManagement}</h3>
         <div>
           <Button
-            startContent={<Trash size={16} />}
+            startContent={<Archive size={16} />}
             size="sm"
             color="danger"
             isDisabled={!context.isProjectOwner(Number(projectId))}
-            onPress={() => setIsDeleteConfirmDialogOpen(true)}
+            onPress={() => setIsArchiveDialogOpen(true)}
           >
-            {messages.deleteProject}
+            {messages.archiveProject}
           </Button>
           <Button
             startContent={<Pencil size={16} />}
@@ -162,12 +173,14 @@ export default function SettingsPage({ projectId, messages, projectDialogMessage
       />
 
       <DeleteConfirmDialog
-        isOpen={isDeleteConfirmDialogOpen}
-        onCancel={() => setIsDeleteConfirmDialogOpen(false)}
+        isOpen={isArchiveDialogOpen}
+        onCancel={() => setIsArchiveDialogOpen(false)}
         onConfirm={onConfirm}
         closeText={messages.close}
-        confirmText={messages.areYouSure}
-        deleteText={messages.delete}
+        // a function: a "$&" in the name stays as it is
+        title={messages.archiveQuestion.replace('{name}', () => project.name)}
+        confirmText={messages.archiveExplained}
+        deleteText={messages.archive}
       />
     </div>
   );

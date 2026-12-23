@@ -74,6 +74,8 @@ export class HomeController extends Controller {
           { model: Folder, include: [{ model: Case }] },
           { model: Run, include: [{ model: RunCase }] },
         ],
+        // finds an archived project; the access check decided who may see it
+        paranoid: false,
       });
       if (!project) throw new HttpError(404, 'Project not found');
       return project as unknown as Home;

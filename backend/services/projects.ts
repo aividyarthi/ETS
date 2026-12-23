@@ -33,12 +33,25 @@ export async function updateProject(ctx: WriteContext, projectId: number, body: 
   return project;
 }
 
-export async function deleteProject(ctx: WriteContext, projectId: number): Promise<void> {
+// Archived is soft-deleted (deletedAt set). Both functions lock the row, so clicking twice records one event.
+// NO KEY: a plain FOR UPDATE also blocks writes that add rows pointing at the project, and can deadlock with an import.
+export async function archiveProject(ctx: WriteContext, projectId: number): Promise<void> {
   const { transaction } = ctx;
-  const project = await Project.findByPk(projectId, { transaction });
+  const project = await Project.findByPk(projectId, { transaction, lock: transaction.LOCK.NO_KEY_UPDATE });
   if (!project) throw new HttpError(404, 'Project not found');
-  // only the project is marked: everything under it is reached through the project's access check, which now 404s
+  // only the project is marked: everything under it is reached through the project's access check, which now fails
   await project.destroy({ transaction });
-  const entry = { action: 'project.delete', entityType: 'project', entityId: projectId, projectId };
+  const entry = { action: 'project.archive', entityType: 'project', entityId: projectId, projectId };
   await record(ctx, { ...entry, before: snapshot(project) });
+}
+
+export async function restoreProject(ctx: WriteContext, projectId: number): Promise<Project> {
+  const { transaction } = ctx;
+  const project = await Project.findByPk(projectId, { paranoid: false, transaction, lock: transaction.LOCK.NO_KEY_UPDATE });
+  if (!project) throw new HttpError(404, 'Project not found');
+  if (!project.deletedAt) return project;
+  await project.restore({ transaction });
+  const entry = { action: 'project.restore', entityType: 'project', entityId: projectId, projectId };
+  await record(ctx, { ...entry, after: snapshot(project) });
+  return project;
 }

@@ -9,6 +9,7 @@ export type ProjectType = {
   userId: number;
   createdAt: string;
   updatedAt: string;
+  deletedAt: string | null; // set while archived
   Folders: FolderType[]; // additional property
   Runs: RunType[]; // additional property
 };
@@ -37,6 +38,8 @@ export type ProjectsMessages = {
   detail: string;
   lastUpdate: string;
   noProjectsFound: string;
+  archived: string;
+  restore: string;
 };
 
 export type ProjectMessages = {

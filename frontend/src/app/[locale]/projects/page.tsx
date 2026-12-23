@@ -18,6 +18,8 @@ export default async function Page({ params }: PageType) {
     detail: t('detail'),
     lastUpdate: t('last_update'),
     noProjectsFound: t('no_projects_found'),
+    archived: t('archived'),
+    restore: t('restore'),
   };
 
   const pt = await getTranslations('ProjectDialog');

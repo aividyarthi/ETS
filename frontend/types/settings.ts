@@ -7,10 +7,11 @@ export type SettingsMessages = {
   publicity: string;
   public: string;
   private: string;
-  deleteProject: string;
-  delete: string;
+  archiveProject: string;
+  archive: string;
   close: string;
-  areYouSure: string;
+  archiveQuestion: string;
+  archiveExplained: string;
   tagManagement: string;
   tagName: string;
   addTag: string;

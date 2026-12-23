@@ -13,6 +13,7 @@ export default async function Page({ params }: PageType) {
     notOwnAnyProjects: t('not_own_any_projects'),
     findProjects: t('find_projects'),
     profileSettings: t('profile_settings'),
+    archived: (await getTranslations('Projects'))('archived'),
   };
 
   return <AccountPage messages={messages} locale={locale as LocaleCodeType} />;

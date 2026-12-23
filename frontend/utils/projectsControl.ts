@@ -137,28 +137,55 @@ async function updateProject(jwt: string, projectId: number, name: string, detai
 }
 
 /**
- * Delete project
+ * fetch archived projects (user own projects, all of them for an administrator)
  */
-async function deleteProject(jwt: string, projectId: number) {
-  const fetchOptions = {
-    method: 'DELETE',
+async function fetchArchivedProjects(jwt: string) {
+  const response = await fetch(`${apiServer}/projects?archived=true`, {
+    method: 'GET',
     headers: {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${jwt}`,
     },
-  };
+  });
 
-  const url = `${apiServer}/projects/${projectId}`;
+  if (!response.ok) {
+    throw new Error(`HTTP error! Status: ${response.status}`);
+  }
 
+  return response.json();
+}
+
+async function send(jwt: string, method: string, path: string, failure: string) {
   try {
-    const response = await fetch(url, fetchOptions);
+    const response = await fetch(`${apiServer}${path}`, {
+      method,
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${jwt}`,
+      },
+    });
     if (!response.ok) {
       throw new Error(`HTTP error! Status: ${response.status}`);
     }
   } catch (error: unknown) {
-    logError('Error deleting project:', error);
+    logError(failure, error);
     throw error;
   }
 }
 
-export { fetchProject, fetchProjects, fetchMyProjects, createProject, updateProject, deleteProject };
+const archiveProject = (jwt: string, projectId: number) =>
+  send(jwt, 'DELETE', `/projects/${projectId}`, 'Error archiving project:');
+
+const restoreProject = (jwt: string, projectId: number) =>
+  send(jwt, 'POST', `/projects/${projectId}/restore`, 'Error restoring project:');
+
+export {
+  fetchProject,
+  fetchProjects,
+  fetchMyProjects,
+  fetchArchivedProjects,
+  createProject,
+  updateProject,
+  archiveProject,
+  restoreProject,
+};

@@ -4,6 +4,7 @@ type Props = {
   isOpen: boolean;
   onCancel: () => void;
   onConfirm: () => void;
+  title?: string;
   closeText: string;
   confirmText: string;
   deleteText: string;
@@ -13,6 +14,7 @@ export default function DeleteConfirmDialog({
   isOpen,
   onCancel,
   onConfirm,
+  title,
   closeText,
   confirmText,
   deleteText,
@@ -25,7 +27,7 @@ export default function DeleteConfirmDialog({
       }}
     >
       <ModalContent>
-        <ModalHeader className="flex flex-col gap-1">{deleteText}</ModalHeader>
+        <ModalHeader className="flex flex-col gap-1">{title ?? deleteText}</ModalHeader>
         <ModalBody>{confirmText}</ModalBody>
         <ModalFooter>
           <Button variant="light" onPress={onCancel}>
