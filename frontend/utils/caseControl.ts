@@ -276,23 +276,6 @@ async function exportCases(jwt: string, folderId: number, type: string) {
   window.URL.revokeObjectURL(objectUrl);
 }
 
-async function importCases(jwt: string, folderId: number, file: File) {
-  const url = `${apiServer}/cases/import?folderId=${folderId}`;
-  const formData = new FormData();
-  formData.append('file', file);
-
-  const response = await fetch(url, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${jwt}`,
-    },
-    body: formData,
-  });
-
-  const data = await response.json();
-  return data;
-}
-
 export {
   fetchCase,
   fetchCaseTable,
@@ -302,5 +285,4 @@ export {
   deleteCases,
   cloneCases,
   exportCases,
-  importCases,
 };
