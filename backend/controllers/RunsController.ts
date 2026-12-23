@@ -26,6 +26,7 @@ import { automationStatus, priorities, testRunCaseStatus, testRunStatus, testTyp
 import { inWrite } from '../services/context.js';
 import { tagInclude } from '../services/cases.js';
 import { buildPackage, loadEvidence, recordExport, streamPackage } from '../services/evidence.js';
+import { FORMULA } from '../services/importFile.js';
 import * as service from '../services/runs.js';
 import { loadRunList, runListXlsx } from '../services/runList.js';
 import { loadRunReport, runReportHtml, runReportXlsx } from '../services/runReport.js';
@@ -230,7 +231,7 @@ export class RunsController extends Controller {
       if (type === 'json') return runCases.map(toJsonRow);
       if (type === 'csv') {
         res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-        res.send(Papa.unparse(runCases.map(toCsvRow), { quotes: true, skipEmptyLines: true }));
+        res.send(Papa.unparse(runCases.map(toCsvRow), { quotes: true, skipEmptyLines: true, escapeFormulae: FORMULA }));
         return;
       }
       throw new HttpError(400, { error: 'Unsupported type. Use ?type=xlsx, html, xml, json, csv or zip' });

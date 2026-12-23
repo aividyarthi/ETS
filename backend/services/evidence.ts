@@ -18,6 +18,7 @@ import { record } from './audit.js';
 import { verifyChain } from './auditVerify.js';
 import { withUser } from './comments.js';
 import type { WriteContext } from './context.js';
+import { FORMULA } from './importFile.js';
 import { loadRunReport, runReportHtml, type ReportFile, type RunReport } from './runReport.js';
 import { signOffHash, type FrozenCase } from './runSignOffs.js';
 
@@ -118,7 +119,7 @@ function resultsCsv(cases: FrozenCase[]) {
     c.testedBy?.label, c.testedAt, c.assignee?.label, c.attachments.map((a) => a.title).join(', '),
   ]);
   // the mark at the start makes Excel read UTF-8
-  return Buffer.from(`\uFEFF${Papa.unparse({ fields, data }, { quotes: true, escapeFormulae: true })}`);
+  return Buffer.from(`\uFEFF${Papa.unparse({ fields, data }, { quotes: true, escapeFormulae: FORMULA })}`);
 }
 
 const toSignOff = (row: RunSignOff) => {
