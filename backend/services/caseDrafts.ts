@@ -48,14 +48,18 @@ function extraTags(projectTags: Tags[], names: string[] = []) {
   const found = new Map<number, Tags>();
   const wrong: string[] = [];
   for (const name of names) {
-    if (name.trim() === DRAFT_TAG) continue;
     const tag = tagNamed(projectTags, name);
+    if ((tag?.name ?? name.trim().toLowerCase()) === DRAFT_TAG) continue;
     if (tag) found.set(tag.id, tag);
     else wrong.push(`This project has no tag "${name}"`);
   }
   if (found.size > MAX_EXTRA_TAGS) wrong.push(`More than ${MAX_EXTRA_TAGS} tags besides ${DRAFT_TAG}`);
   return { tags: [...found.values()], wrong };
 }
+
+/** The project's tags, oldest first; none of them can be deleted before this write ends. */
+const tagsToUse = ({ transaction }: WriteContext, projectId: number) =>
+  Tags.findAll({ where: { projectId }, order: [['id', 'ASC']], lock: transaction.LOCK.KEY_SHARE, transaction });
 
 /** The project's `ai-draft` tag, made when it isn't there: a person may have renamed or deleted it. */
 const draftTag = async (ctx: WriteContext, projectId: number, projectTags: Tags[]) =>
@@ -79,11 +83,12 @@ async function create(ctx: WriteContext, projectId: number, drafts: Draft[]) {
   // by the joined path, as assistants read it: a folder's own name may have a slash in it
   const folders = new Map<string, { id: number; path: string }>();
   for (const [folderId, names] of pathOf) {
+    if (names.some((name) => splitPath(name).length === 0)) continue; // a name of slashes only can't be written in a path
     const path = names.join('/');
     const key = splitPath(path).join('/');
     if (!folders.has(key)) folders.set(key, { id: folderId, path }); // of two with one path, the oldest
   }
-  const projectTags = await Tags.findAll({ where: { projectId }, order: [['id', 'ASC']], transaction });
+  const projectTags = await tagsToUse(ctx, projectId);
 
   const cases = drafts.map((d) => {
     const names = splitPath(d.folder);

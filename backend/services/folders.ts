@@ -3,6 +3,7 @@ import { Case, Folder } from '../models/index.js';
 import { copyFolderCases } from './cases.js';
 import { record, recordChanges, snapshot } from './audit.js';
 import type { WriteContext } from './context.js';
+import { lockProjectWrites } from './projects.js';
 
 /** The roots plus every descendant folder, each once; a cycle in parentFolderId cannot loop. */
 export function descendantFolderIds(
@@ -89,6 +90,8 @@ export async function deleteFolder(
   const { transaction } = ctx;
   const folder = await Folder.findByPk(folderId, { transaction });
   if (!folder) throw new HttpError(404, 'Folder not found');
+  // or an import could add cases and folders that the lists below miss
+  await lockProjectWrites(transaction, folder.projectId);
   const folderIds = [folder.id];
   for (let level = [folder.id]; level.length; ) {
     const children = await Folder.findAll({

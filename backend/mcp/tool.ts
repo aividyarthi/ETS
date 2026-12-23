@@ -79,6 +79,3 @@ export async function checkWritable(caller: Caller, projectId: number): Promise<
     `You can only read project ${projectId}: its owner, a manager or a developer can change it.`
   );
 }
-
-/** Text to store: Postgres takes no NUL characters. */
-export const words = () => z.string().overwrite((value) => value.replaceAll('\0', ''));

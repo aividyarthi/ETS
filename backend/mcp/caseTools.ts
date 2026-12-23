@@ -8,7 +8,7 @@ import { folderPath, listCaseTable, type CaseWithSteps } from '../services/cases
 import { inWrite } from '../services/context.js';
 import { tagNamed } from '../services/tags.js';
 import { caseNames } from './names.js';
-import { addTool, checkVisible, checkWritable, id, page, paging, words, type Caller } from './tool.js';
+import { addTool, checkVisible, checkWritable, id, page, paging, type Caller } from './tool.js';
 
 /** Characters in one answer: well under the 25,000 tokens Claude Code takes. */
 const MAX_ANSWER = 60_000;
@@ -80,25 +80,27 @@ async function readCases({ user }: Caller, caseIds: number[]) {
   });
 }
 
-const step = z.strictObject({ step: words(), expectedResult: words() });
+const step = z.strictObject({ step: z.string(), expectedResult: z.string() });
 
 /** The fields of a case an assistant may set. */
 const caseFields = {
-  description: words().optional(),
-  preConditions: words().optional(),
+  description: z.string().optional(),
+  preConditions: z.string().optional(),
   steps: z.array(step).max(200).optional().describe('in order; instead of expectedResult'),
-  expectedResult: words().optional().describe('for a case without steps'),
+  expectedResult: z.string().optional().describe('for a case without steps'),
   priority: caseNames.priority.input.optional().describe('medium if left out'),
   type: caseNames.type.input.optional().describe('other if left out'),
   automationStatus: caseNames.automationStatus.input.optional().describe('automation-not-required if left out'),
-  tags: z.array(words()).optional().describe('at most 4 tags the project already has, besides ai-draft'),
+  tags: z.array(z.string()).optional().describe('at most 4 tags the project already has, besides ai-draft'),
 };
 const newCase = {
-  title: words().describe('at most 255 characters'),
-  folder: words().describe('path from the project root, such as Login/Password reset'),
-  source: words().describe(
-    'where in the spec the case comes from, such as "login-spec.md, 2.3 Lockout"; saved as the last line of the description'
-  ),
+  title: z.string().describe('at most 255 characters'),
+  folder: z.string().describe('path from the project root, as get_project shows them, such as Login/Password reset'),
+  source: z
+    .string()
+    .describe(
+      'where in the spec the case comes from, such as "login-spec.md, 2.3 Lockout"; saved as the last line of the description'
+    ),
   ...caseFields,
 };
 
@@ -141,7 +143,7 @@ export function addCaseTools(server: McpServer, caller: Caller): void {
     'create_cases',
     {
       description:
-        "Creates 1 to 100 test cases with you as their owner, in the given folders; missing folders are created. All or nothing: a refusal lists what is wrong with each case. A title that is already in the folder is refused, so repeating a call is safe. Each case gets the tag ai-draft, for a person to remove after review. Needs the project's owner, manager or developer role.",
+        "Creates 1 to 100 test cases with you as their owner, in the given folders; missing folders are created. Each case needs steps or an expectedResult, not both. All or nothing: a refusal lists what is wrong with each case. A title that is already in the folder is refused, so repeating a call is safe. At most 1 MB a call: split a larger batch. Each case gets the tag ai-draft, for a person to remove after review. Needs the project's owner, manager or developer role.",
       input: z.strictObject({ projectId: id, cases: z.array(z.strictObject(newCase)).min(1).max(100) }),
       readOnly: false,
     },
