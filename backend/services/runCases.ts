@@ -1,6 +1,6 @@
 import { HttpError } from '../http/errors.js';
 import { Case, Folder, Run, RunCase, RunCaseStep } from '../models/index.js';
-import { isProjectPerson } from './people.js';
+import { assignableIds } from './people.js';
 import { assertRunOpen } from './runs.js';
 import { record, snapshot } from './audit.js';
 import type { WriteContext } from './context.js';
@@ -138,7 +138,7 @@ export async function assignRunCases(
   const projectId = run.projectId;
 
   if (assigneeUserId !== null) {
-    if (!(await isProjectPerson(ctx, projectId, assigneeUserId))) {
+    if (!(await assignableIds(ctx, projectId, [assigneeUserId])).has(assigneeUserId)) {
       throw new HttpError(400, { error: 'assigneeUserId is not a member of this project' });
     }
   }

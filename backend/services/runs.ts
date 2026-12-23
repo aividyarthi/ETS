@@ -3,7 +3,7 @@ import { Case, Folder, Plan, PlanQuery, Run, RunCase } from '../models/index.js'
 import { record, recordChanges, snapshot } from './audit.js';
 import type { WriteContext } from './context.js';
 import { descendantFolderIds } from './folders.js';
-import { isProjectPerson } from './people.js';
+import { assignableIds } from './people.js';
 import { resolveQueries } from './plans.js';
 
 export interface RunFields {
@@ -88,7 +88,7 @@ export interface RunWithCasesBody {
   name: string;
   description?: string | null;
   selection: CaseSelection;
-  /** 'owner': each case's owner; a user id: that person for every case; null: nobody. */
+  /** 'owner': each case's owner, or nobody if they can't be assigned; a user id: that person for every case; null: nobody. */
   assign: 'owner' | number | null;
 }
 
@@ -119,7 +119,7 @@ export async function selectionCaseIds(ctx: WriteContext, projectId: number, sel
 export interface RunExtra {
   planId?: number | null;
   rerunOfRunId?: number;
-  /** caseId -> assignee; overrides body.assign. */
+  /** caseId -> assignee, or nobody if they can't be assigned; overrides body.assign. */
   assignees?: Map<number, number | null>;
 }
 
@@ -129,14 +129,22 @@ export async function createRunWithCases(
   const { transaction } = ctx;
   const caseIds = await selectionCaseIds(ctx, projectId, body.selection);
   if (caseIds.length === 0) throw new HttpError(400, { error: 'No cases to add' });
-  if (typeof body.assign === 'number' && !(await isProjectPerson(ctx, projectId, body.assign))) {
+  if (typeof body.assign === 'number' && !(await assignableIds(ctx, projectId, [body.assign])).has(body.assign)) {
     throw new HttpError(400, { error: 'assigneeUserId is not a member of this project' });
   }
-  const owners =
-    body.assign === 'owner'
+  const perCase =
+    extra?.assignees ??
+    (body.assign === 'owner'
       ? new Map((await Case.findAll({ where: { id: caseIds }, attributes: ['id', 'ownerUserId'], transaction }))
           .map((c) => [c.id, c.ownerUserId]))
-      : null;
+      : null);
+  // an owner or a past assignee may have left the project or been deactivated since
+  const people = perCase && (await assignableIds(ctx, projectId, perCase.values()));
+  const assigneeOf = (caseId: number) => {
+    if (!perCase) return body.assign as number | null;
+    const userId = perCase.get(caseId) ?? null;
+    return userId !== null && people?.has(userId) ? userId : null;
+  };
   const run = await Run.create(
     {
       name: body.name, description: body.description ?? null, configurations: '0', state: 0, projectId,
@@ -150,12 +158,7 @@ export async function createRunWithCases(
     after: { ...snapshot(run), caseIds },
   });
   const runCases = await RunCase.bulkCreate(
-    caseIds.map((caseId) => ({
-      runId: run.id, caseId, status: 0,
-      assigneeUserId: extra?.assignees
-        ? (extra.assignees.get(caseId) ?? null)
-        : owners ? (owners.get(caseId) ?? null) : (body.assign as number | null),
-    })),
+    caseIds.map((caseId) => ({ runId: run.id, caseId, status: 0, assigneeUserId: assigneeOf(caseId) })),
     { transaction, returning: true }
   );
   for (const rc of runCases) {
@@ -187,12 +190,6 @@ export async function createRerun(ctx: WriteContext, runId: number, body: RerunB
     order: [['caseId', 'ASC']],
     transaction,
   });
-  const keep = body.assign === 'keep';
-  // a signed-off run still names people who have left the project: they are not carried over
-  const people = new Set<number>();
-  for (const id of new Set(keep ? picked.map((rc) => rc.assigneeUserId) : [])) {
-    if (id !== null && (await isProjectPerson(ctx, source.projectId, id))) people.add(id);
-  }
   return createRunWithCases(
     ctx,
     source.projectId,
@@ -203,7 +200,7 @@ export async function createRerun(ctx: WriteContext, runId: number, body: RerunB
     },
     {
       planId: source.planId, rerunOfRunId: runId,
-      assignees: keep ? new Map(picked.filter((rc) => people.has(rc.assigneeUserId ?? 0)).map((rc) => [rc.caseId, rc.assigneeUserId])) : undefined,
+      assignees: body.assign === 'keep' ? new Map(picked.map((rc) => [rc.caseId, rc.assigneeUserId])) : undefined,
     }
   );
 }
