@@ -214,7 +214,9 @@
     "name": "名称",
     "detail": "详情",
     "last_update": "最后更新",
-    "no_projects_found": "未找到项目"
+    "no_projects_found": "未找到项目",
+    "archived": "Archived",
+    "restore": "Restore"
   },
   "Project": {
     "project": "项目",
@@ -711,10 +713,11 @@
     "publicity": "公开性",
     "public": "公开",
     "private": "私有",
-    "delete_project": "删除项目",
-    "delete": "删除",
+    "archive_project": "Archive Project",
+    "archive": "Archive",
     "close": "关闭",
-    "are_you_sure": "您确定要删除该项目吗？",
+    "archive_question": "Archive \"{name}\"?",
+    "archive_explained": "It leaves everyone's project list, and nobody can open or change it. Auditors added to this project can still read it. You or an administrator can restore it from the Projects page.",
     "tag_management": "标签管理",
     "tag_name": "标签名称",
     "add_tag": "添加标签",

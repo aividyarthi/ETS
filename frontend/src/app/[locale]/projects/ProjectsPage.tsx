@@ -1,12 +1,12 @@
 'use client';
-import { useEffect, useState, useContext } from 'react';
-import { Button } from '@heroui/react';
+import { useCallback, useEffect, useState, useContext } from 'react';
+import { Button, addToast } from '@heroui/react';
 import { Plus } from 'lucide-react';
 import ProjectsTable from './ProjectsTable';
 import { TokenContext } from '@/utils/TokenProvider';
 import { ProjectDialogMessages, ProjectType, ProjectsMessages } from '@/types/project';
 import ProjectDialog from '@/components/ProjectDialog';
-import { fetchProjects, createProject } from '@/utils/projectsControl';
+import { fetchProjects, fetchArchivedProjects, createProject, restoreProject } from '@/utils/projectsControl';
 import { LocaleCodeType } from '@/types/locale';
 import { logError } from '@/utils/errorHandler';
 
@@ -19,22 +19,35 @@ export type Props = {
 export default function ProjectsPage({ messages, projectDialogMessages, locale }: Props) {
   const context = useContext(TokenContext);
   const [projects, setProjects] = useState<ProjectType[]>([]);
+  const [archivedProjects, setArchivedProjects] = useState<ProjectType[]>([]);
+
+  const load = useCallback(async () => {
+    if (!context.isSignedIn()) {
+      return;
+    }
+    try {
+      setProjects(await fetchProjects(context.token.access_token));
+      // an auditor's archived projects are in the list above
+      if (!context.isAuditor()) setArchivedProjects(await fetchArchivedProjects(context.token.access_token));
+    } catch (error: unknown) {
+      logError('Error fetching data:', error);
+    }
+  }, [context]);
 
   useEffect(() => {
-    async function fetchDataEffect() {
-      if (!context.isSignedIn()) {
-        return;
-      }
-      try {
-        const data = await fetchProjects(context.token.access_token);
-        setProjects(data);
-      } catch (error: unknown) {
-        logError('Error fetching data:', error);
-      }
-    }
+    load();
+  }, [load]);
 
-    fetchDataEffect();
-  }, [context]);
+  const onRestore = async (projectId: number) => {
+    try {
+      await restoreProject(context.token.access_token, projectId);
+    } catch {
+      addToast({ title: 'Error', color: 'danger', description: context.toastMessages.actionFailed });
+      return;
+    }
+    await load();
+    context.refreshProjectRoles();
+  };
 
   // project dialog
   const [isProjectDialogOpen, setIsProjectDialogOpen] = useState(false);
@@ -72,6 +85,13 @@ export default function ProjectsPage({ messages, projectDialogMessages, locale }
       </div>
 
       <ProjectsTable projects={projects} messages={messages} locale={locale} />
+
+      {archivedProjects.length > 0 && (
+        <>
+          <h3 className="font-bold p-3 mt-6">{messages.archived}</h3>
+          <ProjectsTable projects={archivedProjects} messages={messages} locale={locale} onRestore={onRestore} />
+        </>
+      )}
 
       <ProjectDialog
         isOpen={isProjectDialogOpen}

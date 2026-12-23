@@ -65,6 +65,7 @@ export function ProjectHome({
     userId: 0,
     createdAt: '',
     updatedAt: '',
+    deletedAt: null,
     Folders: [],
     Runs: [],
   });
