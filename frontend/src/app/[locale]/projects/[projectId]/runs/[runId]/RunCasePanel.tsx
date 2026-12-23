@@ -44,6 +44,8 @@ type Props = {
   hasPrev: boolean;
   hasNext: boolean;
   onResult: (runCase: RunCaseType) => void;
+  /** A change was refused: shows why (the given text unless the run was signed off) and reloads the run. */
+  onSaveFailed: (what: string, error: unknown, description?: string) => void;
   onAssign: (userId: number | null) => void;
   onPrev: () => void;
   onNext: () => void;
@@ -70,6 +72,7 @@ export default function RunCasePanel({
   hasPrev,
   hasNext,
   onResult,
+  onSaveFailed,
   onAssign,
   onPrev,
   onNext,
@@ -130,7 +133,7 @@ export default function RunCasePanel({
       onResult(row);
       if (jumpToNext && hasNext) onNext();
     } catch (error: unknown) {
-      failed('Error saving result', error);
+      onSaveFailed('Error saving result', error);
     }
   };
 
@@ -140,7 +143,7 @@ export default function RunCasePanel({
       setViews((current) => [...current.filter((v) => v.id !== step.id), step]);
       onResult(row);
     } catch (error: unknown) {
-      failed('Error saving step result', error);
+      onSaveFailed('Error saving step result', error);
     }
   };
 
@@ -363,6 +366,7 @@ export default function RunCasePanel({
         </Tab>
         <Tab key="attachments" title={messages.attachments}>
           <RunCaseAttachments
+            onSaveFailed={onSaveFailed}
             projectId={projectId}
             runCaseId={runCase.id}
             locked={locked}
