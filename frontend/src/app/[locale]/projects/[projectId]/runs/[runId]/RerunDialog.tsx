@@ -1,5 +1,5 @@
 'use client';
-import { useContext, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import {
   addToast,
   Button,
@@ -14,14 +14,15 @@ import {
   Radio,
   RadioGroup,
 } from '@heroui/react';
-import { createRerun } from '../runsControl';
+import { createRerun, fetchProjectCases } from '../runsControl';
 import { formatPlanId } from '../../plans/plansControl';
 import AssigneePicker from './AssigneePicker';
 import { useRouter } from '@/src/i18n/routing';
 import { TokenContext } from '@/utils/TokenProvider';
 import { logError } from '@/utils/errorHandler';
 import { RESULT_ORDER, testRunCaseStatus } from '@/config/selection';
-import { RunMessages, RunStatusCountType, RunType } from '@/types/run';
+import { RunMessages, RunType } from '@/types/run';
+import { CaseType } from '@/types/case';
 import { TestRunCaseStatusMessages } from '@/types/status';
 import { MemberType } from '@/types/user';
 import { LocaleCodeType } from '@/types/locale';
@@ -29,7 +30,6 @@ import { LocaleCodeType } from '@/types/locale';
 type Props = {
   projectId: string;
   run: RunType;
-  statusCounts: RunStatusCountType[];
   members: MemberType[];
   onClose: () => void;
   messages: RunMessages;
@@ -46,7 +46,6 @@ const DEFAULT_STATUSES = ['2', '5', '3'];
 export default function RerunDialog({
   projectId,
   run,
-  statusCounts,
   members,
   onClose,
   messages,
@@ -61,13 +60,28 @@ export default function RerunDialog({
   const [personId, setPersonId] = useState<number | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
-  const countOf = (status: number) => statusCounts.find((c) => c.status === status)?.count ?? 0;
+  // a re-run skips cases deleted since, so the run's own counts can be too high; null until loaded
+  const [results, setResults] = useState<number[] | null>(null);
+  const jwt = context.token.access_token;
+  const actionFailed = context.toastMessages.actionFailed;
+  useEffect(() => {
+    fetchProjectCases(jwt, Number(projectId), run.id)
+      .then((cases: CaseType[]) =>
+        setResults(cases.filter((c) => !c.deletedAt).flatMap((c) => c.RunCases?.map((rc) => rc.status) ?? []))
+      )
+      .catch((error: unknown) => {
+        logError('Error fetching result counts', error);
+        addToast({ title: 'Error', color: 'danger', description: actionFailed });
+      });
+  }, [jwt, projectId, run.id, actionFailed]);
+
+  const countOf = (status: number) => results?.filter((s) => s === status).length ?? 0;
   const caseCount = statuses.reduce((sum, s) => sum + countOf(Number(s)), 0);
 
   const create = async () => {
     setIsSaving(true);
     try {
-      const created = await createRerun(context.token.access_token, run.id, {
+      const created = await createRerun(jwt, run.id, {
         name: name.trim(),
         statuses: statuses.map(Number),
         assign: assign === 'keep' ? 'keep' : assign === 'person' ? personId : null,
@@ -76,7 +90,8 @@ export default function RerunDialog({
       router.push(`/projects/${projectId}/runs/${created.id}`, { locale });
     } catch (error: unknown) {
       logError('Error creating re-run', error);
-      addToast({ title: 'Error', color: 'danger', description: context.toastMessages.actionFailed });
+      const noCases = error instanceof Error && error.message === 'No cases to add';
+      addToast({ title: 'Error', color: 'danger', description: noCases ? error.message : actionFailed });
       setIsSaving(false);
     }
   };
@@ -105,7 +120,7 @@ export default function RerunDialog({
           >
             {RESULT_ORDER.map((status) => (
               <Checkbox key={status} value={String(status)}>
-                {testRunCaseStatusMessages[testRunCaseStatus[status].uid]} ({countOf(status)})
+                {testRunCaseStatusMessages[testRunCaseStatus[status].uid]} ({results ? countOf(status) : '–'})
               </Checkbox>
             ))}
           </CheckboxGroup>
@@ -125,7 +140,7 @@ export default function RerunDialog({
             />
           )}
           <p className="text-sm text-default-500" data-testid="rerun-case-count">
-            {messages.casesCount.replace('{count}', String(caseCount))}
+            {messages.casesCount.replace('{count}', results ? String(caseCount) : '–')}
             {run.planId && ` · ${messages.keepsPlanLink.replace('{plan}', formatPlanId(run.planId))}`}
           </p>
         </ModalBody>

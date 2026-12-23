@@ -210,6 +210,7 @@ export default function CasesPane({
       setCases((prev) => prev.filter((entry) => !deleteCaseIds.includes(entry.id)));
       setSelectedKeys(new Set());
       emitCasesChanged();
+      if (activeCaseId && deleteCaseIds.includes(activeCaseId)) nav?.close();
     } catch (error: unknown) {
       showActionFailed('Error deleting cases', error);
     }
@@ -591,7 +592,11 @@ export default function CasesPane({
           folderId={Number(folderId)}
           isDisabled={isDisabled}
           onImported={changed}
-          onClose={() => setIsImportDialogOpen(false)}
+          onClose={() => {
+            setIsImportDialogOpen(false);
+            // an import whose answer was lost may still have saved its cases
+            changed();
+          }}
           messages={messages}
           priorityMessages={priorityMessages}
           testTypeMessages={testTypeMessages}

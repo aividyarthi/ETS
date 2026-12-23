@@ -267,9 +267,11 @@ export default function RunEditor({
         const tree = buildFolderTree(foldersData);
         setTreeData(tree);
         setFolderIds(new Set(foldersData.map((folder: FolderType) => folder.id.toString())));
-        // open on the first folder that holds cases of this run, so the table isn't empty
+        // open on the linked case's folder, else the first that holds cases of this run, so the table isn't empty
         const inRun = (await initTestCases()).filter(isInRun);
-        const first = foldersData.find((folder: FolderType) => inRun.some((c) => c.folderId === folder.id));
+        const linked = inRun.find((c) => c.id === openCaseId);
+        const shown = linked ? [linked] : inRun;
+        const first = foldersData.find((folder: FolderType) => shown.some((c) => c.folderId === folder.id));
         if (!first && inRun.length > 0) setSelectedFolderId(DELETED_FOLDERS);
         else setSelectedFolderId((first ?? foldersData[0])?.id.toString() ?? null);
         const membersData = await fetchProjectMembersForRun(tokenContext.token.access_token, projectId);
@@ -546,7 +548,8 @@ export default function RunEditor({
   const [activeFilterNum, setActiveFilterNum] = useState(0);
 
   const onFilterChange = async (search: string, status: number[], tag: number[], assignee?: string) => {
-    if (isDirty) {
+    // filtering reloads the cases, which would drop unsaved Add cases changes; the run's own fields are safe
+    if (testCases.some((tc) => ['new', 'deleted'].includes(tc.RunCases?.[0]?.editState ?? ''))) {
       addToast({
         title: 'Error',
         color: 'danger',
@@ -987,7 +990,6 @@ export default function RunEditor({
           <RerunDialog
             projectId={projectId}
             run={testRun}
-            statusCounts={runStatusCounts}
             members={members}
             onClose={() => setIsRerunOpen(false)}
             messages={messages}
