@@ -14,7 +14,7 @@ export interface AuditEntry {
   after?: Record<string, unknown> | null;
 }
 
-export const SECRET_FIELDS = ['password', 'tokenVersion'];
+export const SECRET_FIELDS = ['password', 'tokenVersion', 'keyHash'];
 export const GENESIS_HASH = '0'.repeat(64);
 const CHAIN_LOCK = 727001;
 
