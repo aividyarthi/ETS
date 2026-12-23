@@ -18,7 +18,7 @@ import {
 import { fetchUsers } from '../AdminPage';
 import { TokenContext } from '@/utils/TokenProvider';
 import { changedFields, exportAuditLog, fetchAuditLog, showValue, verifyAuditChain } from '@/utils/auditControl';
-import { fetchProjects } from '@/utils/projectsControl';
+import { fetchArchivedProjects, fetchProjects } from '@/utils/projectsControl';
 import { logError } from '@/utils/errorHandler';
 import type { AuditEventType, AuditFilters, AuditLogMessages, AuditPage } from '@/types/audit';
 import type { UserType } from '@/types/user';
@@ -28,9 +28,12 @@ type Props = { messages: AuditLogMessages };
 const MAX_CHANGES = 200;
 
 function changesText(event: AuditEventType) {
-  const text = changedFields(event)
-    .map(([field, before, after]) => `${field}: ${showValue(before)} → ${showValue(after)}`)
-    .join('; ');
+  // a failed sign-in has no actor: the typed email is only in its details
+  const details = event.action === 'auth.sign_in_failed' ? Object.entries(event.after ?? {}) : [];
+  const text = [
+    ...details.map(([field, value]) => `${field}: ${showValue(value)}`),
+    ...changedFields(event).map(([field, before, after]) => `${field}: ${showValue(before)} → ${showValue(after)}`),
+  ].join('; ');
   return text.length > MAX_CHANGES ? `${text.slice(0, MAX_CHANGES)}…` : text;
 }
 
@@ -55,7 +58,11 @@ export default function AuditLogPage({ messages }: Props) {
 
   useEffect(() => {
     if (!canRead) return;
-    fetchProjects(jwt).then(setProjects, (e: unknown) => logError('Error fetching projects', e));
+    // an auditor's list has its archived projects already
+    Promise.all([fetchProjects(jwt), isAdmin ? fetchArchivedProjects(jwt) : []]).then(
+      (lists) => setProjects(lists.flat()),
+      (e: unknown) => logError('Error fetching projects', e)
+    );
     // the person filter: an auditor may not list staff
     if (isAdmin) fetchUsers(jwt).then(setUsers, (e: unknown) => logError('Error fetching users', e));
   }, [canRead, isAdmin, jwt]);
@@ -71,7 +78,14 @@ export default function AuditLogPage({ messages }: Props) {
 
   useEffect(() => {
     if (!canRead) return;
-    fetchAuditLog(jwt, filters, page).then(setData, (e: unknown) => failed('Error fetching audit log', e));
+    let isStale = false; // an older answer can come back after a newer one
+    fetchAuditLog(jwt, filters, page).then(
+      (answer) => !isStale && setData(answer),
+      (e: unknown) => !isStale && failed('Error fetching audit log', e)
+    );
+    return () => {
+      isStale = true;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [canRead, jwt, filters, page]);
 

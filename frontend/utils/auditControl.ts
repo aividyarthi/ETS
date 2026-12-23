@@ -53,6 +53,35 @@ async function verifyAuditChain(jwt: string): Promise<{ ok: boolean; checked: nu
 const showValue = (value: unknown) =>
   value === null || value === undefined ? '—' : typeof value === 'object' ? JSON.stringify(value) : String(value);
 
+const USER_FIELDS = ['assigneeUserId', 'ownerUserId', 'createdByUserId'];
+
+/** The users an event's changes name, including the owners in a plan query's conditions. */
+const userIdsIn = (event: Pick<AuditEventType, 'before' | 'after'>): number[] =>
+  changedFields(event).flatMap(([field, ...sides]) =>
+    sides
+      .flatMap((v) => (field === 'conditions' ? (v as { ownerUserId?: unknown } | null)?.ownerUserId : v))
+      .filter((v) => typeof v === 'number' && (field === 'conditions' || USER_FIELDS.includes(field)))
+  ) as number[];
+
+/** A field's value as History shows it: codes by label, users by name; anything without one as showValue does. */
+function showField(
+  field: string,
+  value: unknown,
+  labels: Record<string, string[]>,
+  users: Map<number, string>
+): string {
+  if (field === 'conditions' && value && typeof value === 'object') {
+    const parts = Object.entries(value).map(([key, v]) => `${key}: ${showField(key, v, labels, users)}`);
+    return parts.join('; ') || showValue(null);
+  }
+  const isUser = USER_FIELDS.includes(field);
+  if (Array.isArray(value) && (isUser || labels[field])) {
+    return value.map((v) => showField(field, v, labels, users)).join(', ');
+  }
+  if (typeof value !== 'number') return showValue(value);
+  return (isUser ? users.get(value) : labels[field]?.[value]) ?? showValue(value);
+}
+
 /**
  * [field, old, new] for each field on both sides of an update. Creates, deletes and adds carry a whole row on one
  * side only (a delete may add { reason }), so they list none.
@@ -64,4 +93,14 @@ function changedFields({ before, after }: Pick<AuditEventType, 'before' | 'after
     .map((field) => [field, before[field], after[field]]);
 }
 
-export { showValue, changedFields, fetchHistory, auditQuery, fetchAuditLog, exportAuditLog, verifyAuditChain };
+export {
+  showValue,
+  showField,
+  userIdsIn,
+  changedFields,
+  fetchHistory,
+  auditQuery,
+  fetchAuditLog,
+  exportAuditLog,
+  verifyAuditChain,
+};

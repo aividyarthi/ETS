@@ -1094,12 +1094,12 @@ export default function RunEditor({
         <Divider className="my-6" />
         <h6 className="font-bold">{historyMessages.title}</h6>
         <div className="mt-3 mb-6">
-          {/* keyed on the sign-off state so a sign-off or reopen shows up at once */}
           <History
-            key={`${testRun.state}-${testRun.signOff?.id ?? ''}`}
             entityType="run"
             entityId={Number(runId)}
             messages={historyMessages}
+            // a save, a sign-off or reopen, an evidence export
+            refreshKey={`${testRun.updatedAt}-${testRun.signOff?.id}-${isPreparingEvidence}`}
           />
         </div>
       </div>

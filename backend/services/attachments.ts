@@ -6,6 +6,7 @@ import { HttpError } from '../http/errors.js';
 import { Attachment, CaseAttachment, RunCaseAttachment } from '../models/index.js';
 import { record } from './audit.js';
 import { folderProjectId, liveCase } from './cases.js';
+import { assertNotArchived } from './projects.js';
 import { runCaseProjectId } from './runCases.js';
 import { assertRunCaseOpen } from './runs.js';
 import type { WriteContext } from './context.js';
@@ -29,12 +30,13 @@ export async function createCaseAttachments(
   files: UploadedFile[]
 ): Promise<Attachment[]> {
   const testcase = await liveCase(ctx, caseId);
+  const projectId = await folderProjectId(ctx, testcase.folderId);
+  await assertNotArchived(ctx, projectId);
   const attachments = await createAttachments(ctx, files);
   await CaseAttachment.bulkCreate(
     attachments.map((attachment) => ({ caseId, attachmentId: attachment.id })),
     { transaction: ctx.transaction }
   );
-  const projectId = await folderProjectId(ctx, testcase.folderId);
   for (const a of attachments) {
     await record(ctx, { action: 'attachment.add', entityType: 'case', entityId: caseId, projectId, after: fileInfo(a) });
   }
@@ -46,13 +48,14 @@ export async function createRunCaseAttachments(
   runCaseId: number,
   files: UploadedFile[]
 ): Promise<Attachment[]> {
+  const projectId = await runCaseProjectId(ctx, runCaseId);
+  await assertNotArchived(ctx, projectId);
   await assertRunCaseOpen(ctx, runCaseId);
   const attachments = await createAttachments(ctx, files);
   await RunCaseAttachment.bulkCreate(
     attachments.map((attachment) => ({ runCaseId, attachmentId: attachment.id })),
     { transaction: ctx.transaction }
   );
-  const projectId = await runCaseProjectId(ctx, runCaseId);
   for (const a of attachments) {
     await record(ctx, { action: 'attachment.add', entityType: 'run_case', entityId: runCaseId, projectId, after: fileInfo(a) });
   }

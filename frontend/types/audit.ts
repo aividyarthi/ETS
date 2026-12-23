@@ -33,6 +33,8 @@ type HistoryMessages = {
   showLess: string;
   /** Readable labels by entity then verb: actions.case.update for `case.update`. */
   actions: Record<string, Record<string, string>>;
+  /** Labels of the fields stored as a code, by field, in code order. */
+  values: Record<string, string[]>;
 };
 
 export type { AuditEventType, AuditFilters, AuditPage, HistoryEntityType, HistoryMessages };
