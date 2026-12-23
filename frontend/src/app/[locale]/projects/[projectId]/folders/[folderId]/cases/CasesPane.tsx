@@ -516,7 +516,6 @@ export default function CasesPane({
       <div className="flex items-center gap-2 px-3 py-2 border-b dark:border-neutral-700">
         {isAll && (
           <FolderSelect
-            projectId={projectId}
             label={messages.chooseFolder}
             value={chosenFolderId}
             onChange={setChosenFolderId}

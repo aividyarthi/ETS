@@ -382,9 +382,9 @@ export async function updateCase(ctx: WriteContext, caseId: number, fields: Case
 }
 
 /** Marks the case as changed, so an editor holding an older updatedAt gets the conflict answer. */
-export async function touchCase(ctx: WriteContext, caseId: number): Promise<void> {
+export async function touchCase(ctx: WriteContext, caseId: number | number[]): Promise<void> {
   // raw: Sequelize skips an update whose only value is updatedAt
-  await sequelize.query('UPDATE cases SET "updatedAt" = :now WHERE id = :caseId', {
+  await sequelize.query('UPDATE cases SET "updatedAt" = :now WHERE id IN (:caseId)', {
     replacements: { now: new Date(), caseId },
     transaction: ctx.transaction,
   });
@@ -482,24 +482,28 @@ export async function bulkEditCases(
   const cases = await Case.findAll({
     where: { id: unique, folderId },
     order: [['id', 'ASC']],
-    lock: transaction.LOCK.UPDATE,
+    // not UPDATE: that would also stop a new run from pointing to these cases, see recordTogether
+    lock: transaction.LOCK.NO_KEY_UPDATE,
     transaction,
   });
   if (cases.length !== unique.length) throw new HttpError(404, { error: 'Some cases not found' });
   const links = await CaseTag.findAll({ where: { caseId: unique }, transaction });
 
   const diffs: BulkDiff[] = [];
+  const fieldIds: number[] = [];
+  const tagIds: number[] = [];
+  const newLinks: { caseId: number; tagId: number }[] = [];
   for (const c of cases) {
     const diff: BulkDiff['changes'] = {};
     const before: Record<string, unknown> = {};
     const after: Record<string, unknown> = {};
-    const updates: typeof fields = {};
     for (const [key, to] of Object.entries(fields) as [keyof typeof fields, number | null][]) {
       if (c[key] === to) continue;
       diff[key] = { from: c[key], to };
       before[key] = c[key];
-      after[key] = updates[key] = to;
+      after[key] = to;
     }
+    if (Object.keys(diff).length > 0) fieldIds.push(c.id);
     const tagsBefore = links
       .filter((l) => l.caseId === c.id)
       .map((l) => l.tagId)
@@ -511,25 +515,25 @@ export async function bulkEditCases(
       diff.tags = { from: tagsBefore, to: tagsAfter };
       before.tagIds = tagsBefore;
       after.tagIds = tagsAfter;
+      tagIds.push(c.id);
+      newLinks.push(...tagsAfter.filter((id) => !tagsBefore.includes(id)).map((tagId) => ({ caseId: c.id, tagId })));
     }
     if (Object.keys(diff).length === 0) continue;
 
-    // cast: the enum checks above keep these in range; ownerUserId may be null
-    if (Object.keys(updates).length > 0) await c.update(updates as Partial<InferAttributes<Case>>, { transaction });
-    if (tagsChanged) {
-      const added = tagsAfter.filter((id) => !tagsBefore.includes(id));
-      const removed = tagsBefore.filter((id) => !tagsAfter.includes(id));
-      if (added.length > 0)
-        await CaseTag.bulkCreate(
-          added.map((tagId) => ({ caseId: c.id, tagId })),
-          { transaction }
-        );
-      if (removed.length > 0) await CaseTag.destroy({ where: { caseId: c.id, tagId: removed }, transaction });
-      await touchCase(ctx, c.id);
-    }
     const entry = { action: 'case.update', entityType: 'case', entityId: c.id, projectId };
     await record(ctx, { ...entry, before, after: { ...after, bulk: true } });
     diffs.push({ caseId: c.id, title: c.title, changes: diff });
+  }
+
+  if (fieldIds.length > 0) {
+    // a case that already has one of the values gets the same value again; cast: the enum checks above keep these in
+    // range, ownerUserId may be null
+    await Case.update(fields as Partial<InferAttributes<Case>>, { where: { id: fieldIds }, transaction });
+  }
+  if (tagIds.length > 0) {
+    await CaseTag.bulkCreate(newLinks, { transaction });
+    await CaseTag.destroy({ where: { caseId: tagIds, tagId: [...remove] }, transaction });
+    await touchCase(ctx, tagIds);
   }
   return diffs;
 }

@@ -23,6 +23,7 @@ import { Case, Folder, Run, RunCase, RunCaseStep, RunSignOff, User } from '../mo
 import { isDay } from '../auth/settings.js';
 import { contentDisposition, toSafeFileName } from '../config/contentDisposition.js';
 import { automationStatus, priorities, testRunCaseStatus, testRunStatus, testTypes } from '../config/enums.js';
+import { recordTogether } from '../services/audit.js';
 import { inWrite } from '../services/context.js';
 import { tagInclude } from '../services/cases.js';
 import { buildPackage, loadEvidence, recordExport, streamPackage } from '../services/evidence.js';
@@ -271,7 +272,7 @@ export class RunsController extends Controller {
   ): Promise<RunRow> {
     return guard(INTERNAL, async () => {
       if (!body.name) throw new HttpError(400, { error: 'Name and projectId are required' });
-      return inWrite(req, (ctx) => service.createRunWithCases(ctx, projectId, body));
+      return inWrite(req, (ctx) => recordTogether(ctx, (held) => service.createRunWithCases(held, projectId, body)));
     });
   }
 
@@ -286,7 +287,7 @@ export class RunsController extends Controller {
   ): Promise<RunRow> {
     return guard(INTERNAL, async () => {
       if (!body.name) throw new HttpError(400, { error: 'Name is required' });
-      return inWrite(req, (ctx) => service.createRerun(ctx, runId, body));
+      return inWrite(req, (ctx) => recordTogether(ctx, (held) => service.createRerun(held, runId, body)));
     });
   }
 

@@ -2,12 +2,13 @@
 import { useCallback, useContext, useEffect, useState } from 'react';
 import { Button, Tab, Tabs } from '@heroui/react';
 import { Play } from 'lucide-react';
-import { fetchPlan, formatPlanId } from '../plansControl';
+import { fetchPlan, fetchPlanOverview, formatPlanId } from '../plansControl';
 import CreateRunPanel from '../../runs/CreateRunPanel';
 import PlanCasesTab, { CaseTableMessageProps } from './PlanCasesTab';
 import PlanOverviewTab from './PlanOverviewTab';
 import { Link, NextUiLinkClasses } from '@/src/i18n/routing';
 import History from '@/components/History';
+import { BRAND } from '@/config/brand';
 import { TokenContext } from '@/utils/TokenProvider';
 import { logError } from '@/utils/errorHandler';
 import { LocaleCodeType } from '@/types/locale';
@@ -40,6 +41,7 @@ export default function PlanPage({
   const [plan, setPlan] = useState<PlanDetailType | null>(null);
   const [notFound, setNotFound] = useState(false);
   const [runPanelOpen, setRunPanelOpen] = useState(false);
+  const [caseCount, setCaseCount] = useState<number | null>(null);
 
   const load = useCallback(async () => {
     if (!context.isSignedIn()) return;
@@ -54,6 +56,20 @@ export default function PlanPage({
   useEffect(() => {
     load();
   }, [load]);
+  useEffect(() => {
+    if (plan) document.title = `${formatPlanId(plan.id)} ${plan.title} | ${BRAND.name}`;
+  }, [plan]);
+
+  const openRunPanel = async () => {
+    setRunPanelOpen(true);
+    // counted on every opening: the plan's queries and cases may have changed since the last one
+    setCaseCount(null);
+    try {
+      setCaseCount((await fetchPlanOverview(context.token.access_token, planId)).caseCount);
+    } catch (error: unknown) {
+      logError('Error fetching plan case count', error);
+    }
+  };
 
   if (notFound) {
     return (
@@ -81,7 +97,7 @@ export default function PlanPage({
           color="primary"
           startContent={<Play size={16} />}
           isDisabled={!context.isProjectReporter(Number(projectId))}
-          onPress={() => setRunPanelOpen(true)}
+          onPress={openRunPanel}
         >
           {createRunMessages.createTestRun}
         </Button>
@@ -114,7 +130,7 @@ export default function PlanPage({
       <CreateRunPanel
         projectId={projectId}
         selection={{ kind: 'plan', planId: plan.id }}
-        caseCount={null}
+        caseCount={caseCount}
         scopeLabel={`${formatPlanId(plan.id)} · ${plan.title}`}
         open={runPanelOpen}
         onClose={() => setRunPanelOpen(false)}

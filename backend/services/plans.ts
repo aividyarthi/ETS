@@ -134,16 +134,13 @@ export async function validateQuery(ctx: WriteContext | null, projectId: number,
   throw bad('kind must be list, folders or conditions');
 }
 
-/**
- * Each live case of the project that any query matches, once, with the ids of the queries that match it.
- * One statement: a UNION ALL of one SELECT per query; every value is a replacement.
- */
-export async function resolveQueries(
-  projectId: number,
-  queries: (Pick<QueryRow, 'kind' | 'caseIds' | 'folderIds' | 'conditions'> & { id: number })[],
-  transaction?: Transaction
-): Promise<ResolvedCase[]> {
-  if (queries.length === 0) return [];
+type StoredQuery = Pick<QueryRow, 'kind' | 'caseIds' | 'folderIds' | 'conditions'> & { id: number };
+
+const LIVE_CASES = `FROM cases c JOIN folders f ON f.id = c."folderId"
+      WHERE f."projectId" = :projectId AND c."deletedAt" IS NULL AND f."deletedAt" IS NULL`;
+
+/** Each query's condition on LIVE_CASES, in SQL; every value is a replacement, `bind` adds one. */
+async function matchConditions(projectId: number, queries: StoredQuery[], transaction?: Transaction) {
   const folders = await Folder.findAll({ where: { projectId }, attributes: ['id', 'parentFolderId'], transaction });
   const replacements: Record<string, unknown> = { projectId };
   let n = 0;
@@ -156,7 +153,7 @@ export async function resolveQueries(
   const inSet = (column: string, ids: number[]) => (ids.length ? `${column} IN (${bind(ids)})` : 'FALSE');
   const expand = (ids: number[]) => descendantFolderIds(folders, ids);
 
-  const selects = queries.map((q) => {
+  const conditions = queries.map((q) => {
     const where: string[] = [];
     if (q.kind === 'list') where.push(inSet('c.id', q.caseIds));
     else if (q.kind === 'folders') where.push(inSet('c."folderId"', expand(q.folderIds)));
@@ -177,11 +174,23 @@ export async function resolveQueries(
       if (c.folderIds?.length) where.push(inSet('c."folderId"', expand(c.folderIds)));
       if (where.length === 0) where.push('FALSE'); // a stored query with no conditions matches nothing
     }
-    return `SELECT c.id AS "caseId", ${bind(q.id)}::int AS "queryId"
-      FROM cases c JOIN folders f ON f.id = c."folderId"
-      WHERE f."projectId" = :projectId AND c."deletedAt" IS NULL AND f."deletedAt" IS NULL AND ${where.join(' AND ')}`;
+    return `(${where.join(' AND ')})`;
   });
 
+  return { conditions, replacements, bind };
+}
+
+/** Each live case of the project that any query matches, once, with the ids of the queries that match it. */
+export async function resolveQueries(
+  projectId: number,
+  queries: StoredQuery[],
+  transaction?: Transaction
+): Promise<ResolvedCase[]> {
+  if (queries.length === 0) return [];
+  const { conditions, replacements, bind } = await matchConditions(projectId, queries, transaction);
+  const selects = queries.map(
+    (q, i) => `SELECT c.id AS "caseId", ${bind(q.id)}::int AS "queryId" ${LIVE_CASES} AND ${conditions[i]}`
+  );
   return sequelize.query<ResolvedCase>(
     `SELECT "caseId", array_agg(DISTINCT "queryId" ORDER BY "queryId") AS "queryIds"
      FROM (${selects.join('\nUNION ALL\n')}) matches GROUP BY "caseId" ORDER BY "caseId"`,
@@ -315,11 +324,28 @@ export async function deleteQuery(ctx: WriteContext, planId: number, queryId: nu
 
 // ---- reads
 
+/** How many live cases each plan has, by plan id, in one statement; a plan without queries is left out. */
+async function planCaseCounts(projectId: number, planIds: number[]): Promise<Map<number, number>> {
+  const queries = await PlanQuery.findAll({ where: { planId: planIds } });
+  if (queries.length === 0) return new Map();
+  const { conditions, replacements, bind } = await matchConditions(projectId, queries);
+  const byPlan = new Map<number, string[]>();
+  queries.forEach((q, i) => byPlan.set(q.planId, [...(byPlan.get(q.planId) ?? []), conditions[i]]));
+  // OR: a case that several of a plan's queries match counts once
+  const selects = [...byPlan].map(
+    ([planId, matches]) => `SELECT ${bind(planId)}::int AS "planId", COUNT(*)::int AS n ${LIVE_CASES} AND (${matches.join(' OR ')})`
+  );
+  const rows = await sequelize.query<{ planId: number; n: number }>(selects.join('\nUNION ALL\n'), {
+    replacements,
+    type: QueryTypes.SELECT,
+  });
+  return new Map(rows.map((r) => [r.planId, r.n]));
+}
+
 /** The project's plans, newest first, each with its live case count, open runs and newest run date. */
 export async function listPlans(projectId: number) {
   const plans = await Plan.findAll({ where: { projectId }, order: [['id', 'DESC']] });
-  // shortcut: one resolve per plan; batch into one statement if a project keeps more than a few dozen plans
-  const counts = await Promise.all(plans.map(async (p) => (await resolvePlan(p.id)).length));
+  const counts = await planCaseCounts(projectId, plans.map((p) => p.id));
   const runStats = new Map(
     (plans.length
       ? await sequelize.query<{ planId: number; openRunCount: number; lastRunAt: Date }>(
@@ -332,8 +358,8 @@ export async function listPlans(projectId: number) {
       : []
     ).map((r) => [r.planId, r])
   );
-  return plans.map((p, i) => ({
-    id: p.id, title: p.title, description: p.description, caseCount: counts[i],
+  return plans.map((p) => ({
+    id: p.id, title: p.title, description: p.description, caseCount: counts.get(p.id) ?? 0,
     openRunCount: runStats.get(p.id)?.openRunCount ?? 0,
     lastRunAt: runStats.get(p.id)?.lastRunAt ?? null,
     createdAt: p.createdAt, updatedAt: p.updatedAt,
