@@ -2,8 +2,9 @@
 import { useState, useContext, useRef } from 'react';
 import { Button, Input, Card, CardHeader, CardBody, addToast, CardFooter, Select, SelectItem } from '@heroui/react';
 import { Globe } from 'lucide-react';
-import { TokenContext } from '@/utils/TokenProvider';
 import { isValidPassword } from '../validate';
+import AssistantKeys, { type AssistantKeysMessages } from './AssistantKeys';
+import { TokenContext } from '@/utils/TokenProvider';
 import { updateUsername, updatePassword, uploadAvatar, deleteAvatar, updateLocale } from '@/utils/usersControl';
 import { LocaleCodeType } from '@/types/locale';
 import { logError } from '@/utils/errorHandler';
@@ -44,10 +45,11 @@ type ProfileSettingsPageMessages = {
 
 type Props = {
   messages: ProfileSettingsPageMessages;
+  keysMessages: AssistantKeysMessages;
   locale: LocaleCodeType;
 };
 
-export default function ProfileSettingsPage({ messages, locale: defaultLocale }: Props) {
+export default function ProfileSettingsPage({ messages, keysMessages, locale: defaultLocale }: Props) {
   const context = useContext(TokenContext);
 
   const router = useRouter();
@@ -496,6 +498,8 @@ export default function ProfileSettingsPage({ messages, locale: defaultLocale }:
               </Button>
             </CardFooter>
           </Card>
+
+          <AssistantKeys messages={keysMessages} />
         </>
       )}
     </div>
