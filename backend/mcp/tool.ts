@@ -1,9 +1,9 @@
 import type express from 'express';
 import type { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
-import { canSeeProject } from '../auth/access.js';
+import { canEditProject, canSeeProject } from '../auth/access.js';
 import { HttpError, isRunLocked, runLocked } from '../http/errors.js';
-import type { User } from '../models/index.js';
+import { Member, Project, type User } from '../models/index.js';
 
 /** One call: `req` for the write context, `user` the key's owner. */
 export interface Caller {
@@ -41,12 +41,11 @@ function refusal(err: unknown): string | null {
 export function addTool<S extends z.ZodObject>(
   server: McpServer,
   name: string,
-  config: { description: string; input: S; readOnly: boolean },
+  config: { description: string; input: S; readOnly: boolean; overwrites?: boolean },
   run: (args: z.output<S>) => Promise<unknown>
 ): void {
-  const { description, input, readOnly } = config;
-  // no tool deletes anything
-  const annotations = { readOnlyHint: readOnly, destructiveHint: false, openWorldHint: false };
+  const { description, input, readOnly, overwrites = false } = config;
+  const annotations = { readOnlyHint: readOnly, destructiveHint: overwrites, openWorldHint: false };
   const handler = async (args: unknown) => {
     try {
       return text(JSON.stringify(await run(args as z.output<S>)));
@@ -59,8 +58,28 @@ export function addTool<S extends z.ZodObject>(
   server.registerTool(name, { description, inputSchema: input as z.ZodObject, annotations }, handler);
 }
 
+/** The refusal for an archived project, for its owner and members; null when it isn't archived or isn't theirs. */
+export async function archivedRefusal({ user }: Caller, projectId: number): Promise<HttpError | null> {
+  const project = await Project.findByPk(projectId, { paranoid: false });
+  if (!project?.deletedAt) return null;
+  const theirs = project.userId === user.id || (await Member.count({ where: { projectId, userId: user.id } })) > 0;
+  return theirs ? new HttpError(403, `Project ${projectId} was archived.`) : null;
+}
+
 /** Refuses a project the caller can't see, without telling whether it exists. */
-export async function checkVisible({ user }: Caller, projectId: number): Promise<void> {
-  if (await canSeeProject(user, projectId)) return;
+export async function checkVisible(caller: Caller, projectId: number): Promise<void> {
+  if (await canSeeProject(caller.user, projectId)) return;
+  const archived = await archivedRefusal(caller, projectId);
+  if (archived) throw archived;
   throw new HttpError(404, `There is no project ${projectId} you can see. list_projects shows them.`);
+}
+
+/** Refuses a project whose cases and plans the caller can't change. */
+export async function checkWritable(caller: Caller, projectId: number): Promise<void> {
+  await checkVisible(caller, projectId);
+  if (await canEditProject(caller.user, projectId)) return;
+  throw new HttpError(
+    403,
+    `You can only read project ${projectId}: its owner, a manager or a developer can change it.`
+  );
 }

@@ -10,7 +10,7 @@ import { createFolder } from './folders.js';
 import { cleanText, type ImportSheet } from './importFile.js';
 import { columnValues, rememberSettings, type ImportSettings, type SavedSettings } from './importMatch.js';
 import { DEFAULT_CHOICES, type Failure, type ParsedCase } from './importRows.js';
-import { assertNotArchived } from './projects.js';
+import { assertNotArchived, lockProjectWrites } from './projects.js';
 import { updateSteps, type StepChange } from './steps.js';
 
 type StepText = { step: string; result: string };
@@ -52,7 +52,7 @@ export interface PlannedCase {
   steps: CaseStepRow[];
 }
 
-type CaseStepRow = CaseStep & { Step: Step };
+export type CaseStepRow = CaseStep & { Step: Step };
 
 const EXAMPLES = 3;
 const EXAMPLE_LENGTH = 200;
@@ -84,7 +84,7 @@ export async function savedSettings(projectId: number, transaction?: Transaction
 const pathKey = (path: string[]) => JSON.stringify(path);
 
 /** The project's live folders by path; of two with one path, the oldest. */
-async function projectFolders(projectId: number, transaction: Transaction) {
+export async function projectFolders(projectId: number, transaction: Transaction) {
   const folders = await Folder.findAll({
     where: { projectId },
     attributes: ['id', 'name', 'parentFolderId'],
@@ -236,8 +236,6 @@ function newFields(c: ParsedCase, path: string[]): PlanItem['changes'] {
   return Object.fromEntries(Object.entries(all).map(([field, to]) => [field, { from: null, to }]));
 }
 
-const IMPORT_LOCK = 727002;
-
 /** Saves the plan the person saw, minus the rows in `skip`; 409 when it is no longer what would happen. */
 export async function applyImport(
   ctx: WriteContext,
@@ -306,11 +304,8 @@ export async function applyImport(
 
 // One import at a time per project, which keeps keys unique. Then the cases before the folders: the order a folder
 // delete takes them in, so the two can't wait for each other.
-async function lockForImport(transaction: Transaction, projectId: number, cases: ParsedCase[]): Promise<void> {
-  await sequelize.query('SELECT pg_advisory_xact_lock(:lock, :projectId)', {
-    replacements: { lock: IMPORT_LOCK, projectId },
-    transaction,
-  });
+export async function lockForImport(transaction: Transaction, projectId: number, cases: ParsedCase[]): Promise<void> {
+  await lockProjectWrites(transaction, projectId);
   const folders = await Folder.findAll({ where: { projectId }, attributes: ['id'], transaction });
   await Case.findAll({
     where: { externalId: cases.flatMap((c) => c.key ?? []), folderId: folders.map((f) => f.id) },
@@ -352,7 +347,7 @@ async function createMissingFolders(
   return ids;
 }
 
-const templateFor = (steps: StepText[] | undefined) => (steps?.length ? 1 : 0);
+export const templateFor = (steps: StepText[] | undefined) => (steps?.length ? 1 : 0);
 
 /** A changed case's fields and steps; the folder is moved apart. */
 async function saveChanges(ctx: WriteContext, { item, parsed, testcase, steps }: PlannedCase): Promise<void> {

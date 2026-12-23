@@ -43,6 +43,7 @@ export interface ImportedCase {
     'id' | 'folderId' | 'ownerUserId' | 'externalId' | 'importedAt' | 'createdAt' | 'updatedAt' | 'deletedAt'
   > & { externalId?: string | null };
   steps: { step: string; result: string }[];
+  tags?: Tags[];
 }
 
 const pick = ({
@@ -411,7 +412,8 @@ export interface CaseSave {
 /** Saves the editor's fields, steps and tags in one transaction, refusing it when the case changed since it was loaded. */
 export async function saveCaseFull(ctx: WriteContext, caseId: number, body: CaseSave): Promise<void> {
   const { transaction } = ctx;
-  const testcase = await Case.findByPk(caseId, { lock: transaction.LOCK.UPDATE, transaction });
+  // not UPDATE: a run being started holds the history's lock while it points to its cases, a deadlock
+  const testcase = await Case.findByPk(caseId, { lock: transaction.LOCK.NO_KEY_UPDATE, transaction });
   if (!testcase) throw new HttpError(404, 'Case not found');
   if (testcase.updatedAt.toISOString() !== body.expectedUpdatedAt) {
     throw new HttpError(409, { error: 'This case was changed by someone else. Reload it to see their changes.' });
@@ -584,8 +586,12 @@ export async function cloneCases(
   await copyCases(ctx, sources, targetFolderId, projectId);
 }
 
-/** Creates the cases, each in its folder; all folders are in one project. The importer owns them. */
-export async function importCases(ctx: WriteContext, rows: ImportedCase[]): Promise<Case[]> {
+/** Creates the cases with their steps and tags, each in its folder; all folders are in one project. The caller owns them. */
+export async function importCases(
+  ctx: WriteContext,
+  rows: ImportedCase[],
+  action: 'case.import' | 'case.create' = 'case.import'
+): Promise<Case[]> {
   if (rows.length === 0) return [];
   const { transaction } = ctx;
   const created = await Case.bulkCreate(
@@ -601,10 +607,15 @@ export async function importCases(ctx: WriteContext, rows: ImportedCase[]): Prom
     steps.map(({ caseId, stepNo }, i) => ({ caseId, stepNo, stepId: newSteps[i].id })),
     { transaction }
   );
+  await CaseTag.bulkCreate(
+    rows.flatMap((row, i) => (row.tags ?? []).map((t) => ({ caseId: created[i].id, tagId: t.id }))),
+    { transaction }
+  );
   const projectId = await folderProjectId(ctx, rows[0].folderId);
   for (const [i, row] of rows.entries()) {
-    const entry = { action: 'case.import', entityType: 'case', entityId: created[i].id, projectId };
-    await record(ctx, { ...entry, after: { ...snapshot(created[i]), steps: row.steps } });
+    const tags = row.tags && { tags: row.tags.map(({ id, name }) => ({ id, name })).sort((a, b) => a.id - b.id) };
+    const entry = { action, entityType: 'case', entityId: created[i].id, projectId };
+    await record(ctx, { ...entry, after: { ...snapshot(created[i]), steps: row.steps, ...tags } });
   }
   return created;
 }

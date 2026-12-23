@@ -33,6 +33,7 @@ router.all('/', async (req, res) => {
     const user = await authenticateKey(req.get('authorization'));
     req.user = user;
     req.userId = user.id;
+    req.viaApi = true;
     // the SDK would run all messages of a list, and the rate limit counts requests
     if (Array.isArray(req.body)) throw new HttpError(400, { error: 'Send one message per request.' });
     // stateless: a handler and a server per request, and no streams to keep open, as the tools never change

@@ -199,11 +199,11 @@ export async function resolveQueries(
 }
 
 /** The plan's cases, worked out now from its live queries. */
-export async function resolvePlan(planId: number): Promise<ResolvedCase[]> {
-  const plan = await Plan.findByPk(planId);
+export async function resolvePlan(planId: number, transaction?: Transaction): Promise<ResolvedCase[]> {
+  const plan = await Plan.findByPk(planId, { transaction });
   if (!plan) throw new HttpError(404, 'Plan not found');
-  const queries = await PlanQuery.findAll({ where: { planId }, order: [['id', 'ASC']] });
-  return resolveQueries(plan.projectId, queries);
+  const queries = await PlanQuery.findAll({ where: { planId }, order: [['id', 'ASC']], transaction });
+  return resolveQueries(plan.projectId, queries, transaction);
 }
 
 // ---- writes: every event is recorded against the plan, so its History shows plan and query changes together
@@ -227,8 +227,9 @@ function title(value: unknown): string {
   return t;
 }
 
-async function findPlan(ctx: WriteContext, planId: number): Promise<Plan> {
-  const plan = await Plan.findByPk(planId, { transaction: ctx.transaction });
+/** The plan, locked: changes to it and its queries go one after the other, and each records what it found. */
+async function findPlan({ transaction }: WriteContext, planId: number): Promise<Plan> {
+  const plan = await Plan.findByPk(planId, { lock: transaction.LOCK.NO_KEY_UPDATE, transaction });
   if (!plan) throw new HttpError(404, 'Plan not found');
   return plan;
 }
@@ -320,6 +321,40 @@ export async function deleteQuery(ctx: WriteContext, planId: number, queryId: nu
   const query = await findQuery(ctx, planId, queryId);
   await query.destroy({ transaction: ctx.transaction });
   await record(ctx, { ...planEntry('plan_query.delete', plan), before: querySnapshot(query) });
+}
+
+/**
+ * Puts cases on the plan's fixed lists and takes cases off them. A case that a folder or condition brings in can't be
+ * taken off; a list left empty goes.
+ */
+export async function updatePlanCases(ctx: WriteContext, planId: number, add: number[], remove: number[]): Promise<void> {
+  const { transaction } = ctx;
+  const plan = await findPlan(ctx, planId);
+  const queries = await PlanQuery.findAll({ where: { planId }, order: [['id', 'ASC']], transaction });
+  const lists = queries.filter((q) => q.kind === 'list').map((q) => ({ query: q, caseIds: q.caseIds }));
+  const others = queries.filter((q) => q.kind !== 'list');
+  const through = new Map((await resolveQueries(plan.projectId, others, transaction)).map((r) => [r.caseId, r.queryIds]));
+
+  const wrong = unique(remove).flatMap((caseId) => {
+    const queryIds = through.get(caseId);
+    if (queryIds) {
+      const names = others.filter((q) => queryIds.includes(q.id)).map((q) => `"${q.title}"`).join(' and ');
+      return [`Case ${caseId} is in the plan through ${names}, so it can't be removed from here: a person can change that query in the app`];
+    }
+    return lists.some((l) => l.caseIds.includes(caseId)) ? [] : [`Case ${caseId} is not in this plan`];
+  });
+  if (wrong.length > 0) throw new HttpError(400, `Nothing was saved. ${wrong.join('. ')}.`);
+
+  const listed = new Set(lists.flatMap((l) => l.caseIds));
+  const added = unique(add).filter((id) => !listed.has(id));
+  for (const [i, { query, caseIds }] of lists.entries()) {
+    const now = [...caseIds.filter((id) => !remove.includes(id)), ...(i === 0 ? added : [])];
+    if (now.length === 0) await deleteQuery(ctx, planId, query.id);
+    else if (now.length !== caseIds.length || added.length > 0 && i === 0) {
+      await updateQuery(ctx, planId, query.id, { kind: 'list', title: query.title, caseIds: now });
+    }
+  }
+  if (lists.length === 0 && added.length > 0) await addQuery(ctx, planId, { kind: 'list', caseIds: added });
 }
 
 // ---- reads

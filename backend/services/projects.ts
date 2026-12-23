@@ -1,4 +1,4 @@
-import { Op } from 'sequelize';
+import { Op, type Transaction } from 'sequelize';
 import { auditorProjectIds, isAuditor } from '../auth/access.js';
 import { sequelize } from '../db.js';
 import { HttpError } from '../http/errors.js';
@@ -32,7 +32,13 @@ export async function createProject(ctx: WriteContext, userId: number, body: Pro
     { transaction: ctx.transaction }
   );
   const id = project.id;
-  await record(ctx, { action: 'project.create', entityType: 'project', entityId: id, projectId: id, after: snapshot(project) });
+  await record(ctx, {
+    action: 'project.create',
+    entityType: 'project',
+    entityId: id,
+    projectId: id,
+    after: snapshot(project),
+  });
   return project;
 }
 
@@ -58,6 +64,16 @@ export async function assertNotArchived({ transaction }: WriteContext, projectId
   if (!project) throw new HttpError(403, { error: 'This project was archived.' });
 }
 
+const WRITE_LOCK = 727002;
+
+/** One at a time per project: imports, an assistant's writes and folder deletes. Take it before any row lock. */
+export async function lockProjectWrites(transaction: Transaction, projectId: number): Promise<void> {
+  await sequelize.query('SELECT pg_advisory_xact_lock(:lock, :projectId)', {
+    replacements: { lock: WRITE_LOCK, projectId },
+    transaction,
+  });
+}
+
 // Archived is soft-deleted (deletedAt set). Both functions lock the row, so clicking twice records one event.
 // NO KEY: a plain FOR UPDATE also blocks writes that add rows pointing at the project, and can deadlock with an import.
 export async function archiveProject(ctx: WriteContext, projectId: number): Promise<void> {
@@ -72,7 +88,11 @@ export async function archiveProject(ctx: WriteContext, projectId: number): Prom
 
 export async function restoreProject(ctx: WriteContext, projectId: number): Promise<Project> {
   const { transaction } = ctx;
-  const project = await Project.findByPk(projectId, { paranoid: false, transaction, lock: transaction.LOCK.NO_KEY_UPDATE });
+  const project = await Project.findByPk(projectId, {
+    paranoid: false,
+    transaction,
+    lock: transaction.LOCK.NO_KEY_UPDATE,
+  });
   if (!project) throw new HttpError(404, 'Project not found');
   if (!project.deletedAt) return project;
   await project.restore({ transaction });

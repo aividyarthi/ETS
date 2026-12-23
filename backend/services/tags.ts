@@ -42,7 +42,8 @@ export async function updateTag(ctx: WriteContext, projectId: number, tagId: num
 
 export async function deleteTag(ctx: WriteContext, projectId: number, tagId: number): Promise<void> {
   const { transaction } = ctx;
-  const tag = await Tags.findOne({ where: { id: tagId, projectId }, transaction });
+  // locked first: cases being saved with this tag must be on the list below
+  const tag = await Tags.findOne({ where: { id: tagId, projectId }, lock: transaction.LOCK.UPDATE, transaction });
   if (!tag) throw notFound();
   // the database drops the tag's caseTags rows with it; the event keeps which cases lost it
   const caseIds = (await CaseTag.findAll({ where: { tagId }, order: [['caseId', 'ASC']], transaction })).map((ct) => ct.caseId);
