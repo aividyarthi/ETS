@@ -34,12 +34,13 @@ export interface CaseFields {
   ownerUserId?: number | null;
 }
 
-/** One case of an Excel import with its steps in order. */
+/** One case of an import with its steps in order. */
 export interface ImportedCase {
+  folderId: number;
   fields: Omit<
     InferCreationAttributes<Case>,
     'id' | 'folderId' | 'ownerUserId' | 'externalId' | 'importedAt' | 'createdAt' | 'updatedAt' | 'deletedAt'
-  >;
+  > & { externalId?: string | null };
   steps: { step: string; result: string }[];
 }
 
@@ -188,7 +189,7 @@ function ownerWhere(csv: string | undefined): WhereOptions<Case> {
 }
 
 /** Folder names from the root down to the folder; stops on a parentFolderId cycle. */
-function folderPath(byId: Map<number, Folder>, folderId: number): string[] {
+export function folderPath(byId: Map<number, Folder>, folderId: number): string[] {
   const path: string[] = [];
   const seen = new Set<number>();
   for (let f = byId.get(folderId); f && !seen.has(f.id); f = byId.get(f.parentFolderId ?? -1)) {
@@ -571,19 +572,24 @@ export async function cloneCases(
   await copyCases(ctx, sources, targetFolderId, projectId);
 }
 
-export async function importCases(ctx: WriteContext, folderId: number, rows: ImportedCase[]): Promise<Case[]> {
+/** Creates the cases, each in its folder; all folders are in one project. The importer owns them. */
+export async function importCases(ctx: WriteContext, rows: ImportedCase[]): Promise<Case[]> {
+  if (rows.length === 0) return [];
   const { transaction } = ctx;
   const created = await Case.bulkCreate(
-    rows.map((r) => ({ ...r.fields, folderId, ownerUserId: ctx.actor.id })),
+    rows.map((r) => ({ ...r.fields, folderId: r.folderId, ownerUserId: ctx.actor.id })),
     { transaction }
   );
-  for (const [i, row] of rows.entries()) {
-    for (const [n, { step, result }] of row.steps.entries()) {
-      const newStep = await Step.create({ step, result }, { transaction });
-      await CaseStep.create({ caseId: created[i].id, stepId: newStep.id, stepNo: n + 1 }, { transaction });
-    }
-  }
-  const projectId = await folderProjectId(ctx, folderId);
+  const steps = rows.flatMap((row, i) => row.steps.map((s, n) => ({ ...s, caseId: created[i].id, stepNo: n + 1 })));
+  const newSteps = await Step.bulkCreate(
+    steps.map(({ step, result }) => ({ step, result })),
+    { transaction }
+  );
+  await CaseStep.bulkCreate(
+    steps.map(({ caseId, stepNo }, i) => ({ caseId, stepNo, stepId: newSteps[i].id })),
+    { transaction }
+  );
+  const projectId = await folderProjectId(ctx, rows[0].folderId);
   for (const [i, row] of rows.entries()) {
     const entry = { action: 'case.import', entityType: 'case', entityId: created[i].id, projectId };
     await record(ctx, { ...entry, after: { ...snapshot(created[i]), steps: row.steps } });
