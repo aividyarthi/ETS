@@ -139,6 +139,8 @@ type PlansMessages = {
   state: string;
   progress: string;
   noRuns: string;
+  planNotFound: string;
+  backToPlans: string;
 };
 
 export type {

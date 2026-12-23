@@ -69,5 +69,7 @@ export async function getPlansMessages(): Promise<PlansMessages> {
     state: t('state'),
     progress: t('progress'),
     noRuns: t('no_runs'),
+    planNotFound: t('plan_not_found'),
+    backToPlans: t('back_to_plans'),
   };
 }

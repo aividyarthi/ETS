@@ -236,6 +236,7 @@ export default function QueryPanel({
                 size="sm"
                 label={field.label}
                 selectionMode="multiple"
+                listboxProps={{ escapeKeyBehavior: 'none' }} // Esc closes the list; by default it also clears the picks
                 selectedKeys={toKeys(conditions[field.key])}
                 onSelectionChange={(keys) =>
                   setConditions((prev) => ({

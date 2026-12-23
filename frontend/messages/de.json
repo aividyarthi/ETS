@@ -455,7 +455,9 @@
     "name": "Name",
     "state": "State",
     "progress": "Progress",
-    "no_runs": "No runs from this plan yet"
+    "no_runs": "No runs from this plan yet",
+    "plan_not_found": "Plan not found. It may have been deleted.",
+    "back_to_plans": "Back to test plans"
   },
   "Case": {
     "back_to_cases": "Zurück zu Testfällen",

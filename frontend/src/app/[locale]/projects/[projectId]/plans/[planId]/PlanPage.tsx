@@ -6,6 +6,7 @@ import { fetchPlan, formatPlanId } from '../plansControl';
 import CreateRunPanel from '../../runs/CreateRunPanel';
 import PlanCasesTab, { CaseTableMessageProps } from './PlanCasesTab';
 import PlanOverviewTab from './PlanOverviewTab';
+import { Link, NextUiLinkClasses } from '@/src/i18n/routing';
 import History from '@/components/History';
 import { TokenContext } from '@/utils/TokenProvider';
 import { logError } from '@/utils/errorHandler';
@@ -37,13 +38,16 @@ export default function PlanPage({
 }: Props) {
   const context = useContext(TokenContext);
   const [plan, setPlan] = useState<PlanDetailType | null>(null);
+  const [notFound, setNotFound] = useState(false);
   const [runPanelOpen, setRunPanelOpen] = useState(false);
 
   const load = useCallback(async () => {
     if (!context.isSignedIn()) return;
     try {
       setPlan(await fetchPlan(context.token.access_token, planId));
+      setNotFound(false);
     } catch (error: unknown) {
+      if (error instanceof Error && error.cause === 404) setNotFound(true);
       logError('Error fetching plan', error);
     }
   }, [context, planId]);
@@ -51,6 +55,16 @@ export default function PlanPage({
     load();
   }, [load]);
 
+  if (notFound) {
+    return (
+      <div className="px-6 pt-4">
+        <p>{messages.planNotFound}</p>
+        <Link href={`/projects/${projectId}/plans`} locale={locale} className={NextUiLinkClasses}>
+          {messages.backToPlans}
+        </Link>
+      </div>
+    );
+  }
   if (!plan) return null;
 
   return (

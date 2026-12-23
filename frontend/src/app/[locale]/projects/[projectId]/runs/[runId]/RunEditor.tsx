@@ -305,7 +305,7 @@ export default function RunEditor({
   }, [selectedFolderId, testCases, folderIds, view]);
 
   // Cases of this run whose folder was deleted are listed under one extra tree entry, so their results stay reachable.
-  const hasDeletedFolders = folderIds.size > 0 && testCases.some((c) => !folderIds.has(c.folderId.toString()));
+  const hasDeletedFolders = testCases.some((c) => !folderIds.has(c.folderId.toString()));
   const treeWithDeleted: TreeNodeData[] = hasDeletedFolders
     ? [
         ...treeData,
