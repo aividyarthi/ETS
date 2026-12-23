@@ -17,8 +17,9 @@ export const requestInfo = (req?: express.Request) =>
 export async function inWrite<T>(req: express.Request, fn: (ctx: WriteContext) => Promise<T>): Promise<T> {
   const user = req.user;
   if (!user) throw new Error('inWrite requires an authenticated request');
+  const label = req.viaApi ? `${user.email} (via API)` : user.email;
   return sequelize.transaction((transaction) =>
-    fn({ actor: { type: 'user', id: user.id, label: user.email }, transaction, request: requestInfo(req) })
+    fn({ actor: { type: 'user', id: user.id, label }, transaction, request: requestInfo(req) })
   );
 }
 

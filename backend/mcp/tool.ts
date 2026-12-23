@@ -1,9 +1,9 @@
 import type express from 'express';
 import type { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
-import { canSeeProject } from '../auth/access.js';
+import { canEditProject, canSeeProject } from '../auth/access.js';
 import { HttpError, isRunLocked, runLocked } from '../http/errors.js';
-import type { User } from '../models/index.js';
+import { Member, Project, type User } from '../models/index.js';
 
 /** One call: `req` for the write context, `user` the key's owner. */
 export interface Caller {
@@ -62,5 +62,23 @@ export function addTool<S extends z.ZodObject>(
 /** Refuses a project the caller can't see, without telling whether it exists. */
 export async function checkVisible({ user }: Caller, projectId: number): Promise<void> {
   if (await canSeeProject(user, projectId)) return;
+  // archived while the assistant works: its owner and members may know
+  const project = await Project.findByPk(projectId, { paranoid: false });
+  const theirs =
+    project?.userId === user.id || (project && (await Member.count({ where: { projectId, userId: user.id } })) > 0);
+  if (project?.deletedAt && theirs) throw new HttpError(403, `Project ${projectId} was archived.`);
   throw new HttpError(404, `There is no project ${projectId} you can see. list_projects shows them.`);
 }
+
+/** Refuses a project whose cases and plans the caller can't change. */
+export async function checkWritable(caller: Caller, projectId: number): Promise<void> {
+  await checkVisible(caller, projectId);
+  if (await canEditProject(caller.user, projectId)) return;
+  throw new HttpError(
+    403,
+    `You can only read project ${projectId}: its owner, a manager or a developer can change it.`
+  );
+}
+
+/** Text to store: Postgres takes no NUL characters. */
+export const words = () => z.string().overwrite((value) => value.replaceAll('\0', ''));

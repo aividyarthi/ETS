@@ -17,6 +17,8 @@ declare global {
       user?: User;
       userId?: number;
       requestId?: string;
+      /** Signed in with a personal key: history shows it. */
+      viaApi?: boolean;
     }
   }
 }

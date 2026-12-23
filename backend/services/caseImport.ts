@@ -84,7 +84,7 @@ export async function savedSettings(projectId: number, transaction?: Transaction
 const pathKey = (path: string[]) => JSON.stringify(path);
 
 /** The project's live folders by path; of two with one path, the oldest. */
-async function projectFolders(projectId: number, transaction: Transaction) {
+export async function projectFolders(projectId: number, transaction: Transaction) {
   const folders = await Folder.findAll({
     where: { projectId },
     attributes: ['id', 'name', 'parentFolderId'],
@@ -306,7 +306,7 @@ export async function applyImport(
 
 // One import at a time per project, which keeps keys unique. Then the cases before the folders: the order a folder
 // delete takes them in, so the two can't wait for each other.
-async function lockForImport(transaction: Transaction, projectId: number, cases: ParsedCase[]): Promise<void> {
+export async function lockForImport(transaction: Transaction, projectId: number, cases: ParsedCase[]): Promise<void> {
   await sequelize.query('SELECT pg_advisory_xact_lock(:lock, :projectId)', {
     replacements: { lock: IMPORT_LOCK, projectId },
     transaction,
@@ -352,7 +352,7 @@ async function createMissingFolders(
   return ids;
 }
 
-const templateFor = (steps: StepText[] | undefined) => (steps?.length ? 1 : 0);
+export const templateFor = (steps: StepText[] | undefined) => (steps?.length ? 1 : 0);
 
 /** A changed case's fields and steps; the folder is moved apart. */
 async function saveChanges(ctx: WriteContext, { item, parsed, testcase, steps }: PlannedCase): Promise<void> {

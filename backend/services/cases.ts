@@ -43,6 +43,7 @@ export interface ImportedCase {
     'id' | 'folderId' | 'ownerUserId' | 'externalId' | 'importedAt' | 'createdAt' | 'updatedAt' | 'deletedAt'
   > & { externalId?: string | null };
   steps: { step: string; result: string }[];
+  tags?: Tags[];
 }
 
 const pick = ({
@@ -584,8 +585,12 @@ export async function cloneCases(
   await copyCases(ctx, sources, targetFolderId, projectId);
 }
 
-/** Creates the cases, each in its folder; all folders are in one project. The importer owns them. */
-export async function importCases(ctx: WriteContext, rows: ImportedCase[]): Promise<Case[]> {
+/** Creates the cases with their steps and tags, each in its folder; all folders are in one project. The caller owns them. */
+export async function importCases(
+  ctx: WriteContext,
+  rows: ImportedCase[],
+  action: 'case.import' | 'case.create' = 'case.import'
+): Promise<Case[]> {
   if (rows.length === 0) return [];
   const { transaction } = ctx;
   const created = await Case.bulkCreate(
@@ -601,10 +606,15 @@ export async function importCases(ctx: WriteContext, rows: ImportedCase[]): Prom
     steps.map(({ caseId, stepNo }, i) => ({ caseId, stepNo, stepId: newSteps[i].id })),
     { transaction }
   );
+  await CaseTag.bulkCreate(
+    rows.flatMap((row, i) => (row.tags ?? []).map((t) => ({ caseId: created[i].id, tagId: t.id }))),
+    { transaction }
+  );
   const projectId = await folderProjectId(ctx, rows[0].folderId);
   for (const [i, row] of rows.entries()) {
-    const entry = { action: 'case.import', entityType: 'case', entityId: created[i].id, projectId };
-    await record(ctx, { ...entry, after: { ...snapshot(created[i]), steps: row.steps } });
+    const tags = row.tags && { tags: row.tags.map(({ id, name }) => ({ id, name })).sort((a, b) => a.id - b.id) };
+    const entry = { action, entityType: 'case', entityId: created[i].id, projectId };
+    await record(ctx, { ...entry, after: { ...snapshot(created[i]), steps: row.steps, ...tags } });
   }
   return created;
 }

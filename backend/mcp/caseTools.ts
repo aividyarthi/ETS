@@ -3,10 +3,12 @@ import { z } from 'zod';
 import { canSeeProject } from '../auth/access.js';
 import { HttpError } from '../http/errors.js';
 import { Case, Folder, Step, Tags } from '../models/index.js';
+import { createDrafts } from '../services/caseDrafts.js';
 import { folderPath, listCaseTable, type CaseWithSteps } from '../services/cases.js';
+import { inWrite } from '../services/context.js';
 import { tagNamed } from '../services/tags.js';
 import { caseNames } from './names.js';
-import { addTool, checkVisible, id, page, paging, type Caller } from './tool.js';
+import { addTool, checkVisible, checkWritable, id, page, paging, words, type Caller } from './tool.js';
 
 /** Characters in one answer: well under the 25,000 tokens Claude Code takes. */
 const MAX_ANSWER = 60_000;
@@ -78,6 +80,28 @@ async function readCases({ user }: Caller, caseIds: number[]) {
   });
 }
 
+const step = z.strictObject({ step: words(), expectedResult: words() });
+
+/** The fields of a case an assistant may set. */
+const caseFields = {
+  description: words().optional(),
+  preConditions: words().optional(),
+  steps: z.array(step).max(200).optional().describe('in order; instead of expectedResult'),
+  expectedResult: words().optional().describe('for a case without steps'),
+  priority: caseNames.priority.input.optional().describe('medium if left out'),
+  type: caseNames.type.input.optional().describe('other if left out'),
+  automationStatus: caseNames.automationStatus.input.optional().describe('automation-not-required if left out'),
+  tags: z.array(words()).optional().describe('at most 4 tags the project already has, besides ai-draft'),
+};
+const newCase = {
+  title: words().describe('at most 255 characters'),
+  folder: words().describe('path from the project root, such as Login/Password reset'),
+  source: words().describe(
+    'where in the spec the case comes from, such as "login-spec.md, 2.3 Lockout"; saved as the last line of the description'
+  ),
+  ...caseFields,
+};
+
 export function addCaseTools(server: McpServer, caller: Caller): void {
   addTool(
     server,
@@ -109,6 +133,21 @@ export function addCaseTools(server: McpServer, caller: Caller): void {
       };
       const { cases, total } = await listCaseTable(projectId, folderId ?? null, filters, paging(0, number));
       return { ...paging(total, number).counts, cases: cases.map(briefRow) };
+    }
+  );
+
+  addTool(
+    server,
+    'create_cases',
+    {
+      description:
+        "Creates 1 to 100 test cases with you as their owner, in the given folders; missing folders are created. All or nothing: a refusal lists what is wrong with each case. A title that is already in the folder is refused, so repeating a call is safe. Each case gets the tag ai-draft, for a person to remove after review. Needs the project's owner, manager or developer role.",
+      input: z.strictObject({ projectId: id, cases: z.array(z.strictObject(newCase)).min(1).max(100) }),
+      readOnly: false,
+    },
+    async ({ projectId, cases }) => {
+      await checkWritable(caller, projectId);
+      return { created: await inWrite(caller.req, (ctx) => createDrafts(ctx, projectId, cases)) };
     }
   );
 

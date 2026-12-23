@@ -148,7 +148,8 @@ export function parseRows(sheet: ImportSheet, settings: ImportSettings) {
   }
 }
 
-function problems({ key, folder, fields }: ParsedCase): string[] {
+/** What is wrong with a case's names; also for the cases an assistant writes. */
+export function problems({ key, folder, fields }: Pick<ParsedCase, 'key' | 'folder' | 'fields'>): string[] {
   const found: string[] = [];
   if (!fields.title) found.push('Title is empty');
   if (fields.title.length > MAX_NAME) found.push(`Title is longer than ${MAX_NAME} characters`);
