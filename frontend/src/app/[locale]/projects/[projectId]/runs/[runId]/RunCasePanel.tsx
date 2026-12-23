@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useContext, useEffect, useState } from 'react';
+import { useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { Button, Checkbox, Chip, Tab, Tabs, Tooltip, addToast } from '@heroui/react';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { ensureStep, fetchRunCaseSteps, setRunCaseResults, setStepResult } from '../runsControl';
@@ -91,6 +91,8 @@ export default function RunCasePanel({
   const isManager = context.isProjectManager(Number(projectId));
   const [testCase, setTestCase] = useState<CaseType | null>(null);
   const [views, setViews] = useState<RunCaseStepView[]>([]);
+  // new after every result, assignee or step comment saved here
+  const saved = useMemo(() => [runCase, views], [runCase, views]);
   const [selectedStepId, setSelectedStepId] = useState<number | null>(null);
   const [tab, setTab] = useState(initialTab && TABS.includes(initialTab) ? initialTab : 'comments');
   const [jumpToNext, setJumpToNext] = useState(false);
@@ -374,7 +376,7 @@ export default function RunCasePanel({
           />
         </Tab>
         <Tab key="history" title={messages.history}>
-          <History entityType="run_case" entityId={runCase.id} messages={historyMessages} />
+          <History entityType="run_case" entityId={runCase.id} messages={historyMessages} refreshKey={saved} />
         </Tab>
       </Tabs>
     </div>

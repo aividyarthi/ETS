@@ -33,6 +33,16 @@ export async function updateProject(ctx: WriteContext, projectId: number, body: 
   return project;
 }
 
+/**
+ * For writes that can run long after their access check (uploads, imports): refused when the project was archived
+ * meanwhile. The lock makes an archive wait until this write ends. Call it before `record`: archive takes this row
+ * first and the audit lock second.
+ */
+export async function assertNotArchived({ transaction }: WriteContext, projectId: number | null): Promise<void> {
+  const project = projectId && (await Project.findByPk(projectId, { transaction, lock: transaction.LOCK.SHARE }));
+  if (!project) throw new HttpError(403, { error: 'This project was archived.' });
+}
+
 // Archived is soft-deleted (deletedAt set). Both functions lock the row, so clicking twice records one event.
 // NO KEY: a plain FOR UPDATE also blocks writes that add rows pointing at the project, and can deadlock with an import.
 export async function archiveProject(ctx: WriteContext, projectId: number): Promise<void> {

@@ -109,6 +109,7 @@ function toJUnit(runCases: ExportedRunCase[], folderOf: (rc: ExportedRunCase) =>
     });
     for (const rc of cases) {
       const testCase = suite.ele('testcase', { name: rc.Case.title, classname: folderName, time: '0' });
+      if (rc.Case.deletedAt) testCase.ele('properties').ele('property', { name: 'caseDeleted', value: 'yes' });
       if (rc.status === 2) testCase.ele('failure', { message: 'Test failed' }).txt('Test case failed.');
       else if (rc.status === 4) testCase.ele('skipped', { message: 'skipped' });
       else if (rc.status === 5) testCase.ele('skipped', { message: 'blocked' });

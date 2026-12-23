@@ -733,7 +733,12 @@ export default function CaseEditor({
         </Tab>
         <Tab key="history" title={historyMessages.title}>
           <div className="p-5 pt-2">
-            <History entityType="case" entityId={Number(caseId)} messages={historyMessages} />
+            <History
+              entityType="case"
+              entityId={Number(caseId)}
+              messages={historyMessages}
+              refreshKey={`${testCase.updatedAt}-${testCase.Attachments?.length}`}
+            />
           </div>
         </Tab>
       </Tabs>

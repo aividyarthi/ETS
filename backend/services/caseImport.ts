@@ -10,6 +10,7 @@ import { createFolder } from './folders.js';
 import { cleanText, type ImportSheet } from './importFile.js';
 import { columnValues, rememberSettings, type ImportSettings, type SavedSettings } from './importMatch.js';
 import { DEFAULT_CHOICES, type Failure, type ParsedCase } from './importRows.js';
+import { assertNotArchived } from './projects.js';
 import { updateSteps, type StepChange } from './steps.js';
 
 type StepText = { step: string; result: string };
@@ -249,6 +250,7 @@ export async function applyImport(
   skip: number[]
 ): Promise<{ created: number; updated: number; unchanged: number; leftOut: number }> {
   const { transaction } = ctx;
+  await assertNotArchived(ctx, projectId);
   await lockForImport(transaction, projectId, parsed.cases);
   const { plan, planned } = await planImport(transaction, projectId, folderId, parsed, file.hash, settings);
   if (plan.fingerprint !== fingerprint) {

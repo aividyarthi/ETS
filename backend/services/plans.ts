@@ -268,7 +268,8 @@ export async function updatePlan(ctx: WriteContext, planId: number, body: PlanBo
 
 export async function deletePlan(ctx: WriteContext, planId: number): Promise<void> {
   const plan = await findPlan(ctx, planId);
-  await PlanQuery.destroy({ where: { planId }, transaction: ctx.transaction });
+  const queries = await PlanQuery.findAll({ where: { planId }, order: [['id', 'ASC']], transaction: ctx.transaction });
+  for (const q of queries) await deleteQuery(ctx, planId, q.id);
   await plan.destroy({ transaction: ctx.transaction });
   await record(ctx, { ...planEntry('plan.delete', plan), before: snapshot(plan) });
 }
