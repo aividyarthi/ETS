@@ -1,8 +1,8 @@
 import { HttpError } from '../http/errors.js';
-import { Case, Tags } from '../models/index.js';
+import { Case, CaseStep, CaseTag, Step, Tags } from '../models/index.js';
 import { recordTogether } from './audit.js';
-import { lockForImport, projectFolders, templateFor } from './caseImport.js';
-import { importCases } from './cases.js';
+import { lockForImport, projectFolders, stepChanges, templateFor, type CaseStepRow } from './caseImport.js';
+import { importCases, saveCaseFull, type CaseFields } from './cases.js';
 import type { WriteContext } from './context.js';
 import { createFolder } from './folders.js';
 import { cleanText } from './importFile.js';
@@ -181,4 +181,93 @@ async function create(ctx: WriteContext, projectId: number, drafts: Draft[]) {
     title: c.title,
     folder: folders.get(cases[i].folder)?.path ?? cases[i].folder,
   }));
+}
+
+export type DraftChanges = Partial<Omit<Draft, 'folder' | 'source'>>;
+
+/** Changes the given fields of a case and tags it `ai-draft`; refused when the case changed since `version`. */
+export async function updateDraft(
+  ctx: WriteContext,
+  projectId: number,
+  caseId: number,
+  version: string,
+  changes: DraftChanges
+): Promise<{ id: number; version: string }> {
+  const { transaction } = ctx;
+  if (Object.values(changes).every((v) => v === undefined)) {
+    throw new HttpError(400, 'Give at least one field to change.');
+  }
+  await assertNotArchived(ctx, projectId);
+  // before the case, the order an import takes them in; two edits at once would both make the tag
+  await lockForImport(transaction, projectId, []);
+  const current = await Case.findByPk(caseId, { lock: transaction.LOCK.UPDATE, transaction });
+  if (!current) throw new HttpError(404, `Case ${caseId} was deleted.`);
+  if (current.updatedAt.toISOString() !== version) {
+    throw new HttpError(
+      409,
+      `Case ${caseId} was changed since you read it. Read it again with get_cases and send the change with its new version.`
+    );
+  }
+  const links = (await CaseStep.findAll({
+    where: { caseId },
+    include: [Step],
+    order: [
+      ['stepNo', 'ASC'],
+      ['id', 'ASC'],
+    ],
+    transaction,
+  })) as CaseStepRow[];
+  const projectTags = await tagsToUse(ctx, projectId);
+  const tagIds = new Set((await CaseTag.findAll({ where: { caseId }, transaction })).map((t) => t.tagId));
+
+  const title = changes.title === undefined ? current.title : cleanText(changes.title);
+  const steps = changes.steps && cleanSteps(changes.steps);
+  const expectedResult = changes.expectedResult === undefined ? undefined : cleanText(changes.expectedResult);
+  const hasSteps = steps ? steps.length > 0 : current.template === 1;
+  const kept = projectTags.filter((t) => tagIds.has(t.id) && t.name !== DRAFT_TAG);
+  const extra = changes.tags ? extraTags(projectTags, changes.tags) : { tags: kept, wrong: [] };
+  const wrong = [
+    ...(changes.title === undefined ? [] : problems({ key: null, fields: { title } })),
+    ...stepProblems(steps ?? []),
+    ...outcomeProblems(),
+    ...extra.wrong,
+    ...(!changes.tags && kept.length > MAX_EXTRA_TAGS
+      ? [
+          `This case has ${kept.length} tags, so there is no room for ${DRAFT_TAG}, which every case you change gets. Ask the person which tag may go, then send tags with at most ${MAX_EXTRA_TAGS}`,
+        ]
+      : []),
+  ];
+  if (wrong.length > 0) throw new HttpError(400, `Nothing was saved. ${wrong.join('. ')}.`);
+
+  const aiDraft = await draftTag(ctx, projectId, projectTags);
+  const text = (value: string | undefined, before: string | null) => (value === undefined ? before : cleanText(value));
+  await saveCaseFull(ctx, caseId, {
+    fields: {
+      ...(current.get({ plain: true }) as CaseFields),
+      title,
+      description: text(changes.description, current.description),
+      preConditions: text(changes.preConditions, current.preConditions),
+      expectedResults: expectedResult ?? current.expectedResults,
+      priority: changes.priority ?? current.priority,
+      type: changes.type ?? current.type,
+      automationStatus: changes.automationStatus ?? current.automationStatus,
+      template: steps ? templateFor(steps) : current.template,
+    },
+    steps: steps ? stepChanges(links, steps) : [],
+    tagIds: [aiDraft, ...extra.tags].map((t) => t.id),
+    expectedUpdatedAt: version,
+  });
+  await current.reload({ transaction });
+  return { id: caseId, version: current.updatedAt.toISOString() };
+
+  function outcomeProblems(): string[] {
+    if (steps?.length && expectedResult) return ['Give steps or expectedResult, not both'];
+    if (!steps && hasSteps && expectedResult !== undefined) {
+      return ['This case has steps: send steps as an empty list to replace them with one expectedResult'];
+    }
+    const touched = steps !== undefined || expectedResult !== undefined;
+    return touched && !hasSteps && !(expectedResult ?? current?.expectedResults)
+      ? ['Give steps or an expectedResult']
+      : [];
+  }
 }

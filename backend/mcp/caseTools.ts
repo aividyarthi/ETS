@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { canSeeProject } from '../auth/access.js';
 import { HttpError } from '../http/errors.js';
 import { Case, Folder, Step, Tags } from '../models/index.js';
-import { createDrafts } from '../services/caseDrafts.js';
+import { createDrafts, updateDraft } from '../services/caseDrafts.js';
 import { folderPath, listCaseTable, type CaseWithSteps } from '../services/cases.js';
 import { inWrite } from '../services/context.js';
 import { tagNamed } from '../services/tags.js';
@@ -88,9 +88,9 @@ const caseFields = {
   preConditions: z.string().optional(),
   steps: z.array(step).max(200).optional().describe('in order; instead of expectedResult'),
   expectedResult: z.string().optional().describe('for a case without steps'),
-  priority: caseNames.priority.input.optional().describe('medium if left out'),
-  type: caseNames.type.input.optional().describe('other if left out'),
-  automationStatus: caseNames.automationStatus.input.optional().describe('automation-not-required if left out'),
+  priority: caseNames.priority.input.optional(),
+  type: caseNames.type.input.optional(),
+  automationStatus: caseNames.automationStatus.input.optional(),
   tags: z.array(z.string()).optional().describe('at most 4 tags the project already has, besides ai-draft'),
 };
 const newCase = {
@@ -143,13 +143,34 @@ export function addCaseTools(server: McpServer, caller: Caller): void {
     'create_cases',
     {
       description:
-        "Creates 1 to 100 test cases with you as their owner, in the given folders; missing folders are created. Each case needs steps or an expectedResult, not both. All or nothing: a refusal lists what is wrong with each case. A title that is already in the folder is refused, so repeating a call is safe. At most 1 MB a call: split a larger batch. Each case gets the tag ai-draft, for a person to remove after review. Needs the project's owner, manager or developer role.",
+        "Creates 1 to 100 test cases with you as their owner, in the given folders; missing folders are created. Each case needs steps or an expectedResult, not both; left out, priority is medium, type is other and automationStatus is automation-not-required. All or nothing: a refusal lists what is wrong with each case. A title that is already in the folder is refused, so repeating a call is safe. At most 1 MB a call: split a larger batch. Each case gets the tag ai-draft, for a person to remove after review. Needs the project's owner, manager or developer role.",
       input: z.strictObject({ projectId: id, cases: z.array(z.strictObject(newCase)).min(1).max(100) }),
       readOnly: false,
     },
     async ({ projectId, cases }) => {
       await checkWritable(caller, projectId);
       return { created: await inWrite(caller.req, (ctx) => createDrafts(ctx, projectId, cases)) };
+    }
+  );
+
+  addTool(
+    server,
+    'update_case',
+    {
+      description:
+        "Changes the given fields of one test case; what you leave out stays. steps, when given, replaces the whole list, and tags all tags except ai-draft. description replaces the text, so keep its last line, Source: .... Needs the version from get_cases; if someone changed the case since, it is refused: read it again. The case gets the tag ai-draft again, for a person to review. The change shows in open runs, not in signed-off ones. Needs the project's owner, manager or developer role.",
+      input: z.strictObject({
+        caseId: id,
+        version: z.string().describe('from get_cases'),
+        title: z.string().optional().describe('at most 255 characters'),
+        ...caseFields,
+      }),
+      readOnly: false,
+    },
+    async ({ caseId, version, ...changes }) => {
+      const [{ projectId }] = await readCases(caller, [caseId]);
+      await checkWritable(caller, projectId);
+      return inWrite(caller.req, (ctx) => updateDraft(ctx, projectId, caseId, version, changes));
     }
   );
 

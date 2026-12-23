@@ -52,7 +52,7 @@ export interface PlannedCase {
   steps: CaseStepRow[];
 }
 
-type CaseStepRow = CaseStep & { Step: Step };
+export type CaseStepRow = CaseStep & { Step: Step };
 
 const EXAMPLES = 3;
 const EXAMPLE_LENGTH = 200;
@@ -366,17 +366,33 @@ async function saveChanges(ctx: WriteContext, { item, parsed, testcase, steps }:
   if (stepChange) await updateSteps(ctx, current.id, stepChanges(steps, parsed.steps ?? []));
 }
 
-/** By position: a changed step keeps its id, so results in open runs stay with it. */
-function stepChanges(before: CaseStepRow[], after: StepText[]): StepChange[] {
+/**
+ * A step with the same text keeps its id wherever it moves, and one reworded in its place does too, so results in open
+ * runs stay with their steps.
+ */
+export function stepChanges(before: CaseStepRow[], after: StepText[]): StepChange[] {
+  const same = (old: CaseStepRow, text: StepText) =>
+    cleanText(old.Step.step) === text.step && cleanText(old.Step.result) === text.result;
+  const left = new Set(before);
+  const take = (old: CaseStepRow | undefined) => {
+    if (old) left.delete(old);
+    return old;
+  };
+  const matched = after.map((text, i) => (before[i] && same(before[i], text) ? take(before[i]) : undefined));
+  after.forEach((text, i) => {
+    matched[i] ??= take([...left].find((old) => same(old, text)));
+  });
+  after.forEach((_, i) => {
+    matched[i] ??= left.has(before[i]) ? take(before[i]) : undefined;
+  });
   const kept = after.map((text, i): StepChange => {
     const caseSteps = { stepNo: i + 1 };
-    const old = before[i];
+    const old = matched[i];
     if (!old) return { ...text, caseSteps, editState: 'new' };
-    const same =
-      old.stepNo === i + 1 && cleanText(old.Step.step) === text.step && cleanText(old.Step.result) === text.result;
-    return { id: old.stepId, ...text, caseSteps, editState: same ? 'notChanged' : 'changed' };
+    const unchanged = old.stepNo === i + 1 && same(old, text);
+    return { id: old.stepId, ...text, caseSteps, editState: unchanged ? 'notChanged' : 'changed' };
   });
-  return [...kept, ...before.slice(after.length).map((l): StepChange => ({ id: l.stepId, editState: 'deleted' }))];
+  return [...kept, ...[...left].map((l): StepChange => ({ id: l.stepId, editState: 'deleted' }))];
 }
 
 const newCase = ({ key, fields, steps }: ParsedCase) => ({
