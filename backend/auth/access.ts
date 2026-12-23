@@ -15,7 +15,7 @@ import {
 } from '../models/index.js';
 import { AUDITOR, roles, memberRoles } from './settings.js';
 
-export type Level = 'owner' | 'manager' | 'signer' | 'developer' | 'reporter' | 'visible';
+export type Level = 'owner' | 'restorer' | 'manager' | 'signer' | 'developer' | 'reporter' | 'visible';
 export type Source =
   | 'projectId'
   | 'folderId'
@@ -32,7 +32,7 @@ type ProjectWithMembers = Project & { Members?: Member[] };
 const forbidden = () => new HttpError(403, { error: 'Forbidden' });
 const roleIndex = (uid: string) => memberRoles.findIndex((entry) => entry.uid === uid);
 
-const isAdmin = (user: User) => user.role === roles.findIndex((entry) => entry.uid === 'administrator');
+export const isAdmin = (user: User): boolean => user.role === roles.findIndex((entry) => entry.uid === 'administrator');
 
 export const isAuditor = (user: User): boolean => user.role === AUDITOR;
 
@@ -229,6 +229,12 @@ const RULES: Partial<Record<`${Level}:${Source}`, Rule>> = {
     const project = await Project.findByPk(numeric(projectId));
     if (!project) throw new HttpError(404, 'Project not found');
     return !isAuditor(user) && project.userId === user.id;
+  },
+  // the one rule that finds archived projects for the team; administrators too, because the owner may have left
+  'restorer:projectId': async (req, user) => {
+    const project = await Project.findByPk(idFrom(req, 'projectId'), { paranoid: false });
+    if (!project) throw new HttpError(404, 'Project not found');
+    return !isAuditor(user) && (project.userId === user.id || isAdmin(user));
   },
   'manager:projectId': async (req, user) => {
     const project = await Project.findByPk(idFrom(req, 'projectId'));
