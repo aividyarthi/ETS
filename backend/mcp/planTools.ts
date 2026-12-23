@@ -7,12 +7,14 @@ import { folderPath } from '../services/cases.js';
 import { getPlan, listPlans, planCases } from '../services/plans.js';
 import { briefRow } from './caseTools.js';
 import { caseNames } from './names.js';
-import { addTool, checkVisible, id, page, paging, type Caller } from './tool.js';
+import { addTool, archivedRefusal, checkVisible, id, page, paging, type Caller } from './tool.js';
 
 /** The plan, or a refusal that doesn't tell whether it exists. */
-async function visiblePlan({ user }: Caller, planId: number): Promise<Plan> {
+async function visiblePlan(caller: Caller, planId: number): Promise<Plan> {
   const plan = await Plan.findByPk(planId);
-  if (plan && (await canSeeProject(user, plan.projectId))) return plan;
+  if (plan && (await canSeeProject(caller.user, plan.projectId))) return plan;
+  const archived = plan && (await archivedRefusal(caller, plan.projectId));
+  if (archived) throw archived;
   throw new HttpError(404, `There is no plan ${planId} you can see. list_plans shows them.`);
 }
 

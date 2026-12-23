@@ -412,7 +412,8 @@ export interface CaseSave {
 /** Saves the editor's fields, steps and tags in one transaction, refusing it when the case changed since it was loaded. */
 export async function saveCaseFull(ctx: WriteContext, caseId: number, body: CaseSave): Promise<void> {
   const { transaction } = ctx;
-  const testcase = await Case.findByPk(caseId, { lock: transaction.LOCK.UPDATE, transaction });
+  // not UPDATE: a run being started holds the history's lock while it points to its cases, a deadlock
+  const testcase = await Case.findByPk(caseId, { lock: transaction.LOCK.NO_KEY_UPDATE, transaction });
   if (!testcase) throw new HttpError(404, 'Case not found');
   if (testcase.updatedAt.toISOString() !== body.expectedUpdatedAt) {
     throw new HttpError(409, { error: 'This case was changed by someone else. Reload it to see their changes.' });

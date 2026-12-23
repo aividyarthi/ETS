@@ -8,7 +8,7 @@ import { folderPath, listCaseTable, type CaseWithSteps } from '../services/cases
 import { inWrite } from '../services/context.js';
 import { tagNamed } from '../services/tags.js';
 import { caseNames } from './names.js';
-import { addTool, checkVisible, checkWritable, id, page, paging, type Caller } from './tool.js';
+import { addTool, archivedRefusal, checkVisible, checkWritable, id, page, paging, type Caller } from './tool.js';
 
 /** Characters in one answer: well under the 25,000 tokens Claude Code takes. */
 const MAX_ANSWER = 60_000;
@@ -40,7 +40,7 @@ async function tagFilter(projectId: number, name: string | undefined): Promise<s
   return String(tag.id);
 }
 
-async function readCases({ user }: Caller, caseIds: number[]) {
+async function readCases(caller: Caller, caseIds: number[]) {
   const found = (await Case.findAll({
     where: { id: caseIds },
     include: [
@@ -51,7 +51,11 @@ async function readCases({ user }: Caller, caseIds: number[]) {
   })) as (CaseWithSteps & { Folder: Folder; Tags: Tags[] })[];
   const visible = new Set<number>();
   for (const projectId of new Set(found.map((c) => c.Folder.projectId))) {
-    if (await canSeeProject(user, projectId)) visible.add(projectId);
+    if (await canSeeProject(caller.user, projectId)) visible.add(projectId);
+    else {
+      const archived = await archivedRefusal(caller, projectId);
+      if (archived) throw archived;
+    }
   }
   const byId = new Map(found.filter((c) => visible.has(c.Folder.projectId)).map((c) => [c.id, c]));
   const missing = caseIds.filter((caseId) => !byId.has(caseId));
@@ -166,6 +170,7 @@ export function addCaseTools(server: McpServer, caller: Caller): void {
         ...caseFields,
       }),
       readOnly: false,
+      overwrites: true,
     },
     async ({ caseId, version, ...changes }) => {
       const [{ projectId }] = await readCases(caller, [caseId]);

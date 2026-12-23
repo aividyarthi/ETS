@@ -41,12 +41,11 @@ function refusal(err: unknown): string | null {
 export function addTool<S extends z.ZodObject>(
   server: McpServer,
   name: string,
-  config: { description: string; input: S; readOnly: boolean },
+  config: { description: string; input: S; readOnly: boolean; overwrites?: boolean },
   run: (args: z.output<S>) => Promise<unknown>
 ): void {
-  const { description, input, readOnly } = config;
-  // no tool deletes anything
-  const annotations = { readOnlyHint: readOnly, destructiveHint: false, openWorldHint: false };
+  const { description, input, readOnly, overwrites = false } = config;
+  const annotations = { readOnlyHint: readOnly, destructiveHint: overwrites, openWorldHint: false };
   const handler = async (args: unknown) => {
     try {
       return text(JSON.stringify(await run(args as z.output<S>)));
@@ -59,14 +58,19 @@ export function addTool<S extends z.ZodObject>(
   server.registerTool(name, { description, inputSchema: input as z.ZodObject, annotations }, handler);
 }
 
-/** Refuses a project the caller can't see, without telling whether it exists. */
-export async function checkVisible({ user }: Caller, projectId: number): Promise<void> {
-  if (await canSeeProject(user, projectId)) return;
-  // archived while the assistant works: its owner and members may know
+/** The refusal for an archived project, for its owner and members; null when it isn't archived or isn't theirs. */
+export async function archivedRefusal({ user }: Caller, projectId: number): Promise<HttpError | null> {
   const project = await Project.findByPk(projectId, { paranoid: false });
-  const theirs =
-    project?.userId === user.id || (project && (await Member.count({ where: { projectId, userId: user.id } })) > 0);
-  if (project?.deletedAt && theirs) throw new HttpError(403, `Project ${projectId} was archived.`);
+  if (!project?.deletedAt) return null;
+  const theirs = project.userId === user.id || (await Member.count({ where: { projectId, userId: user.id } })) > 0;
+  return theirs ? new HttpError(403, `Project ${projectId} was archived.`) : null;
+}
+
+/** Refuses a project the caller can't see, without telling whether it exists. */
+export async function checkVisible(caller: Caller, projectId: number): Promise<void> {
+  if (await canSeeProject(caller.user, projectId)) return;
+  const archived = await archivedRefusal(caller, projectId);
+  if (archived) throw archived;
   throw new HttpError(404, `There is no project ${projectId} you can see. list_projects shows them.`);
 }
 
