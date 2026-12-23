@@ -1,14 +1,13 @@
 import { HttpError } from '../http/errors.js';
 import { Case, CaseStep, CaseTag, Step, Tags } from '../models/index.js';
 import { recordTogether } from './audit.js';
-import { lockForImport, projectFolders, templateFor, type CaseStepRow } from './caseImport.js';
+import { lockForImport, projectFolders, stepChanges, templateFor, type CaseStepRow } from './caseImport.js';
 import { importCases, saveCaseFull, type CaseFields } from './cases.js';
 import type { WriteContext } from './context.js';
 import { createFolder } from './folders.js';
 import { cleanText } from './importFile.js';
 import { DEFAULT_CHOICES, problems } from './importRows.js';
 import { assertNotArchived } from './projects.js';
-import type { StepChange } from './steps.js';
 import { createTag, tagNamed } from './tags.js';
 
 /** On every case an assistant wrote or changed, until a person has reviewed it. */
@@ -182,52 +181,6 @@ async function create(ctx: WriteContext, projectId: number, drafts: Draft[]) {
     title: c.title,
     folder: folders.get(cases[i].folder)?.path ?? cases[i].folder,
   }));
-}
-
-/**
- * Which old step each new one goes on from, so results in open runs stay with their steps. Equal steps go together: from
- * the top, from the bottom, then wherever they moved. Between those, steps count as reworded when as many are left on
- * both sides. Anything else is new: losing a result is better than giving it to another step.
- * (The import matches by position, as designed.)
- */
-export function stepChanges(before: CaseStepRow[], after: { step: string; result: string }[]): StepChange[] {
-  const same = (old: CaseStepRow, text: { step: string; result: string }) =>
-    cleanText(old.Step.step) === text.step && cleanText(old.Step.result) === text.result;
-  const from = new Map<number, number>(); // new position to old
-  const left = new Set(before.keys());
-  const match = (i: number, j: number) => {
-    from.set(i, j);
-    left.delete(j);
-  };
-  const shorter = Math.min(before.length, after.length);
-  let top = 0;
-  while (top < shorter && same(before[top], after[top])) match(top, top++);
-  for (let n = 1; n <= shorter - top && same(before[before.length - n], after[after.length - n]); n++) {
-    match(after.length - n, before.length - n);
-  }
-  after.forEach((text, i) => {
-    const moved = from.has(i) ? undefined : [...left].find((j) => same(before[j], text));
-    if (moved !== undefined) match(i, moved);
-  });
-  for (let i = 0; i < after.length; i++) {
-    if (from.has(i)) continue;
-    let end = i;
-    while (end < after.length && !from.has(end)) end++;
-    const start = i === 0 ? 0 : (from.get(i - 1) as number) + 1;
-    const stop = from.get(end) ?? before.length;
-    if (stop - start === end - i && [...Array(end - i).keys()].every((n) => left.has(start + n))) {
-      for (let n = 0; i + n < end; n++) match(i + n, start + n);
-    }
-    i = end;
-  }
-  const kept = after.map((text, i): StepChange => {
-    const caseSteps = { stepNo: i + 1 };
-    const old: CaseStepRow | undefined = before[from.get(i) ?? -1];
-    if (!old) return { ...text, caseSteps, editState: 'new' };
-    const unchanged = old.stepNo === i + 1 && same(old, text);
-    return { id: old.stepId, ...text, caseSteps, editState: unchanged ? 'notChanged' : 'changed' };
-  });
-  return [...kept, ...[...left].map((j): StepChange => ({ id: before[j].stepId, editState: 'deleted' }))];
 }
 
 export type DraftChanges = Partial<Omit<Draft, 'folder' | 'source'>>;

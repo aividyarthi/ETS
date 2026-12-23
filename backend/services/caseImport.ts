@@ -366,17 +366,49 @@ async function saveChanges(ctx: WriteContext, { item, parsed, testcase, steps }:
   if (stepChange) await updateSteps(ctx, current.id, stepChanges(steps, parsed.steps ?? []));
 }
 
-/** By position: a changed step keeps its id, so results in open runs stay with it. */
-function stepChanges(before: CaseStepRow[], after: StepText[]): StepChange[] {
+/**
+ * Which old step each new one goes on from, so results in open runs stay with their steps. Equal steps go together: from
+ * the top, from the bottom, then wherever they moved. Between those, steps count as reworded when as many are left on
+ * both sides. Anything else is new: losing a result is better than giving it to another step.
+ */
+export function stepChanges(before: CaseStepRow[], after: StepText[]): StepChange[] {
+  const same = (old: CaseStepRow, text: StepText) =>
+    cleanText(old.Step.step) === text.step && cleanText(old.Step.result) === text.result;
+  const from = new Map<number, number>(); // new position to old
+  const left = new Set(before.keys());
+  const match = (i: number, j: number) => {
+    from.set(i, j);
+    left.delete(j);
+  };
+  const shorter = Math.min(before.length, after.length);
+  let top = 0;
+  while (top < shorter && same(before[top], after[top])) match(top, top++);
+  for (let n = 1; n <= shorter - top && same(before[before.length - n], after[after.length - n]); n++) {
+    match(after.length - n, before.length - n);
+  }
+  after.forEach((text, i) => {
+    const moved = from.has(i) ? undefined : [...left].find((j) => same(before[j], text));
+    if (moved !== undefined) match(i, moved);
+  });
+  for (let i = 0; i < after.length; i++) {
+    if (from.has(i)) continue;
+    let end = i;
+    while (end < after.length && !from.has(end)) end++;
+    const start = i === 0 ? 0 : (from.get(i - 1) as number) + 1;
+    const stop = from.get(end) ?? before.length;
+    if (stop - start === end - i && [...Array(end - i).keys()].every((n) => left.has(start + n))) {
+      for (let n = 0; i + n < end; n++) match(i + n, start + n);
+    }
+    i = end;
+  }
   const kept = after.map((text, i): StepChange => {
     const caseSteps = { stepNo: i + 1 };
-    const old = before[i];
+    const old: CaseStepRow | undefined = before[from.get(i) ?? -1];
     if (!old) return { ...text, caseSteps, editState: 'new' };
-    const same =
-      old.stepNo === i + 1 && cleanText(old.Step.step) === text.step && cleanText(old.Step.result) === text.result;
-    return { id: old.stepId, ...text, caseSteps, editState: same ? 'notChanged' : 'changed' };
+    const unchanged = old.stepNo === i + 1 && same(old, text);
+    return { id: old.stepId, ...text, caseSteps, editState: unchanged ? 'notChanged' : 'changed' };
   });
-  return [...kept, ...before.slice(after.length).map((l): StepChange => ({ id: l.stepId, editState: 'deleted' }))];
+  return [...kept, ...[...left].map((j): StepChange => ({ id: before[j].stepId, editState: 'deleted' }))];
 }
 
 const newCase = ({ key, fields, steps }: ParsedCase) => ({
