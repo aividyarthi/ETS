@@ -22,6 +22,7 @@ import { automationStatus, priorities, templates, testRunStatus, testTypes } fro
 import { inWrite } from '../services/context.js';
 import * as service from '../services/cases.js';
 import { tagInclude } from '../services/cases.js';
+import { FORMULA } from '../services/importFile.js';
 
 /** A row of the cases table. */
 interface CaseRow {
@@ -178,7 +179,7 @@ export class CasesController extends Controller {
       if (type === 'json') return toJsonExport(labelled);
       if (type === 'csv') {
         res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-        res.send(Papa.unparse(labelled.map(toCsvRow), { quotes: true, skipEmptyLines: true }));
+        res.send(Papa.unparse(labelled.map(toCsvRow), { quotes: true, skipEmptyLines: true, escapeFormulae: FORMULA }));
         return;
       }
       throw new HttpError(400, { error: 'Unsupported type. Use ?type=json or ?type=csv' });

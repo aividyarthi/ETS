@@ -8,6 +8,7 @@ import { contentDisposition } from '../config/contentDisposition.js';
 import type { User } from '../models/index.js';
 import { verifyChain } from '../services/auditVerify.js';
 import { AUDIT_PAGE_SIZE, NO_CLIENT, findAuditAll, findAuditPage } from '../services/audit.js';
+import { FORMULA } from '../services/importFile.js';
 
 /** One auditEvents row; id is a BIGINT, sent as a string. */
 export interface AuditEventRow {
@@ -107,7 +108,7 @@ export class AuditController extends Controller {
       res.setHeader('Access-Control-Expose-Headers', 'Content-Disposition');
       res.setHeader('Content-Disposition', contentDisposition('audit-log.csv'));
       res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-      res.send(Papa.unparse(rows, { quotes: true, columns }));
+      res.send(Papa.unparse(rows, { quotes: true, columns, escapeFormulae: FORMULA }));
     });
   }
 

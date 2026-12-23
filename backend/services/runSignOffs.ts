@@ -18,6 +18,7 @@ import {
 } from '../models/index.js';
 import { hashFile } from './attachments.js';
 import { canonicalJson, record } from './audit.js';
+import { folderPath } from './cases.js';
 import type { WriteContext } from './context.js';
 
 /** A user as they were at sign-off: label is their email then. */
@@ -131,11 +132,7 @@ async function buildPayload(
     const user = id == null ? undefined : users.find((u) => u.id === id);
     return user ? { id: user.id, label: user.email } : null;
   };
-  const folderPath = (folderId: number) => {
-    const names: string[] = [];
-    for (let f = folders.find((x) => x.id === folderId); f; f = folders.find((x) => x.id === f!.parentFolderId)) names.unshift(f.name);
-    return names.join('/');
-  };
+  const foldersById = new Map(folders.map((f) => [f.id, f]));
 
   const counts: Counts = { untested: 0, passed: 0, failed: 0, blocked: 0, retest: 0, skipped: 0 };
   const frozen = runCases.map((rc): FrozenCase => {
@@ -143,7 +140,7 @@ async function buildPayload(
     const c = cases.find((x) => x.id === rc.caseId) as Case;
     const onCase = new Set(caseSteps.filter((cs) => cs.caseId === rc.caseId).map((cs) => cs.stepId));
     return {
-      runCaseId: rc.id, caseId: c.id, folderPath: folderPath(c.folderId), title: c.title, description: c.description,
+      runCaseId: rc.id, caseId: c.id, folderPath: folderPath(foldersById, c.folderId).join('/'), title: c.title, description: c.description,
       preConditions: c.preConditions, expectedResults: c.expectedResults, priority: c.priority, type: c.type,
       template: c.template, result: rc.status, statusFromSteps: rc.statusFromSteps, testedBy: person(rc.testedByUserId),
       testedAt: iso(rc.testedAt), assignee: person(rc.assigneeUserId),
