@@ -44,6 +44,12 @@ function splitSteps(text: string, split: ImportSettings['stepSplit']): string[] 
   return steps.map((s) => s.trim()).filter(Boolean);
 }
 
+// a wrong column matched to Key can put one "key" on thousands of rows
+const MAX_LISTED = 5;
+const rowList = (rows: number[]) =>
+  `${rows.length > 1 ? 'rows' : 'row'} ${rows.slice(0, MAX_LISTED).join(', ')}` +
+  (rows.length > MAX_LISTED ? ` and ${rows.length - MAX_LISTED} more` : '');
+
 type Row = { row: number; cells: string[] };
 
 /** Turns the sheet's rows into cases; a case with anything wrong is a failure with all its rows. */
@@ -67,7 +73,10 @@ export function parseRows(sheet: ImportSheet, settings: ImportSettings) {
   const rowsByKey = new Map<string, number[]>();
   for (const [first] of groups) {
     const key = cell(first, at.key);
-    if (key) rowsByKey.set(key, [...(rowsByKey.get(key) ?? []), first.row]);
+    if (!key) continue;
+    const found = rowsByKey.get(key);
+    if (found) found.push(first.row);
+    else rowsByKey.set(key, [first.row]);
   }
 
   const cases: ParsedCase[] = [];
@@ -76,9 +85,7 @@ export function parseRows(sheet: ImportSheet, settings: ImportSettings) {
     const parsed = toCase(rows);
     const errors = [...problems(parsed), ...conflicts(rows)];
     const others = parsed.key ? (rowsByKey.get(parsed.key) ?? []).filter((r) => r !== parsed.row) : [];
-    if (others.length > 0) {
-      errors.push(`Key ${parsed.key} is also on ${others.length > 1 ? 'rows' : 'row'} ${others.join(', ')}`);
-    }
+    if (others.length > 0) errors.push(`Key ${parsed.key} is also on ${rowList(others)}`);
     if (errors.length > 0) failures.push({ rows: parsed.rows, error: errors.join('. ') });
     else cases.push(parsed);
   }
