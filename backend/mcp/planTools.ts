@@ -2,12 +2,22 @@ import type { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import { canSeeProject } from '../auth/access.js';
 import { HttpError } from '../http/errors.js';
-import { Folder, Plan, Tags, User, type PlanConditions } from '../models/index.js';
+import { Case, Folder, Plan, Tags, User, type PlanConditions } from '../models/index.js';
 import { folderPath } from '../services/cases.js';
-import { getPlan, listPlans, planCases } from '../services/plans.js';
+import { inWrite } from '../services/context.js';
+import {
+  createPlan,
+  getPlan,
+  listPlans,
+  planCases,
+  resolvePlan,
+  updatePlan,
+  updatePlanCases,
+} from '../services/plans.js';
+import { assertNotArchived } from '../services/projects.js';
 import { briefRow } from './caseTools.js';
 import { caseNames } from './names.js';
-import { addTool, archivedRefusal, checkVisible, id, page, paging, type Caller } from './tool.js';
+import { addTool, archivedRefusal, checkVisible, checkWritable, id, page, paging, type Caller } from './tool.js';
 
 /** The plan, or a refusal that doesn't tell whether it exists. */
 async function visiblePlan(caller: Caller, planId: number): Promise<Plan> {
@@ -43,6 +53,21 @@ async function describer(projectId: number, asked: PlanConditions[]) {
   });
   return { paths, conditions };
 }
+
+/** Refuses cases that are deleted or in another project; the service takes deleted ones, for lists that have them. */
+async function checkCases(projectId: number, caseIds: number[]): Promise<void> {
+  const found = await Case.findAll({
+    where: { id: caseIds },
+    attributes: ['id'],
+    include: [{ model: Folder, where: { projectId }, attributes: [] }],
+  });
+  const here = new Set(found.map((c) => c.id));
+  const missing = [...new Set(caseIds)].filter((caseId) => !here.has(caseId));
+  if (missing.length > 0)
+    throw new HttpError(400, `These cases are not in project ${projectId}: ${missing.join(', ')}.`);
+}
+
+const caseIds = z.array(id).max(1000);
 
 export function addPlanTools(server: McpServer, caller: Caller): void {
   addTool(
@@ -103,6 +128,71 @@ export function addPlanTools(server: McpServer, caller: Caller): void {
         ...counts,
         cases: matched.slice(offset, offset + limit).map((c) => ({ ...briefRow(c), queryIds: c.origins })),
       };
+    }
+  );
+
+  const saved = async ({ id: planId, title }: Plan) => ({
+    id: planId,
+    title,
+    caseCount: (await resolvePlan(planId)).length,
+  });
+
+  addTool(
+    server,
+    'create_plan',
+    {
+      description:
+        "Creates a test plan with a fixed list of up to 1000 cases of the project; update_plan adds more. Repeating a call makes a second plan, so look in list_plans first when an answer got lost. Needs the project's owner, manager or developer role.",
+      input: z.strictObject({
+        projectId: id,
+        title: z.string(),
+        description: z.string().optional(),
+        caseIds: caseIds.min(1),
+      }),
+      readOnly: false,
+    },
+    async ({ projectId, title, description, caseIds: chosen }) => {
+      await checkWritable(caller, projectId);
+      await checkCases(projectId, chosen);
+      const plan = await inWrite(caller.req, async (ctx) => {
+        await assertNotArchived(ctx, projectId);
+        return createPlan(ctx, projectId, { title, description, queries: [{ kind: 'list', caseIds: chosen }] });
+      });
+      return saved(plan);
+    }
+  );
+
+  addTool(
+    server,
+    'update_plan',
+    {
+      description:
+        "Changes a test plan's title or description, puts cases on its fixed list, or takes them off. What you leave out stays. A case that is in the plan because of a folder or condition can't be taken off. Needs the project's owner, manager or developer role.",
+      input: z.strictObject({
+        planId: id,
+        title: z.string().optional(),
+        description: z.string().optional(),
+        addCaseIds: caseIds.default([]),
+        removeCaseIds: caseIds.default([]),
+      }),
+      readOnly: false,
+      overwrites: true,
+    },
+    async ({ planId, title, description, addCaseIds, removeCaseIds }) => {
+      const { projectId } = await visiblePlan(caller, planId);
+      await checkWritable(caller, projectId);
+      if (title === undefined && description === undefined && !addCaseIds.length && !removeCaseIds.length) {
+        throw new HttpError(400, 'Give at least one field to change.');
+      }
+      const both = addCaseIds.find((caseId) => removeCaseIds.includes(caseId));
+      if (both) throw new HttpError(400, `Case ${both} is in both addCaseIds and removeCaseIds.`);
+      await checkCases(projectId, addCaseIds);
+      const plan = await inWrite(caller.req, async (ctx) => {
+        await assertNotArchived(ctx, projectId);
+        await updatePlanCases(ctx, planId, addCaseIds, removeCaseIds);
+        return updatePlan(ctx, planId, { title, description });
+      });
+      return saved(plan);
     }
   );
 }
