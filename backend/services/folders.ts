@@ -67,6 +67,12 @@ export async function updateFolder(
   if (!folder) throw new HttpError(404, 'Folder not found');
   const { name, detail, parentFolderId } = body;
   await checkParent(ctx, parentFolderId, folder.projectId);
+  if (parentFolderId) {
+    const where = { projectId: folder.projectId };
+    const folders = await Folder.findAll({ where, attributes: ['id', 'parentFolderId'], transaction });
+    if (descendantFolderIds(folders, [folderId]).includes(parentFolderId))
+      throw new HttpError(400, 'A folder cannot be inside itself');
+  }
   const before = snapshot(folder);
   // name is cast: legacy passes a missing or null name through to the DB (500), not a 400
   await folder.update({ name: name as string, detail, parentFolderId }, { transaction });
