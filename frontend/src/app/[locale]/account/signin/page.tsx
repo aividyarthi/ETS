@@ -20,6 +20,8 @@ export default async function Page({ params }: PageType) {
   const ssoEnabled = await fetchSSOEnabled();
   const signupOpen = await fetchSignupOpen();
   const t = await getTranslations('Auth');
+  const tc = await getTranslations('Case');
+  const ts = await getTranslations('RunCaseStatus');
   const messages = {
     title: t('signin'),
     linkTitle: t('or_signup'),
@@ -39,6 +41,12 @@ export default async function Page({ params }: PageType) {
     signupError: t('signup_error'),
     signinError: t('signin_error'),
     signupClosed: t('signup_closed'),
+    showPassword: t('show_password'),
+    expectedResult: tc('expected_result'),
+    expected: t('signin_expected'),
+    untested: ts('untested'),
+    passed: ts('passed'),
+    failed: ts('failed'),
   };
   return (
     <>
