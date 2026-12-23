@@ -19,6 +19,7 @@ import type { Id } from '../http/types.js';
 import { Attachment, Case, CaseStep, Folder, RunCase, Step } from '../models/index.js';
 import { contentDisposition, toSafeFileName } from '../config/contentDisposition.js';
 import { automationStatus, priorities, templates, testRunStatus, testTypes } from '../config/enums.js';
+import { recordTogether } from '../services/audit.js';
 import { inWrite } from '../services/context.js';
 import * as service from '../services/cases.js';
 import { tagInclude } from '../services/cases.js';
@@ -262,7 +263,9 @@ export class CasesController extends Controller {
       if (body.caseIds.length === 0) throw new HttpError(400, { error: 'caseIds must not be empty' });
       try {
         const diffs = await inWrite(req, async (ctx) => {
-          const result = await service.bulkEditCases(ctx, projectId, body.caseIds, body.changes);
+          const result = await recordTogether(ctx, (held) =>
+            service.bulkEditCases(held, projectId, body.caseIds, body.changes)
+          );
           // rolls the preview back, so it runs exactly the code the save runs
           if (dryRun) throw new DryRun(result);
           return result;

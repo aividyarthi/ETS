@@ -64,12 +64,7 @@ export default function CaseMoveDialog({
           <p>
             {testCaseIds.length} {messages.casesSelected}
           </p>
-          <FolderSelect
-            projectId={projectId}
-            label={messages.chooseFolder}
-            value={targetFolderId}
-            onChange={setTargetFolderId}
-          />
+          <FolderSelect label={messages.chooseFolder} value={targetFolderId} onChange={setTargetFolderId} />
         </ModalBody>
         <ModalFooter>
           <Button variant="light" size="sm" onPress={onCancel}>

@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 import FoldersPane from './FoldersPane';
+import FoldersProvider from './FoldersProvider';
 import ResizablePanes from '@/components/ResizablePane';
 
 export default async function FoldersLayout({
@@ -28,12 +29,14 @@ export default async function FoldersLayout({
   };
 
   return (
-    <ResizablePanes
-      minLeftWidth={15}
-      minRightWidth={40}
-      defaultLeftWidth={20}
-      leftPane={<FoldersPane projectId={projectId} messages={messages} locale={locale} />}
-      rightPane={children}
-    />
+    <FoldersProvider>
+      <ResizablePanes
+        minLeftWidth={15}
+        minRightWidth={40}
+        defaultLeftWidth={20}
+        leftPane={<FoldersPane projectId={projectId} messages={messages} locale={locale} />}
+        rightPane={children}
+      />
+    </FoldersProvider>
   );
 }

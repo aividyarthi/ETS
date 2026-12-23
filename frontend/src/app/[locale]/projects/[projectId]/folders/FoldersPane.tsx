@@ -1,16 +1,17 @@
 'use client';
-import { useState, useEffect, useContext } from 'react';
+import { useState, useEffect, useContext, useMemo } from 'react';
 import { Button } from '@heroui/react';
 import { Layers, Plus } from 'lucide-react';
 import { Tree } from 'react-arborist';
 import FolderDialog from './FolderDialog';
 import FolderItem from './FolderItem';
+import { FoldersContext } from './FoldersProvider';
 import { fetchFolders, createFolder, updateFolder, deleteFolder } from './foldersControl';
 import { usePathname, useRouter } from '@/src/i18n/routing';
 import { TokenContext } from '@/utils/TokenProvider';
 import useGetCurrentIds from '@/utils/useGetCurrentIds';
 import DeleteConfirmDialog from '@/components/DeleteConfirmDialog';
-import { FolderType, FoldersMessages, TreeNodeData } from '@/types/folder';
+import { FolderType, FoldersMessages } from '@/types/folder';
 import { logError } from '@/utils/errorHandler';
 import { buildFolderTree } from '@/utils/buildFolderTree';
 import { emitMoveEvent, onCasesChanged } from '@/utils/testCaseMoveEvent';
@@ -26,7 +27,8 @@ export default function FoldersPane({ projectId, messages, locale }: Props) {
   const router = useRouter();
   const pathname = usePathname();
   const context = useContext(TokenContext);
-  const [treeData, setTreeData] = useState<TreeNodeData[]>([]);
+  const { folders, setFolders } = useContext(FoldersContext);
+  const treeData = useMemo(() => buildFolderTree(folders), [folders]);
   const projectTotal = treeData.reduce((sum, node) => sum + (node.caseCount ?? 0), 0);
   const isAllSelected = pathname.startsWith(`/projects/${projectId}/folders/all/`);
   const [selectedFolder, setSelectedFolder] = useState<FolderType | null>(null);
@@ -42,10 +44,9 @@ export default function FoldersPane({ projectId, messages, locale }: Props) {
       }
       try {
         const fetchedFolders: FolderType[] = await fetchFolders(context.token.access_token, Number(projectId));
-        const tree = buildFolderTree(fetchedFolders);
-        setTreeData(tree);
+        setFolders(fetchedFolders);
 
-        if (tree.length === 0) {
+        if (buildFolderTree(fetchedFolders).length === 0) {
           return;
         }
 
@@ -62,19 +63,19 @@ export default function FoldersPane({ projectId, messages, locale }: Props) {
     }
 
     fetchDataEffect();
-  }, [context, folderId, locale, pathname, projectId, router]);
+  }, [context, folderId, locale, pathname, projectId, router, setFolders]);
 
   // counts change when cases are created, deleted, moved or copied in the table
   useEffect(
     () =>
       onCasesChanged(async () => {
         try {
-          setTreeData(buildFolderTree(await fetchFolders(context.token.access_token, Number(projectId))));
+          setFolders(await fetchFolders(context.token.access_token, Number(projectId)));
         } catch (error: unknown) {
           logError('Error fetching folders:', error);
         }
       }),
-    [context, projectId]
+    [context, projectId, setFolders]
   );
 
   const openDialogForCreate = (folderId: number | null = null) => {
@@ -95,9 +96,7 @@ export default function FoldersPane({ projectId, messages, locale }: Props) {
     } else {
       await createFolder(context.token.access_token, name, detail, projectId, parentFolderId);
     }
-    const fetchedFolders: FolderType[] = await fetchFolders(context.token.access_token, Number(projectId));
-    const tree = buildFolderTree(fetchedFolders);
-    setTreeData(tree);
+    setFolders(await fetchFolders(context.token.access_token, Number(projectId)));
     closeDialog();
   };
 
@@ -123,9 +122,7 @@ export default function FoldersPane({ projectId, messages, locale }: Props) {
   const onConfirm = async () => {
     if (deleteFolderId) {
       await deleteFolder(context.token.access_token, deleteFolderId);
-      const fetchedFolders: FolderType[] = await fetchFolders(context.token.access_token, Number(projectId));
-      const tree = buildFolderTree(fetchedFolders);
-      setTreeData(tree);
+      setFolders(await fetchFolders(context.token.access_token, Number(projectId)));
       router.push(`/projects/${projectId}/folders`, { locale });
       closeDeleteConfirmDialog();
     }
