@@ -1,6 +1,6 @@
 import { automationStatus, priorities, testTypes } from '../config/enums.js';
 import { HttpError } from '../http/errors.js';
-import type { ImportSheet } from './importFile.js';
+import { cleanText, type ImportSheet } from './importFile.js';
 
 /** What a column can become, with its name on screen. */
 const FIELDS = {
@@ -84,7 +84,7 @@ const refuse = (error: string) => new HttpError(400, { error });
 
 /** The different non-empty values of a column, in file order. */
 export function columnValues(sheet: ImportSheet, index: number): string[] {
-  return [...new Set(sheet.rows.map((r) => r.cells[index].trim()).filter(Boolean))];
+  return [...new Set(sheet.rows.map((r) => cleanText(r.cells[index])).filter(Boolean))];
 }
 
 function matchColumns(sheet: ImportSheet, saved: ImportSettings | null): ImportSettings['columns'] {

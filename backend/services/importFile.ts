@@ -15,6 +15,17 @@ const MAX_ROWS = 5000;
 // one stray cell in the last column would make every row 16,384 cells wide
 const MAX_COLUMNS = 200;
 
+/** The two columns in front of a CSV of failed rows. */
+export const IMPORT_ROW = 'Import row';
+export const IMPORT_ERROR = 'Import error';
+
+/** Excel runs text that starts like this as a formula; a leading ' stops it. `unguarded` takes the ' off again. */
+export const guarded = (text: string) => (/^'*[=+\-@\t\r]/.test(text) ? `'${text}` : text);
+const unguarded = (text: string) => text.replace(/^'(?='*[=+\-@\t\r])/, '');
+
+/** The form text is compared and saved in. */
+export const cleanText = (text: string) => text.replace(/\r\n?/g, '\n').trim();
+
 type RawRow = { row: number; cells: string[] };
 
 const refuse = (error: string) => new HttpError(400, { error });
@@ -37,6 +48,10 @@ function toSheet(name: string, all: RawRow[]): ImportSheet | null {
   if (!header) return null;
   if (rows.length > MAX_ROWS) {
     throw refuse(`Sheet "${name}" has ${rows.length.toLocaleString('en')} rows. The limit is 5,000 rows per sheet.`);
+  }
+  // only our own CSV of failed rows has these: elsewhere a leading ' is the person's own
+  if (header.cells.some((c) => c.trim() === IMPORT_ERROR)) {
+    for (const r of [header, ...rows]) r.cells = r.cells.map(unguarded);
   }
   let width = 0;
   for (const { cells } of [header, ...rows]) {
