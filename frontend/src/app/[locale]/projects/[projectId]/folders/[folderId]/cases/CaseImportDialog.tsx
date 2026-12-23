@@ -87,7 +87,7 @@ export default function CaseImportDialog({
     [messages, priorityMessages, testTypeMessages]
   );
 
-  const run = async (work: () => Promise<void>) => {
+  const run = async (work: () => Promise<void>, failed = context.toastMessages.actionFailed) => {
     setIsBusy(true);
     setError(null);
     try {
@@ -96,7 +96,7 @@ export default function CaseImportDialog({
       logError('Error importing cases', e);
       const refused = e instanceof Error && e.cause !== undefined;
       setError({
-        reason: refused ? e.message : context.toastMessages.actionFailed,
+        reason: refused ? e.message : failed,
         isStale: refused && e.cause === 409,
       });
     } finally {
@@ -141,7 +141,7 @@ export default function CaseImportDialog({
       setResult(await confirmImport(jwt, folderId, file, settings, preview.fingerprint, skip));
       setStep('result');
       onImported();
-    });
+    }, text.maybe_saved);
 
   const back = (to: 'file' | 'match') => {
     setError(null);

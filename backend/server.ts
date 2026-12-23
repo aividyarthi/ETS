@@ -40,7 +40,10 @@ app.use(cors(corsOptions));
 
 // enable json middleware
 // a NUL character in any text would fail the save with a 500, or be stored as a visible \0
-app.use(express.json({ reviver: (_key, value) => (typeof value === 'string' ? withoutNul(value) : value) }));
+// 1 MB: a long case with all its steps passes the default 100 KB
+app.use(
+  express.json({ limit: '1mb', reviver: (_key, value) => (typeof value === 'string' ? withoutNul(value) : value) })
+);
 
 // Express 5 leaves req.body undefined when no body was parsed (Express 4 used {}).
 // Keep the Express 4 behavior so route handlers that destructure req.body keep working.

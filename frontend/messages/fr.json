@@ -383,6 +383,7 @@
       "row": "Row {row}",
       "import_count": "Import ({count})",
       "preview_again": "Preview again",
+      "maybe_saved": "No answer came back, so the cases may already be saved. Close this and check the case list before importing again.",
       "created": "Created: {count}",
       "updated": "Updated: {count}",
       "left_out": "Left out by you: {count}",
