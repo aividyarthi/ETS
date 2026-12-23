@@ -46,10 +46,10 @@ export function checkAuditReader(user: User): void {
   if (!isAuditor(user)) checkAdmin(user);
 }
 
-/** The projects an auditor was added to, without deleted ones. */
+/** The projects an auditor was added to, archived ones included. */
 export async function auditorProjectIds(user: User): Promise<number[]> {
   const include = [{ model: Member, attributes: [], where: { userId: user.id } }];
-  return (await Project.findAll({ attributes: ['id'], include })).map((p) => p.id);
+  return (await Project.findAll({ attributes: ['id'], include, paranoid: false })).map((p) => p.id);
 }
 
 /** Legacy verifyAdmin: only the administrator role passes. */
@@ -93,6 +93,8 @@ async function hasRole(level: 'developer' | 'reporter' | 'visible', projectId: I
   const project = (await Project.findOne({
     where: { id: projectId },
     include: [{ model: Member, where: { userId }, required: false }],
+    // an archived project is closed to its team, but its auditors read on
+    paranoid: !isAuditor(user),
   })) as ProjectWithMembers | null;
   if (!project) return false;
   // public status, ownership and the project role give an auditor nothing
@@ -106,7 +108,10 @@ async function hasRole(level: 'developer' | 'reporter' | 'visible', projectId: I
   return allowed.some((uid) => member.role === roleIndex(uid));
 }
 
-/** The caller may see the project (public, owner or member; an auditor only as a member); a missing or deleted project fails. */
+/**
+ * The caller may see the project (public, owner or member; an auditor only as a member). A missing project fails, and so
+ * does an archived one, except for its auditors.
+ */
 export async function canSeeProject(user: User, projectId: number): Promise<boolean> {
   return hasRole('visible', projectId, user);
 }
@@ -129,13 +134,12 @@ async function projectOfFolder(req: express.Request) {
 }
 
 // A deleted case (and its deleted folder) still resolves, so it stays readable in its runs; writes 404 in the services.
-// The project stays paranoid: a deleted project's cases are unreachable.
 async function projectOfCase(req: express.Request) {
   const testCase = (await Case.findByPk(idFrom(req, 'caseId'), {
     paranoid: false,
-    include: { model: Folder, paranoid: false, include: [Project] },
-  })) as (Case & { Folder?: Folder & { Project?: Project } }) | null;
-  const projectId = testCase && testCase.Folder && testCase.Folder.Project && testCase.Folder.Project.id;
+    include: { model: Folder, paranoid: false },
+  })) as (Case & { Folder?: Folder }) | null;
+  const projectId = testCase && testCase.Folder && testCase.Folder.projectId;
   if (!projectId) throw new HttpError(404, 'failed to find projectId');
   return projectId;
 }

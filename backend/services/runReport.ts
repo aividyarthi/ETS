@@ -42,7 +42,7 @@ export async function loadRunReport(
   const transaction = from?.transaction;
   const [payload, project, created] = await Promise.all([
     signed ? (signed.payload as SignOffPayload) : livePayload(run),
-    Project.findByPk(run.projectId, { attributes: ['name'], transaction }),
+    Project.findByPk(run.projectId, { attributes: ['name'], paranoid: false, transaction }),
     AuditEvent.findOne({ where: { entityType: 'run', entityId: run.id, action: 'run.create' }, attributes: ['actorLabel'], transaction }),
   ]);
   return {

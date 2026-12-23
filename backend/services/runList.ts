@@ -73,7 +73,7 @@ export async function loadRunList(projectId: number, from: string, to: string, g
   // before the snapshot: a run made after this moment may be missing, never one from well before it
   const generatedAt = new Date();
   return sequelize.transaction({ isolationLevel: Transaction.ISOLATION_LEVELS.REPEATABLE_READ }, async (transaction) => {
-    const project = await Project.findByPk(projectId, { attributes: ['name'], transaction });
+    const project = await Project.findByPk(projectId, { attributes: ['name'], paranoid: false, transaction });
     const runs = await sequelize.query<ListedRun>(LIST_SQL, {
       replacements: { projectId, from, to }, type: QueryTypes.SELECT, transaction,
     });

@@ -54,7 +54,7 @@ export class ProjectsController extends Controller {
         return Project.findAll({ where: { ...own, deletedAt: { [Op.ne]: null } }, paranoid: false });
       }
       if (onlyUserProjects === 'true') return Project.findAll({ where: { userId } });
-      if (isAuditor(user)) return Project.findAll({ where: { id: await auditorProjectIds(user) } });
+      if (isAuditor(user)) return Project.findAll({ where: { id: await auditorProjectIds(user) }, paranoid: false });
       return Project.findAll({
         include: [{ model: Member, attributes: [], where: { userId }, required: false }],
         where: {
@@ -68,7 +68,8 @@ export class ProjectsController extends Controller {
   @Security('jwt', ['visible:projectId'])
   public async getProject(@Path() projectId: Id): Promise<ProjectWithFolders> {
     return guard(INTERNAL, async () => {
-      const project = await Project.findByPk(projectId, { include: [{ model: Folder }] });
+      // paranoid: false finds an archived project; the access check decided who may see it
+      const project = await Project.findByPk(projectId, { include: [{ model: Folder }], paranoid: false });
       if (!project) throw new HttpError(404, 'Project not found');
       return project as unknown as ProjectWithFolders;
     });

@@ -78,7 +78,8 @@ export class MembersController extends Controller {
       const include = [{ model: User, attributes: userAttributes }];
       const members = (await Member.findAll({ where: { projectId }, include })) as unknown as MemberWithUser[];
       if (includeOwner !== 'true') return members;
-      const project = (await Project.findByPk(projectId, { include })) as (Project & { User?: MemberUser }) | null;
+      // paranoid: false finds an archived project; the access check decided who may see it
+      const project = (await Project.findByPk(projectId, { include, paranoid: false })) as (Project & { User?: MemberUser }) | null;
       if (!project?.User || members.some((m) => m.userId === project.userId)) return members;
       const owner: OwnerRow = {
         id: `owner-${project.userId}`,
