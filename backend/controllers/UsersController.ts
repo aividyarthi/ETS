@@ -72,19 +72,16 @@ export class UsersController extends Controller {
     return guard(INTERNAL, async () => ({ open: (await User.count()) === 0 }));
   }
 
-  /** Active users matching the text, minus the caller and the project's members (max 7). Not for auditors. */
+  /** Active users matching the text, minus the caller and the project's members (max 7). For the project's managers. */
   @Get('search')
-  @Security('jwt')
+  @Security('jwt', ['manager:projectId'])
   public async search(
     @Request() req: express.Request,
-    @Query() projectId?: Id,
+    @Query() projectId: Id,
     @Query() search?: string
   ): Promise<UserSummary[]> {
     return guard(INTERNAL, async () => {
-      if (isAuditor(me(req))) throw new HttpError(403, { error: 'Forbidden' });
-      if (projectId === undefined || !search) {
-        throw new HttpError(400, { error: 'projectId and search text are required' });
-      }
+      if (!search) throw new HttpError(400, { error: 'projectId and search text are required' });
       const members = await Member.findAll({ where: { projectId }, attributes: ['userId'] });
       const excludeIds = [...members.map((m) => m.userId), me(req).id];
       return User.findAll({

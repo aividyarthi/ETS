@@ -16,7 +16,7 @@ import {
 } from '@tsoa/runtime';
 import { HttpError, guard } from '../http/errors.js';
 import type { Id } from '../http/types.js';
-import { Attachment, Case, Folder, RunCase, Step } from '../models/index.js';
+import { Attachment, Case, CaseStep, Folder, RunCase, Step } from '../models/index.js';
 import { contentDisposition, toSafeFileName } from '../config/contentDisposition.js';
 import { automationStatus, priorities, templates, testRunStatus, testTypes } from '../config/enums.js';
 import { inWrite } from '../services/context.js';
@@ -170,7 +170,7 @@ export class CasesController extends Controller {
           { model: Folder, attributes: ['name'] },
         ],
         where: { folderId },
-        order: [['id', 'ASC']],
+        order: [['id', 'ASC'], [Step, CaseStep, 'stepNo', 'ASC'], [Step, 'id', 'ASC']],
         raw: true,
       })) as unknown as RawExportRow[];
       if (rows.length === 0) throw new HttpError(404, 'No cases found');
