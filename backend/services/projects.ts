@@ -1,5 +1,8 @@
+import { Op } from 'sequelize';
+import { auditorProjectIds, isAuditor } from '../auth/access.js';
+import { sequelize } from '../db.js';
 import { HttpError } from '../http/errors.js';
-import { Project } from '../models/index.js';
+import { Member, Project, type User } from '../models/index.js';
 import { record, recordChanges, snapshot } from './audit.js';
 import type { WriteContext } from './context.js';
 
@@ -7,6 +10,18 @@ export interface ProjectFields {
   name?: string | null;
   detail?: string | null;
   isPublic?: boolean | null;
+}
+
+/** Public, owned and member projects; for an auditor its member projects, archived ones included. */
+export async function visibleProjects(user: User): Promise<Project[]> {
+  if (isAuditor(user)) return Project.findAll({ where: { id: await auditorProjectIds(user) }, paranoid: false });
+  const userId = user.id;
+  return Project.findAll({
+    include: [{ model: Member, attributes: [], where: { userId }, required: false }],
+    where: {
+      [Op.or]: [{ isPublic: true }, { userId }, sequelize.where(sequelize.col('Members.userId'), userId)],
+    },
+  });
 }
 
 // name and isPublic are cast: legacy passes a missing or null value through to the DB (500), not a 400

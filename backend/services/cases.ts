@@ -189,7 +189,10 @@ function ownerWhere(csv: string | undefined): WhereOptions<Case> {
 }
 
 /** Folder names from the root down to the folder; stops on a parentFolderId cycle. */
-export function folderPath(byId: Map<number, Folder>, folderId: number): string[] {
+export function folderPath(
+  byId: Map<number, Pick<Folder, 'id' | 'name' | 'parentFolderId'>>,
+  folderId: number
+): string[] {
   const path: string[] = [];
   const seen = new Set<number>();
   for (let f = byId.get(folderId); f && !seen.has(f.id); f = byId.get(f.parentFolderId ?? -1)) {

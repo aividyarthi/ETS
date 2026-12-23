@@ -116,6 +116,11 @@ export async function canSeeProject(user: User, projectId: number): Promise<bool
   return hasRole('visible', projectId, user);
 }
 
+/** The caller may change the project's cases and plans: owner, manager or developer. False for an archived project. */
+export async function canEditProject(user: User, projectId: number): Promise<boolean> {
+  return hasRole('developer', projectId, user);
+}
+
 // Legacy manager checks: owner, or a member with the manager role (separate member query).
 async function isManager(project: Project, user: User) {
   if (isAuditor(user)) return false;
