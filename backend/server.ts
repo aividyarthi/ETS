@@ -10,6 +10,7 @@ import helmet from 'helmet';
 import { RegisterRoutes } from './routes.js';
 import { errorHandler } from './http/errors.js';
 import { sequelize } from './db.js';
+import { withoutNul } from './services/importFile.js';
 import { FRONTEND_ORIGIN, IS_PROD, TRUST_PROXY, secretKeyProblem, trustProxyProblem } from './config/config.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -38,7 +39,8 @@ const corsOptions = {
 app.use(cors(corsOptions));
 
 // enable json middleware
-app.use(express.json());
+// a NUL character in any text would fail the save with a 500, or be stored as a visible \0
+app.use(express.json({ reviver: (_key, value) => (typeof value === 'string' ? withoutNul(value) : value) }));
 
 // Express 5 leaves req.body undefined when no body was parsed (Express 4 used {}).
 // Keep the Express 4 behavior so route handlers that destructure req.body keep working.

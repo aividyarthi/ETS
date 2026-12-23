@@ -149,6 +149,7 @@ export default function BulkEditDialog({
       variant="bordered"
       label={label}
       selectionMode="multiple"
+      listboxProps={{ escapeKeyBehavior: 'none' }} // Esc closes the list; by default it also clears the picks
       items={tags}
       selectedKeys={(changes[key] ?? []).map(String)}
       onSelectionChange={(keys) => {

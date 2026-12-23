@@ -156,4 +156,4 @@ function cellText(cell: XLSX.CellObject): string {
 }
 
 // PostgreSQL can't store a NUL character
-const withoutNul = (text: string) => text.replaceAll('\0', '');
+export const withoutNul = (text: string) => text.replaceAll('\0', '');
