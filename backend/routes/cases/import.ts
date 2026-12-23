@@ -9,7 +9,7 @@ import { inWrite } from '../../services/context.js';
 import { importCases, type ImportedCase } from '../../services/cases.js';
 import { sequelize } from '../../db.js';
 import { HttpError } from '../../http/errors.js';
-import { describeColumns, importProjectId, planImport, savedSettings } from '../../services/caseImport.js';
+import { applyImport, describeColumns, importProjectId, planImport, savedSettings } from '../../services/caseImport.js';
 import { readImportFile, type ImportSheet } from '../../services/importFile.js';
 import { checkSettings, suggestSettings } from '../../services/importMatch.js';
 import { failedRowsCsv, parseRows } from '../../services/importRows.js';
@@ -57,13 +57,15 @@ function rowError(row: Row, index: number): string | null {
   return null;
 }
 
+type OldImportCase = Omit<ImportedCase, 'folderId'>;
+
 /** Validate the sheet rows; consecutive rows with the same title are one case's steps. */
-export function parseImportRows(rows: Row[]): { error: string } | { cases: ImportedCase[] } {
+export function parseImportRows(rows: Row[]): { error: string } | { cases: OldImportCase[] } {
   for (const [index, row] of rows.entries()) {
     const error = rowError(row, index);
     if (error) return { error };
   }
-  const cases: ImportedCase[] = [];
+  const cases: OldImportCase[] = [];
   for (const row of rows) {
     const title = String(row.title).trim();
     const step = { step: (row.step as string) || '', result: (row.expectedStepResult as string) || '' };
@@ -113,7 +115,8 @@ router.post('/import', signedIn(false), requireAccess('developer', 'folderId'), 
   if ('error' in parsed) return res.status(400).json({ error: parsed.error });
 
   try {
-    return res.json(await inWrite(req, (ctx) => importCases(ctx, Number(folderId), parsed.cases)));
+    const cases = parsed.cases.map((c) => ({ ...c, folderId: Number(folderId) }));
+    return res.json(await inWrite(req, (ctx) => importCases(ctx, cases)));
   } catch (error) {
     console.error(error);
     return res.status(500).json({ error: 'Internal server error' });
@@ -152,6 +155,15 @@ function readCases(req: express.Request) {
   return { sheet, settings, hash, parsed: parseRows(sheet, settings) };
 }
 
+/** The first rows of the cases the person unticked. */
+function skippedRows(req: express.Request): number[] {
+  const skip = jsonField(req, 'skip');
+  if (!Array.isArray(skip) || !skip.every((row) => Number.isInteger(row))) {
+    throw new HttpError(400, { error: 'skip must be a list of row numbers' });
+  }
+  return skip;
+}
+
 function jsonField(req: express.Request, name: string): unknown {
   try {
     return JSON.parse(req.body?.[name]);
@@ -180,6 +192,18 @@ router.post('/import/preview', importAccess, async (req: express.Request, res: e
     planImport(transaction, projectId, folderId, parsed, hash, settings)
   );
   res.json({ ...plan, failedCsv: failedRowsCsv(sheet, plan.failures) });
+});
+
+router.post('/import/confirm', importAccess, async (req: express.Request, res: express.Response) => {
+  const { sheet, settings, hash, parsed } = readCases(req);
+  const skip = skippedRows(req);
+  const folderId = Number(req.query.folderId);
+  const projectId = await importProjectId(folderId);
+  const file = { name: req.file?.originalname ?? '', hash, sheet };
+  const result = await inWrite(req, (ctx) =>
+    applyImport(ctx, projectId, folderId, parsed, file, settings, String(req.body?.fingerprint), skip)
+  );
+  res.json({ ...result, failures: parsed.failures, failedCsv: failedRowsCsv(sheet, parsed.failures) });
 });
 
 export default router;

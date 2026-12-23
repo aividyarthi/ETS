@@ -11,6 +11,9 @@ export interface ImportSheet {
   rows: { row: number; cells: string[] }[];
 }
 
+/** What a CSV's only sheet is called. */
+export const CSV_SHEET = 'CSV';
+
 const MAX_ROWS = 5000;
 // one stray cell in the last column would make every row 16,384 cells wide
 const MAX_COLUMNS = 200;
@@ -38,7 +41,7 @@ const isEmpty = (cell: string | undefined) => !cell?.trim();
 export function readImportFile(buffer: Buffer, fileName: string): ImportSheet[] {
   const extension = path.extname(fileName).toLowerCase();
   let raw: { name: string; rows: RawRow[] }[];
-  if (extension === '.csv') raw = [{ name: 'CSV', rows: csvRows(buffer) }];
+  if (extension === '.csv') raw = [{ name: CSV_SHEET, rows: csvRows(buffer) }];
   else if (extension === '.xlsx' || extension === '.xls') raw = excelSheets(buffer);
   else throw refuse('Choose an Excel (.xlsx, .xls) or CSV file');
   const sheets = raw.flatMap(({ name, rows }) => toSheet(name, rows) ?? []);

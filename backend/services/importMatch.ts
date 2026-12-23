@@ -1,6 +1,6 @@
 import { automationStatus, priorities, testTypes } from '../config/enums.js';
 import { HttpError } from '../http/errors.js';
-import { cleanText, type ImportSheet } from './importFile.js';
+import { cleanText, CSV_SHEET, type ImportSheet } from './importFile.js';
 
 /** What a column can become, with its name on screen. */
 const FIELDS = {
@@ -36,6 +36,10 @@ export interface ImportSettings {
   folderSplit: (typeof FOLDER_SPLITS)[number];
   stepSplit: (typeof STEP_SPLITS)[number];
 }
+
+/** What a project remembers. A split is there only once a file had something to split. */
+export type SavedSettings = Omit<ImportSettings, 'folderSplit' | 'stepSplit'> &
+  Partial<Pick<ImportSettings, 'folderSplit' | 'stepSplit'>>;
 
 const HEADER_ALIASES: Record<string, ImportField> = {
   key: 'key',
@@ -87,9 +91,12 @@ export function columnValues(sheet: ImportSheet, index: number): string[] {
   return [...new Set(sheet.rows.map((r) => cleanText(r.cells[index])).filter(Boolean))];
 }
 
-function matchColumns(sheet: ImportSheet, saved: ImportSettings | null): ImportSettings['columns'] {
+// our own export names only the last folder of the path, next to the folder's id
+const isOwnExport = (headers: string[]) => headers.some((h) => plain(h) === 'folderid');
+
+function matchColumns(sheet: ImportSheet, saved: SavedSettings | null): ImportSettings['columns'] {
   const remembered = new Map(saved?.columns.map((c) => [plain(c.header), c.field]));
-  const ownExport = sheet.headers.some((h) => plain(h) === 'folderid');
+  const ownExport = isOwnExport(sheet.headers);
   const used = new Set<ImportField>();
   return sheet.headers.map((header) => {
     let field =
@@ -97,7 +104,7 @@ function matchColumns(sheet: ImportSheet, saved: ImportSettings | null): ImportS
       own(HEADER_ALIASES, plain(header)) ??
       own(HEADER_ALIASES, plain(withoutBrackets(header))) ??
       'skip';
-    // our own export names only the last folder of the path: matching it would make Login > Login
+    // matching it would make Login > Login
     if (ownExport && field === 'folder') field = 'skip';
     if (field !== 'description' && used.has(field)) field = 'skip';
     used.add(field);
@@ -105,7 +112,7 @@ function matchColumns(sheet: ImportSheet, saved: ImportSettings | null): ImportS
   });
 }
 
-function pickSheet(sheets: ImportSheet[], saved: ImportSettings | null, name?: string): ImportSheet {
+function pickSheet(sheets: ImportSheet[], saved: SavedSettings | null, name?: string): ImportSheet {
   if (name !== undefined) {
     const chosen = sheets.find((s) => s.name === name);
     if (!chosen) throw refuse(`The file has no sheet "${name}"`);
@@ -118,9 +125,10 @@ function pickSheet(sheets: ImportSheet[], saved: ImportSettings | null, name?: s
   );
 }
 
-function matchFolderSplit(values: string[], saved: ImportSettings | null): ImportSettings['folderSplit'] {
+function matchFolderSplit(values: string[], saved: SavedSettings | null): ImportSettings['folderSplit'] {
   const has = (split: string) => values.some((v) => v.includes(split));
-  if (saved && (saved.folderSplit === null || has(saved.folderSplit))) return saved.folderSplit;
+  const chosen = saved?.folderSplit;
+  if (chosen === null || (chosen && has(chosen))) return chosen;
   // "/" is never guessed: it also turns up inside names
   return has(' > ') ? ' > ' : has(' - ') ? ' - ' : null;
 }
@@ -128,7 +136,7 @@ function matchFolderSplit(values: string[], saved: ImportSettings | null): Impor
 /** The settings the matching screen starts with: what the project used before, then guesses. */
 export function suggestSettings(
   sheets: ImportSheet[],
-  saved: ImportSettings | null,
+  saved: SavedSettings | null,
   sheetName?: string
 ): ImportSettings {
   const sheet = pickSheet(sheets, saved, sheetName);
@@ -154,6 +162,28 @@ export function suggestSettings(
     folderSplit: matchFolderSplit(valuesOf('folder'), saved),
     // with a result per step, each row is one step already
     stepSplit: columns.some((c) => c.field === 'stepResult') ? 'none' : (saved?.stepSplit ?? 'numbered'),
+  };
+}
+
+/** What to save after an import: this file's matching on top of what earlier files left. */
+export function rememberSettings(saved: SavedSettings | null, used: ImportSettings, sheet: ImportSheet): SavedSettings {
+  const ownExport = isOwnExport(used.columns.map((c) => c.header));
+  // that Skip is about our export, not about the header "folder" in other files
+  const learned = used.columns.filter((c) => !(ownExport && plain(c.header) === 'folder'));
+  const headers = new Set(learned.map((c) => plain(c.header)));
+  const folders = used.columns.findIndex((c) => c.field === 'folder');
+  const splittable =
+    used.folderSplit !== null || (folders >= 0 && columnValues(sheet, folders).some((v) => / > | - /.test(v)));
+  const matched = (field: ImportField) => used.columns.some((c) => c.field === field);
+  const cellsOfSteps = matched('steps') && !matched('stepResult');
+  return {
+    sheet: saved && used.sheet === CSV_SHEET ? saved.sheet : used.sheet,
+    columns: [...(saved?.columns ?? []).filter((c) => !headers.has(plain(c.header))), ...learned],
+    values: Object.fromEntries(
+      CHOICE_FIELDS.map((f) => [f, { ...saved?.values[f], ...used.values[f] }])
+    ) as ImportSettings['values'],
+    folderSplit: splittable ? used.folderSplit : saved?.folderSplit,
+    stepSplit: cellsOfSteps ? used.stepSplit : saved?.stepSplit,
   };
 }
 

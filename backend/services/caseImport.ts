@@ -1,12 +1,16 @@
 import { createHash } from 'crypto';
 import type { Transaction } from 'sequelize';
+import { sequelize } from '../db.js';
 import { HttpError } from '../http/errors.js';
 import { Case, CaseImportMapping, CaseStep, Folder, Step } from '../models/index.js';
-import { canonicalJson } from './audit.js';
-import { folderPath } from './cases.js';
+import { canonicalJson, record, recordChanges } from './audit.js';
+import { folderPath, importCases, moveCases, updateCase, type CaseFields } from './cases.js';
+import type { WriteContext } from './context.js';
+import { createFolder } from './folders.js';
 import { cleanText, type ImportSheet } from './importFile.js';
-import { columnValues, type ImportSettings } from './importMatch.js';
-import type { Failure, ParsedCase } from './importRows.js';
+import { columnValues, rememberSettings, type ImportSettings, type SavedSettings } from './importMatch.js';
+import { DEFAULT_CHOICES, type Failure, type ParsedCase } from './importRows.js';
+import { updateSteps, type StepChange } from './steps.js';
 
 type StepText = { step: string; result: string };
 
@@ -71,9 +75,9 @@ export async function importProjectId(folderId: number): Promise<number> {
 }
 
 /** The project's saved matching, or null. */
-export async function savedSettings(projectId: number, transaction?: Transaction): Promise<ImportSettings | null> {
+export async function savedSettings(projectId: number, transaction?: Transaction): Promise<SavedSettings | null> {
   const mapping = await CaseImportMapping.findOne({ where: { projectId }, transaction });
-  return (mapping?.settings as ImportSettings | undefined) ?? null;
+  return (mapping?.settings as SavedSettings | undefined) ?? null;
 }
 
 const pathKey = (path: string[]) => JSON.stringify(path);
@@ -229,4 +233,180 @@ function changedFields(testcase: Case, c: ParsedCase, links: CaseStepRow[], from
 function newFields(c: ParsedCase, path: string[]): PlanItem['changes'] {
   const all = { ...c.fields, folder: path, ...(c.steps && { steps: c.steps }) };
   return Object.fromEntries(Object.entries(all).map(([field, to]) => [field, { from: null, to }]));
+}
+
+const IMPORT_LOCK = 727002;
+
+/** Saves the plan the person saw, minus the rows in `skip`; 409 when it is no longer what would happen. */
+export async function applyImport(
+  ctx: WriteContext,
+  projectId: number,
+  folderId: number,
+  parsed: { cases: ParsedCase[]; failures: Failure[] },
+  file: { name: string; hash: string; sheet: ImportSheet },
+  settings: ImportSettings,
+  fingerprint: string,
+  skip: number[]
+): Promise<{ created: number; updated: number; unchanged: number; leftOut: number }> {
+  const { transaction } = ctx;
+  await lockForImport(transaction, projectId, parsed.cases);
+  const { plan, planned } = await planImport(transaction, projectId, folderId, parsed, file.hash, settings);
+  if (plan.fingerprint !== fingerprint) {
+    throw new HttpError(409, { error: 'Cases changed since this preview. Preview again.' });
+  }
+  const unticked = new Set(skip);
+  const chosen = planned.filter((p) => !unticked.has(p.item.row));
+  if (chosen.length === 0) throw new HttpError(400, { error: 'Choose at least one case to import' });
+
+  const folderIds = await createMissingFolders(ctx, projectId, folderId, plan.newFolders, unticked);
+  const targetOf = (p: PlannedCase) => p.folderId ?? (folderIds.get(pathKey(p.path)) as number);
+  const updates = chosen.filter((p) => p.testcase);
+  for (const p of updates) await saveChanges(ctx, p);
+  const moves = new Map<number, number[]>();
+  for (const p of updates) {
+    if (p.item.changes.folder) moves.set(targetOf(p), [...(moves.get(targetOf(p)) ?? []), (p.testcase as Case).id]);
+  }
+  for (const [target, caseIds] of moves) await moveCases(ctx, projectId, caseIds, target);
+
+  const creates = chosen.filter((p) => !p.testcase);
+  const created = await importCases(
+    ctx,
+    creates.map((p) => ({ folderId: targetOf(p), ...newCase(p.parsed) }))
+  );
+
+  // last, and one time for both, so a later edit shows as "edited here"; raw: Sequelize sets its own updatedAt
+  const written = [...updates.map((p) => (p.testcase as Case).id), ...created.map((c) => c.id)];
+  await sequelize.query('UPDATE cases SET "importedAt" = :now, "updatedAt" = :now WHERE id IN (:written)', {
+    replacements: { now: new Date(), written },
+    transaction,
+  });
+
+  await saveMapping(ctx, projectId, settings, file.sheet);
+  const result = { created: created.length, updated: updates.length, unchanged: plan.unchanged };
+  const leftOut = planned.filter((p) => unticked.has(p.item.row)).map(({ item }) => ({ row: item.row, key: item.key }));
+  await record(ctx, {
+    action: 'project.case_import',
+    entityType: 'project',
+    entityId: projectId,
+    projectId,
+    after: {
+      fileName: file.name.replaceAll('\0', ''),
+      sha256: file.hash,
+      sheet: settings.sheet,
+      folderId,
+      ...result,
+      leftOut,
+      failures: parsed.failures,
+    },
+  });
+  return { ...result, leftOut: leftOut.length };
+}
+
+// One import at a time per project, which keeps keys unique. Then the cases before the folders: the order a folder
+// delete takes them in, so the two can't wait for each other.
+async function lockForImport(transaction: Transaction, projectId: number, cases: ParsedCase[]): Promise<void> {
+  await sequelize.query('SELECT pg_advisory_xact_lock(:lock, :projectId)', {
+    replacements: { lock: IMPORT_LOCK, projectId },
+    transaction,
+  });
+  const folders = await Folder.findAll({ where: { projectId }, attributes: ['id'], transaction });
+  await Case.findAll({
+    where: { externalId: cases.flatMap((c) => c.key ?? []), folderId: folders.map((f) => f.id) },
+    attributes: ['id'],
+    order: [['id', 'ASC']],
+    lock: transaction.LOCK.UPDATE,
+    transaction,
+  });
+  await Folder.findAll({
+    where: { projectId },
+    attributes: ['id'],
+    order: [['id', 'ASC']],
+    lock: transaction.LOCK.SHARE,
+    transaction,
+  });
+}
+
+/** Creates the folders the ticked cases need; answers every created folder's id by path. */
+async function createMissingFolders(
+  ctx: WriteContext,
+  projectId: number,
+  importFolderId: number,
+  missing: ImportPlan['newFolders'],
+  unticked: Set<number>
+): Promise<Map<string, number>> {
+  const { folders, pathOf } = await projectFolders(projectId, ctx.transaction);
+  const find = folderFinder(folders);
+  const depth = (pathOf.get(importFolderId) ?? []).length;
+  const ids = new Map<string, number>();
+  // parents come first in the plan
+  for (const { path, rows } of missing) {
+    if (rows.every((row) => unticked.has(row))) continue;
+    const parent = path.slice(0, -1);
+    const parentId = ids.get(pathKey(parent)) ?? find(importFolderId, parent.slice(depth));
+    const folder = await createFolder(ctx, projectId, path[path.length - 1], null, parentId);
+    ids.set(pathKey(path), folder.id);
+  }
+  return ids;
+}
+
+const templateFor = (steps: StepText[] | undefined) => (steps?.length ? 1 : 0);
+
+/** A changed case's fields and steps; the folder is moved apart. */
+async function saveChanges(ctx: WriteContext, { item, parsed, testcase, steps }: PlannedCase): Promise<void> {
+  const current = testcase as Case;
+  const stepChange = item.changes.steps;
+  const fields: CaseFields = Object.fromEntries(
+    Object.entries(item.changes).flatMap(([field, { to }]) =>
+      field === 'folder' || field === 'steps' ? [] : [[field, to]]
+    )
+  );
+  if (stepChange) fields.template = templateFor(parsed.steps);
+  // the case's own values underneath, so nothing the file doesn't have is blanked
+  if (Object.keys(fields).length > 0) {
+    await updateCase(ctx, current.id, { ...(current.get({ plain: true }) as CaseFields), ...fields });
+  }
+  if (stepChange) await updateSteps(ctx, current.id, stepChanges(steps, parsed.steps ?? []));
+}
+
+/** By position: a changed step keeps its id, so results in open runs stay with it. */
+function stepChanges(before: CaseStepRow[], after: StepText[]): StepChange[] {
+  const kept = after.map((text, i): StepChange => {
+    const caseSteps = { stepNo: i + 1 };
+    const old = before[i];
+    if (!old) return { ...text, caseSteps, editState: 'new' };
+    const same =
+      old.stepNo === i + 1 && cleanText(old.Step.step) === text.step && cleanText(old.Step.result) === text.result;
+    return { id: old.stepId, ...text, caseSteps, editState: same ? 'notChanged' : 'changed' };
+  });
+  return [...kept, ...before.slice(after.length).map((l): StepChange => ({ id: l.stepId, editState: 'deleted' }))];
+}
+
+const newCase = ({ key, fields, steps }: ParsedCase) => ({
+  fields: {
+    description: '',
+    preConditions: '',
+    expectedResults: '',
+    ...DEFAULT_CHOICES,
+    ...fields,
+    externalId: key,
+    state: 0,
+    template: templateFor(steps),
+  },
+  steps: steps ?? [],
+});
+
+async function saveMapping(
+  ctx: WriteContext,
+  projectId: number,
+  used: ImportSettings,
+  sheet: ImportSheet
+): Promise<void> {
+  const { transaction } = ctx;
+  const saved = await savedSettings(projectId, transaction);
+  const settings = rememberSettings(saved, used, sheet);
+  if (saved && canonicalJson(saved) === canonicalJson(settings)) return;
+  if (saved) await CaseImportMapping.update({ settings }, { where: { projectId }, transaction });
+  else await CaseImportMapping.create({ projectId, settings }, { transaction });
+  const entry = { action: 'project.import_mapping', entityType: 'project', entityId: projectId, projectId };
+  await recordChanges(ctx, entry, saved ?? {}, settings);
 }
