@@ -73,6 +73,12 @@ export type AuthMessages = {
   signupError: string;
   signinError: string;
   signupClosed: string;
+  showPassword: string;
+  expectedResult: string;
+  expected: string;
+  untested: string;
+  passed: string;
+  failed: string;
 };
 
 export type AdminMessages = {
