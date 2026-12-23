@@ -314,7 +314,8 @@ async function lockForImport(transaction: Transaction, projectId: number, cases:
     where: { externalId: cases.flatMap((c) => c.key ?? []), folderId: folders.map((f) => f.id) },
     attributes: ['id'],
     order: [['id', 'ASC']],
-    lock: transaction.LOCK.UPDATE,
+    // not UPDATE: that would also stop a new run from pointing to these cases, see recordTogether
+    lock: transaction.LOCK.NO_KEY_UPDATE,
     transaction,
   });
   await Folder.findAll({

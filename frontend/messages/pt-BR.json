@@ -281,6 +281,8 @@
     "type": "Tipo",
     "select_types": "Selecionar tipos",
     "cases_selected": "casos selecionados",
+    "showing_cases": "Showing {shown} of {total} cases",
+    "show_more": "Show more",
     "select_action": "Selecionar ação",
     "move": "Mover",
     "clone": "Clonar",

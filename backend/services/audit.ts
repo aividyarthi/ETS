@@ -83,6 +83,26 @@ export function hashedFields(e: {
 
 /** Appends one event to the chain inside the caller's transaction: it commits or rolls back with the change. */
 export async function record(ctx: WriteContext, entry: AuditEntry): Promise<void> {
+  const event = { ...entry, before: plain(entry.before), after: plain(entry.after) };
+  if (ctx.pending) ctx.pending.push(event);
+  else await append(ctx, [event]);
+}
+
+/**
+ * Runs a long write and appends its events in one go at the end, so other writes wait for that and not for all of it.
+ * `fn` must lock the rows it changes no harder than NO KEY UPDATE: a write that has the chain lock may still insert
+ * rows that point to them.
+ */
+export async function recordTogether<T>(ctx: WriteContext, fn: (ctx: WriteContext) => Promise<T>): Promise<T> {
+  const pending: AuditEntry[] = [];
+  const result = await fn({ ...ctx, pending });
+  if (pending.length > 0) await append(ctx, pending);
+  return result;
+}
+
+const APPEND_ROWS = 1000;
+
+async function append(ctx: WriteContext, entries: AuditEntry[]): Promise<void> {
   const { transaction } = ctx;
   // shortcut: one global lock serializes every write transaction from here to commit; fine at team scale, revisit if write latency shows up
   await sequelize.query('SELECT pg_advisory_xact_lock(:key)', { replacements: { key: CHAIN_LOCK }, transaction });
@@ -90,23 +110,30 @@ export async function record(ctx: WriteContext, entry: AuditEntry): Promise<void
     type: QueryTypes.SELECT,
     transaction,
   });
-  const prevHash = last?.hash ?? GENESIS_HASH;
-  const event = {
-    occurredAt: new Date(),
-    actorType: ctx.actor.type,
-    actorId: ctx.actor.id,
-    actorLabel: ctx.actor.label,
-    action: entry.action,
-    entityType: entry.entityType,
-    entityId: entry.entityId,
-    projectId: entry.projectId,
-    before: plain(entry.before),
-    after: plain(entry.after),
-    requestId: ctx.request?.requestId ?? null,
-    ip: ctx.request?.ip ?? null,
-    userAgent: ctx.request?.userAgent ?? null,
-  };
-  await AuditEvent.create({ ...event, prevHash, hash: eventHash(hashedFields(event), prevHash) }, { transaction });
+  let prevHash = last?.hash ?? GENESIS_HASH;
+  const rows = entries.map((entry) => {
+    const event = {
+      occurredAt: new Date(),
+      actorType: ctx.actor.type,
+      actorId: ctx.actor.id,
+      actorLabel: ctx.actor.label,
+      action: entry.action,
+      entityType: entry.entityType,
+      entityId: entry.entityId,
+      projectId: entry.projectId,
+      before: entry.before ?? null,
+      after: entry.after ?? null,
+      requestId: ctx.request?.requestId ?? null,
+      ip: ctx.request?.ip ?? null,
+      userAgent: ctx.request?.userAgent ?? null,
+    };
+    const row = { ...event, prevHash, hash: eventHash(hashedFields(event), prevHash) };
+    prevHash = row.hash;
+    return row;
+  });
+  for (let i = 0; i < rows.length; i += APPEND_ROWS) {
+    await AuditEvent.bulkCreate(rows.slice(i, i + APPEND_ROWS), { transaction });
+  }
 }
 
 /** Records an update with only the changed keys; nothing when nothing changed. */

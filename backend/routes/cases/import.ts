@@ -2,6 +2,7 @@ import { createHash } from 'crypto';
 import express, { type RequestHandler } from 'express';
 import multer from 'multer';
 import { requireAccess, signedIn } from '../../auth/express.js';
+import { recordTogether } from '../../services/audit.js';
 import { inWrite } from '../../services/context.js';
 import { sequelize } from '../../db.js';
 import { HttpError } from '../../http/errors.js';
@@ -90,7 +91,9 @@ router.post('/import/confirm', importAccess, async (req: express.Request, res: e
   const projectId = await importProjectId(folderId);
   const file = { name: req.file?.originalname ?? '', hash, sheet };
   const result = await inWrite(req, (ctx) =>
-    applyImport(ctx, projectId, folderId, parsed, file, settings, String(req.body?.fingerprint), skip)
+    recordTogether(ctx, (held) =>
+      applyImport(held, projectId, folderId, parsed, file, settings, String(req.body?.fingerprint), skip)
+    )
   );
   res.json({ ...result, failures: parsed.failures, failedCsv: failedRowsCsv(sheet, parsed.failures) });
 });

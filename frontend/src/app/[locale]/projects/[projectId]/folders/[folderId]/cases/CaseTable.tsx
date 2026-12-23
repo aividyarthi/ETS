@@ -33,6 +33,9 @@ export type ExtraColumn = { key: string; label: string; render: (row: CaseTableR
 /** Columns the picker can hide (ID and Title always show). */
 export const PICKABLE_COLUMNS = ['owner', 'priority', 'type', 'tags', 'lastResult', 'lastRun'] as const;
 
+// rows are heavy: with 500 drawn, ticking one box took over 2 seconds
+const ROWS_STEP = 200;
+
 const SEP = ' › ';
 const pathKey = (row: CaseTableRowType) => row.folderPath.join(SEP);
 
@@ -107,6 +110,18 @@ export default function CaseTable({
   const groups = useMemo(() => orderRows(rows, groupByFolder, sort), [rows, groupByFolder, sort]);
   const orderedIds = useMemo(() => groups.flatMap((g) => g.rows.map((r) => r.id)), [groups]);
   useEffect(() => onOrderChange?.(orderedIds), [orderedIds, onOrderChange]);
+
+  const [shown, setShown] = useState(ROWS_STEP);
+  // collapsed folders draw no rows, so they don't use up the limit
+  let room = shown;
+  const drawn = groups.flatMap((g) => {
+    const visible = collapsed.has(g.key) ? [] : g.rows.slice(0, room);
+    room -= visible.length;
+    // past the limit: the folder comes with Show more
+    if (visible.length === 0 && !collapsed.has(g.key)) return [];
+    return [{ ...g, visible }];
+  });
+  const open = groups.reduce((n, g) => n + (collapsed.has(g.key) ? 0 : g.rows.length), 0);
 
   const columns = [
     { uid: 'id', name: messages.id, sortable: true },
@@ -284,7 +299,7 @@ export default function CaseTable({
           </tr>
         </thead>
         <tbody className={classes.tbody()}>
-          {groups.map((group) => (
+          {drawn.map((group) => (
             <GroupRows key={group.key}>
               {groupByFolder && (
                 <tr className="bg-default-50 dark:bg-default-100/30" data-testid="folder-group">
@@ -308,36 +323,44 @@ export default function CaseTable({
                   </td>
                 </tr>
               )}
-              {!collapsed.has(group.key) &&
-                group.rows.map((row) => (
-                  <tr
-                    key={row.id}
-                    draggable={!isDisabled}
-                    data-active={row.id === activeCaseId}
-                    className={`${classes.tr()} cursor-pointer data-[active=true]:bg-primary-50 dark:data-[active=true]:bg-primary-50/20`}
-                    onDragStart={(e) => handleDragStart(e, row.id)}
-                    onDrag={(e) => setMousePos({ x: e.clientX, y: e.clientY })}
-                    onDragEnd={() => setDragCount(null)}
-                    style={{ opacity: dragCount ? 0.5 : 1 }}
-                  >
-                    <td className={`${classes.td()} ${tdClassNames}`}>
-                      <Checkbox
-                        aria-label={`select ${row.id}`}
-                        isSelected={selectedKeys.has(row.id)}
-                        onChange={() => toggleRow(row.id)}
-                      />
+              {group.visible.map((row) => (
+                <tr
+                  key={row.id}
+                  draggable={!isDisabled}
+                  data-active={row.id === activeCaseId}
+                  className={`${classes.tr()} cursor-pointer data-[active=true]:bg-primary-50 dark:data-[active=true]:bg-primary-50/20`}
+                  onDragStart={(e) => handleDragStart(e, row.id)}
+                  onDrag={(e) => setMousePos({ x: e.clientX, y: e.clientY })}
+                  onDragEnd={() => setDragCount(null)}
+                  style={{ opacity: dragCount ? 0.5 : 1 }}
+                >
+                  <td className={`${classes.td()} ${tdClassNames}`}>
+                    <Checkbox
+                      aria-label={`select ${row.id}`}
+                      isSelected={selectedKeys.has(row.id)}
+                      onChange={() => toggleRow(row.id)}
+                    />
+                  </td>
+                  {columns.map((column) => (
+                    <td key={column.uid} className={`${classes.td()} ${tdClassNames}`}>
+                      {renderCell(row, column.uid)}
                     </td>
-                    {columns.map((column) => (
-                      <td key={column.uid} className={`${classes.td()} ${tdClassNames}`}>
-                        {renderCell(row, column.uid)}
-                      </td>
-                    ))}
-                  </tr>
-                ))}
+                  ))}
+                </tr>
+              ))}
             </GroupRows>
           ))}
         </tbody>
       </table>
+
+      {open > shown && (
+        <div className="flex justify-center items-center gap-4 py-4 text-sm text-default-500">
+          <span>{messages.showingCases.replace('{shown}', String(shown)).replace('{total}', String(open))}</span>
+          <Button size="sm" variant="flat" onPress={() => setShown(shown + ROWS_STEP)}>
+            {messages.showMore}
+          </Button>
+        </div>
+      )}
 
       {rows.length === 0 && (
         <div className="flex justify-center items-center w-full h-48 text-neutral-500">

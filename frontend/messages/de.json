@@ -281,6 +281,8 @@
     "type": "Typ",
     "select_types": "Typen auswählen",
     "cases_selected": "ausgewählte Testfälle",
+    "showing_cases": "Showing {shown} of {total} cases",
+    "show_more": "Show more",
     "select_action": "Aktion auswählen",
     "move": "Verschieben",
     "clone": "Klonen",
