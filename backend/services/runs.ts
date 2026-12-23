@@ -1,4 +1,5 @@
 import { HttpError, runLocked } from '../http/errors.js';
+import type { Id } from '../http/types.js';
 import { Case, Folder, Plan, PlanQuery, Run, RunCase } from '../models/index.js';
 import { record, recordChanges, snapshot } from './audit.js';
 import type { WriteContext } from './context.js';
@@ -80,16 +81,16 @@ export async function deleteRun(ctx: WriteContext, runId: number): Promise<void>
 
 export type CaseSelection =
   | { kind: 'project' }
-  | { kind: 'folder'; folderId: number; subfolders: boolean }
-  | { kind: 'cases'; caseIds: number[] }
-  | { kind: 'plan'; planId: number };
+  | { kind: 'folder'; folderId: Id; subfolders: boolean }
+  | { kind: 'cases'; caseIds: Id[] }
+  | { kind: 'plan'; planId: Id };
 
 export interface RunWithCasesBody {
   name: string;
   description?: string | null;
   selection: CaseSelection;
   /** 'owner': each case's owner, or nobody if they can't be assigned; a user id: that person for every case; null: nobody. */
-  assign: 'owner' | number | null;
+  assign: 'owner' | Id | null;
 }
 
 /** The selection's live cases in the project, sorted by id; a folder, case or plan outside the project is a 404. */
@@ -175,7 +176,7 @@ export interface RerunBody {
   /** Results to re-run, e.g. [2, 5] for failed and blocked. */
   statuses: number[];
   /** 'keep': each run case's current assignee; a user id: that person for every case; null: nobody. */
-  assign: 'keep' | number | null;
+  assign: 'keep' | Id | null;
 }
 
 /** A new run with the source run's cases whose result is in statuses (cases deleted since are skipped). */
