@@ -1,11 +1,10 @@
 import type express from 'express';
 import { Op } from 'sequelize';
 import { Body, Controller, Delete, Get, Path, Post, Put, Query, Request, Route, Security, Tags } from '@tsoa/runtime';
-import { auditorProjectIds, isAdmin, isAuditor } from '../auth/access.js';
-import { sequelize } from '../db.js';
+import { isAdmin, isAuditor } from '../auth/access.js';
 import { HttpError, guard } from '../http/errors.js';
 import type { Id } from '../http/types.js';
-import { Folder, Member, Project, type User } from '../models/index.js';
+import { Folder, Project, type User } from '../models/index.js';
 import { inWrite } from '../services/context.js';
 import * as service from '../services/projects.js';
 import type { ProjectFields } from '../services/projects.js';
@@ -54,13 +53,7 @@ export class ProjectsController extends Controller {
         return Project.findAll({ where: { ...own, deletedAt: { [Op.ne]: null } }, paranoid: false });
       }
       if (onlyUserProjects === 'true') return Project.findAll({ where: { userId } });
-      if (isAuditor(user)) return Project.findAll({ where: { id: await auditorProjectIds(user) }, paranoid: false });
-      return Project.findAll({
-        include: [{ model: Member, attributes: [], where: { userId }, required: false }],
-        where: {
-          [Op.or]: [{ isPublic: true }, { userId }, sequelize.where(sequelize.col('Members.userId'), userId)],
-        },
-      });
+      return service.visibleProjects(user);
     });
   }
 

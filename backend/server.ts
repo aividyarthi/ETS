@@ -99,6 +99,10 @@ import avatarRoute from './routes/users/avatar.js';
 app.use('/users', oidcRoute);
 app.use('/users', avatarRoute);
 
+// "/mcp": personal keys instead of a login
+import mcpRoute from './mcp/route.js';
+app.use('/mcp', mcpRoute);
+
 // Register TSOA-generated routes (TypeScript controllers)
 RegisterRoutes(app);
 
