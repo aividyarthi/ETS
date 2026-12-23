@@ -172,11 +172,16 @@ export default function CasesPane({
 
   // into each case's own folder: the clone service takes one target folder per call
   const duplicate = async (ids: number[]) => {
-    const byFolder = new Map<number, number[]>();
-    for (const row of cases.filter((c) => ids.includes(c.id))) {
-      byFolder.set(row.folderId, [...(byFolder.get(row.folderId) ?? []), row.id]);
-    }
     try {
+      let rows = cases.filter((c) => ids.includes(c.id));
+      if (rows.length < ids.length) {
+        // a filter hides some of the selected cases: look their folders up in the whole project
+        const all = await fetchCaseTable(context.token.access_token, projectId, null, {});
+        rows = all.cases.filter((c) => ids.includes(c.id));
+        if (rows.length < ids.length) throw new Error('Some cases not found');
+      }
+      const byFolder = new Map<number, number[]>();
+      for (const row of rows) byFolder.set(row.folderId, [...(byFolder.get(row.folderId) ?? []), row.id]);
       for (const [target, group] of Array.from(byFolder)) {
         await cloneCases(context.token.access_token, group, target, Number(projectId));
       }
