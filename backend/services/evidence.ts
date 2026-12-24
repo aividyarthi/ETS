@@ -46,7 +46,8 @@ export interface EvidencePackage {
 
 const filesOf = (cases: FrozenCase[]) => cases.flatMap((c) => c.attachments.map((a) => ({ ...a, runCaseId: c.runCaseId, caseId: c.caseId })));
 
-async function loadComments(runCaseIds: number[], transaction: Transaction) {
+async function loadComments(cases: FrozenCase[], transaction: Transaction) {
+  const runCaseIds = cases.map((c) => c.runCaseId);
   const steps = await RunCaseStep.findAll({ where: { runCaseId: runCaseIds }, paranoid: false, transaction });
   const comments = await Comment.findAll({
     where: {
@@ -59,9 +60,11 @@ async function loadComments(runCaseIds: number[], transaction: Transaction) {
   });
   return comments.map((c) => {
     const step = c.commentableType === 'RunCaseStep' ? steps.find((s) => s.id === c.commentableId) : undefined;
+    // the number in the signed copy, so the files of the package agree
+    const signed = step && cases.find((x) => x.runCaseId === step.runCaseId)?.steps.find((s) => s.stepId === step.stepId);
     const author = (c as Comment & { User: User | null }).User;
     return {
-      id: c.id, runCaseId: step?.runCaseId ?? c.commentableId, stepId: step?.stepId ?? null, stepNo: step?.stepNo ?? null,
+      id: c.id, runCaseId: step?.runCaseId ?? c.commentableId, stepId: step?.stepId ?? null, stepNo: signed?.stepNo ?? step?.stepNo ?? null,
       author: author && { id: author.id, label: author.email }, content: c.content, createdAt: c.createdAt, updatedAt: c.updatedAt,
     };
   });
@@ -80,7 +83,7 @@ export async function loadEvidence(run: Run, exportedBy: string): Promise<Eviden
       where: { [Op.or]: [{ entityType: 'run', entityId: run.id }, { entityType: 'run_case', entityId: runCases.map((rc) => rc.id) }] },
       attributes: { exclude: ['ip', 'userAgent'] }, order: [['id', 'ASC']], transaction,
     });
-    const comments = await loadComments(report.payload.cases.map((c) => c.runCaseId), transaction);
+    const comments = await loadComments(report.payload.cases, transaction);
     return { projectId: run.projectId, report, signOffs, events, comments };
   });
   const auditCheck = await verifyChain();
