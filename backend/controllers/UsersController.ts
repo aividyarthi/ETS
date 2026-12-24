@@ -307,6 +307,7 @@ export class UsersController extends Controller {
     return guard(INTERNAL, async () => {
       const { newRole } = body;
       if (newRole === undefined || newRole === null) throw new HttpError(400, 'newRole is required');
+      if (!roles[newRole]) throw new HttpError(400, 'newRole is not a role');
       const user = await inWrite(req, (ctx) => service.setRole(ctx, me(req).id, userId, newRole));
       return { user: publicUser(user) };
     });
