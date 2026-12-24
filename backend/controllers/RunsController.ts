@@ -204,7 +204,7 @@ export class RunsController extends Controller {
         where: { runId },
         // paranoid: false keeps a deleted case's results in the export, marked by deletedAt
         include: [
-          { model: Case, paranoid: false, include: [tagInclude(undefined)] },
+          { model: Case, paranoid: false, include: [tagInclude()] },
           { model: User, as: 'testedBy', attributes: ['id', 'username'] },
           { model: RunCaseStep },
         ],

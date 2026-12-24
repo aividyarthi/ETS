@@ -87,14 +87,18 @@ export function searchWhere(search: string | undefined): WhereOptions<Case> {
   return { [Op.or]: [{ title: like }, { description: like }, { externalId: like }] };
 }
 
-export function tagInclude(tag: string | undefined): Includeable {
+export const tagInclude = (): Includeable => ({
+  model: Tags,
+  attributes: ['id', 'name'],
+  through: { attributes: [] },
+});
+
+/** Cases with any of these tags. Not a filter on tagInclude: that would hide the other tags of the cases it finds. */
+function tagWhere(tag: string | undefined): WhereOptions<Case> {
   const tagIds = tag ? ids(tag) : [];
-  return {
-    model: Tags,
-    attributes: ['id', 'name'],
-    through: { attributes: [] },
-    ...(tagIds.length > 0 && { where: { id: { [Op.in]: tagIds } }, required: true }),
-  };
+  if (tagIds.length === 0) return {};
+  // ids() only gives numbers, so they are safe in the SQL
+  return { id: { [Op.in]: sequelize.literal(`(SELECT "caseId" FROM "caseTags" WHERE "tagId" IN (${tagIds.join(', ')}))`) } };
 }
 
 const inList = (csv: string | undefined) => {
@@ -109,8 +113,14 @@ export function listCases(
   const priority = inList(filters.priority);
   const type = inList(filters.type);
   return Case.findAll({
-    where: { folderId, ...searchWhere(filters.search), ...(priority && { priority }), ...(type && { type }) },
-    include: [tagInclude(filters.tag)],
+    where: {
+      folderId,
+      ...searchWhere(filters.search),
+      ...tagWhere(filters.tag),
+      ...(priority && { priority }),
+      ...(type && { type }),
+    },
+    include: [tagInclude()],
   });
 }
 
@@ -133,7 +143,7 @@ export function listProjectCases(
   // a deleted case stays listed only when it is in this run, so the run's results never change after the fact
   return Case.findAll({
     paranoid: false,
-    where: { [Op.and]: [where, { [Op.or]: [{ deletedAt: null }, { '$RunCases.id$': { [Op.ne]: null } }] }] },
+    where: { [Op.and]: [where, tagWhere(filters.tag), { [Op.or]: [{ deletedAt: null }, { '$RunCases.id$': { [Op.ne]: null } }] }] },
     include: [
       { model: Folder, where: { projectId }, attributes: [], paranoid: false },
       {
@@ -159,7 +169,7 @@ export function listProjectCases(
         required: Boolean(status || assignee),
         where: { [Op.and]: [{ runId }, status && { status }, assignee].filter(Boolean) as WhereOptions[] },
       },
-      tagInclude(filters.tag),
+      tagInclude(),
     ],
   });
 }
@@ -239,24 +249,24 @@ export async function listCaseTable(
       { folderId: folderIds },
       searchWhere(filters.search),
       ownerWhere(filters.owner),
+      tagWhere(filters.tag),
       priority ? { priority } : {},
       type ? { type } : {},
     ],
   };
   const order: Order = [['id', 'ASC']];
   if (page) {
-    const include = filters.tag ? [tagInclude(filters.tag)] : [];
-    const caseIds = (await Case.findAll({ where, include, attributes: ['id'], order })).map((c) => c.id);
+    const caseIds = (await Case.findAll({ where, attributes: ['id'], order })).map((c) => c.id);
     const wanted = caseIds.slice(page.offset, page.offset + page.limit);
     return { cases: await caseTableRows(projectId, wanted), total: caseIds.length };
   }
-  const all = await Case.findAll({ where, include: tableCaseIncludes(filters.tag), order });
+  const all = await Case.findAll({ where, include: tableCaseIncludes(), order });
   // shortcut: no paging in the app, every row goes to the browser; page there when a project passes ~10000 cases
   return { cases: await tableRows(folders, all), total: all.length };
 }
 
-const tableCaseIncludes = (tag?: string) => [
-  tagInclude(tag),
+const tableCaseIncludes = () => [
+  tagInclude(),
   { model: User, as: 'owner', attributes: ['id', 'username', 'avatarPath'] },
 ];
 
