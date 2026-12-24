@@ -22,6 +22,7 @@ import { fetchCreateAttachments, fetchDeleteAttachment } from './attachmentContr
 import CaseTagsEditor from './CaseTagsEditor';
 import { MemberType } from '@/types/user';
 import UserAvatar from '@/components/UserAvatar';
+import WritingHints from '@/components/WritingHints';
 import { findUser } from '@/utils/usersControl';
 import AttachmentsEditor from '@/components/AttachmentsEditor';
 import History from '@/components/History';
@@ -31,6 +32,8 @@ import { fetchCase, saveCaseFull } from '@/utils/caseControl';
 import { automationStatus as automationStatuses, priorities, testTypes, templates } from '@/config/selection';
 import { TokenContext } from '@/utils/TokenProvider';
 import { useFormGuard } from '@/utils/formGuard';
+import { expectedHints } from '@/utils/caseHints';
+import { useSettled } from '@/utils/useSettled';
 import { CaseType, AttachmentType, CaseMessages, StepType } from '@/types/case';
 import { PriorityMessages } from '@/types/priority';
 import { TestTypeMessages } from '@/types/testType';
@@ -88,6 +91,11 @@ export default function CaseEditor({
   // a deleted case is evidence: shown read-only, every write to it answers 404
   const isDeleted = Boolean(testCase.deletedAt);
   const canEdit = tokenContext.isProjectDeveloper(Number(projectId)) && !isDeleted;
+
+  const expected = useSettled(expectedHints(testCase.expectedResults));
+  // with steps, each step has its own expected result; id 0 is a case still loading
+  const showExpectedHints =
+    canEdit && testCase.id !== 0 && templates[testCase.template].uid !== 'step' && expected.settled.length > 0;
 
   const automationLabels = [
     messages.automated,
@@ -678,6 +686,9 @@ export default function CaseEditor({
                   variant="bordered"
                   label={messages.expectedResult}
                   value={testCase.expectedResults}
+                  description={showExpectedHints && <WritingHints hints={expected.settled} messages={messages} />}
+                  onFocus={expected.onFocus}
+                  onBlur={expected.onBlur}
                   onValueChange={(changeValue) => {
                     setTestCase({ ...testCase, expectedResults: changeValue });
                   }}
