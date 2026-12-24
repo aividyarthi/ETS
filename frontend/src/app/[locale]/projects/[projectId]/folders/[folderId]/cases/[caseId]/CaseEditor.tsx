@@ -92,10 +92,16 @@ export default function CaseEditor({
   const isDeleted = Boolean(testCase.deletedAt);
   const canEdit = tokenContext.isProjectDeveloper(Number(projectId)) && !isDeleted;
 
-  const expected = useSettled(expectedHints(testCase.expectedResults));
-  // with steps, each step has its own expected result; id 0 is a case still loading
-  const showExpectedHints =
-    canEdit && testCase.id !== 0 && templates[testCase.template].uid !== 'step' && expected.settled.length > 0;
+  const isStepCase = templates[testCase.template].uid === 'step';
+  // settled, so emptying the field doesn't take it away while the cursor is in it
+  const expected = useSettled({
+    hints: expectedHints(testCase.expectedResults),
+    isFilled: Boolean(testCase.expectedResults?.trim()),
+  });
+  // with steps, each step has its own expected result: the case's own shows only if it has text
+  const showExpected = !isStepCase || expected.settled.isFilled;
+  // id 0 is a case still loading
+  const showExpectedHints = canEdit && testCase.id !== 0 && !isStepCase && expected.settled.hints.length > 0;
 
   const automationLabels = [
     messages.automated,
@@ -667,37 +673,37 @@ export default function CaseEditor({
             <Divider className="my-6" />
             <div>
               <h6 className="font-bold">{messages.testDetail}</h6>
-              <div className="flex">
-                <Textarea
-                  isReadOnly={!canEdit}
-                  size="sm"
-                  variant="bordered"
-                  label={messages.preconditions}
-                  value={testCase.preConditions}
-                  onValueChange={(changeValue) => {
-                    setTestCase({ ...testCase, preConditions: changeValue });
-                  }}
-                  className="mt-3 pe-1"
-                />
+              <Textarea
+                isReadOnly={!canEdit}
+                size="sm"
+                variant="bordered"
+                label={messages.preconditions}
+                value={testCase.preConditions}
+                onValueChange={(changeValue) => {
+                  setTestCase({ ...testCase, preConditions: changeValue });
+                }}
+                className="mt-3"
+              />
 
+              {showExpected && (
                 <Textarea
                   isReadOnly={!canEdit}
                   size="sm"
                   variant="bordered"
                   label={messages.expectedResult}
                   value={testCase.expectedResults}
-                  description={showExpectedHints && <WritingHints hints={expected.settled} messages={messages} />}
+                  description={showExpectedHints && <WritingHints hints={expected.settled.hints} messages={messages} />}
                   onFocus={expected.onFocus}
                   onBlur={expected.onBlur}
                   onValueChange={(changeValue) => {
                     setTestCase({ ...testCase, expectedResults: changeValue });
                   }}
-                  className="mt-3 ps-1"
+                  className="mt-3"
                 />
-              </div>
+              )}
             </div>
 
-            {templates[testCase.template].uid === 'step' && (
+            {isStepCase && (
               <div className="mt-6">
                 <div className="flex items-center mb-3">
                   <h6 className="font-bold">{messages.steps}</h6>
