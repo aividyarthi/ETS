@@ -1,6 +1,7 @@
 services:
   emma-test-studio:
     image: emma-test-studio:latest
+    restart: unless-stopped
     build:
       context: .
       args:
@@ -24,6 +25,7 @@ services:
 
   postgres:
     image: postgres:16-alpine
+    restart: unless-stopped
     environment:
       - POSTGRES_DB=emts
       - POSTGRES_USER=postgres
