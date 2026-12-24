@@ -54,7 +54,7 @@ function StepRow({
   const hints = isDisabled ? { step: [], result: [] } : settled;
 
   return (
-    <div className="flex items-center my-1" onFocus={onFocus} onBlur={onBlur}>
+    <div data-step-row className="flex items-center my-1" onFocus={onFocus} onBlur={onBlur}>
       <Avatar className="me-2" size="sm" name={step.caseSteps.stepNo.toString()} />
       <div className="grow flex gap-2">
         <div className="w-1/2">
@@ -91,7 +91,13 @@ function StepRow({
             size="sm"
             isDisabled={isDisabled}
             className="bg-transparent rounded-full"
-            onPress={() => onStepDelete(step.id)}
+            onPress={(e) => {
+              // or the focus is lost with the row, and the arrow keys switch cases
+              const row = e.target.closest('[data-step-row]');
+              const next = row?.nextElementSibling ?? row?.previousElementSibling;
+              next?.querySelector('button')?.focus();
+              onStepDelete(step.id);
+            }}
           >
             <Trash size={16} />
           </Button>

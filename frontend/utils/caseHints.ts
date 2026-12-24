@@ -13,12 +13,12 @@ const LIST_MARKER = /^[ \t]*(?:\d+[.)]|[-*•])[ \t]+/gm;
 // "successfully" is left out: common, and mostly harmless
 const VAGUE =
   /\b(?:quickly|slowly|properly|correctly|appropriate|appropriately|normally|reasonable|as expected|works fine|etc|and so on)\b/i;
-const CHECK = /^\s*(?:(?:verify|confirm|ensure)\b|check\s+(?:that|if|whether)\b)/i;
-const CHECK_IF = /\b(?:check|verify|confirm|ensure|see)\s+if\b/gi;
+const CHECK = /^\s*(?:(?:verify|ensure)\b|(?:check|confirm)\s+(?:that|if|whether)\b)/i;
+const CHECK_IF = /\b(?:check|verify|confirm|ensure|see|ask(?:s|ed)?)\s+if\b/gi;
 const CONDITION = /\b(?:if|depending on)\b/i;
 
-/** Quoted text is usually a label on the screen, not the author's wording. */
-const withoutQuotes = (text: string) => text.replace(/"[^"]*"|“[^”]*”/g, '""');
+/** Quoted text is a label or something to say, not the author's wording. An apostrophe is no quote: it touches a letter on its left. */
+const withoutQuotes = (text: string) => text.replace(/"[^"]*"|“[^”]*”|‘.*?’(?!\w)|(^|[^\w])'[^\n]*?'(?!\w)/g, '$1""');
 
 const vague = (text: string): Hint[] => {
   const found = withoutQuotes(text).match(VAGUE);
