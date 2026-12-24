@@ -122,7 +122,7 @@ async function buildPayload(
   const cases = await Case.findAll({ where: { id: runCases.map((rc) => rc.caseId) }, paranoid: false, transaction });
   const folders = await Folder.findAll({ where: { projectId: run.projectId }, paranoid: false, transaction });
   const saved = await RunCaseStep.findAll({ where: { runCaseId: rcIds }, transaction });
-  const stepRows = [...saved, ...unsaved].sort((a, b) => a.stepNo - b.stepNo || a.stepId - b.stepId);
+  const stepRows = [...saved, ...unsaved];
   const links = await RunCaseAttachment.findAll({ where: { runCaseId: rcIds }, order: [['attachmentId', 'ASC']], transaction });
   const attachments = await Attachment.findAll({ where: { id: links.map((l) => l.attachmentId) }, transaction });
   const userIds = [...runCases, ...stepRows].flatMap((r) => [r.testedByUserId, 'assigneeUserId' in r ? r.assigneeUserId : null]);
@@ -138,16 +138,17 @@ async function buildPayload(
   const frozen = runCases.map((rc): FrozenCase => {
     counts[testRunCaseStatus[rc.status] as keyof Counts]++;
     const c = cases.find((x) => x.id === rc.caseId) as Case;
-    const onCase = new Set(caseSteps.filter((cs) => cs.caseId === rc.caseId).map((cs) => cs.stepId));
+    // a row keeps the number its step had when the result was set; the case may have moved it since
+    const numberOnCase = new Map(caseSteps.filter((cs) => cs.caseId === rc.caseId).map((cs) => [cs.stepId, cs.stepNo]));
     return {
       runCaseId: rc.id, caseId: c.id, folderPath: folderPath(foldersById, c.folderId).join('/'), title: c.title, description: c.description,
       preConditions: c.preConditions, expectedResults: c.expectedResults, priority: c.priority, type: c.type,
       template: c.template, result: rc.status, statusFromSteps: rc.statusFromSteps, testedBy: person(rc.testedByUserId),
       testedAt: iso(rc.testedAt), assignee: person(rc.assigneeUserId),
       steps: stepRows.filter((s) => s.runCaseId === rc.id).map((s) => ({
-        stepId: s.stepId, stepNo: s.stepNo, step: s.stepText, expected: s.expectedText, result: s.status,
-        testedBy: person(s.testedByUserId), testedAt: iso(s.testedAt), removed: !onCase.has(s.stepId),
-      })),
+        stepId: s.stepId, stepNo: numberOnCase.get(s.stepId) ?? s.stepNo, step: s.stepText, expected: s.expectedText, result: s.status,
+        testedBy: person(s.testedByUserId), testedAt: iso(s.testedAt), removed: !numberOnCase.has(s.stepId),
+      })).sort((a, b) => a.stepNo - b.stepNo || a.stepId - b.stepId),
       attachments: links
         .filter((l) => l.runCaseId === rc.id)
         .flatMap((l) => attachments.filter((a) => a.id === l.attachmentId))

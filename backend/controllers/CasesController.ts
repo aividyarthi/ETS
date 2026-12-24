@@ -340,7 +340,7 @@ export class CasesController extends Controller {
             model: Attachment,
             through: { as: 'caseAttachments', attributes: ['caseId', 'attachmentId', 'createdAt', 'updatedAt'] },
           },
-          tagInclude(undefined),
+          tagInclude(),
           { model: RunCase },
         ],
       });
