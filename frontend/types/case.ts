@@ -208,6 +208,11 @@ type CaseMessages = {
   detailsOfTheStep: string;
   deleteThisStep: string;
   insertStep: string;
+  hintNoExpected: string;
+  hintSeveralActions: string;
+  hintVague: string;
+  hintCondition: string;
+  hintCheckInStep: string;
   attachments: string;
   delete: string;
   download: string;
