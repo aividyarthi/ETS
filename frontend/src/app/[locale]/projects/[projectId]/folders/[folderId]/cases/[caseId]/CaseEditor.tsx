@@ -93,15 +93,9 @@ export default function CaseEditor({
   const canEdit = tokenContext.isProjectDeveloper(Number(projectId)) && !isDeleted;
 
   const isStepCase = templates[testCase.template].uid === 'step';
-  // settled, so emptying the field doesn't take it away while the cursor is in it
-  const expected = useSettled({
-    hints: expectedHints(testCase.expectedResults),
-    isFilled: Boolean(testCase.expectedResults?.trim()),
-  });
-  // with steps, each step has its own expected result: the case's own shows only if it has text
-  const showExpected = !isStepCase || expected.settled.isFilled;
+  const expected = useSettled(expectedHints(testCase.expectedResults));
   // id 0 is a case still loading
-  const showExpectedHints = canEdit && testCase.id !== 0 && !isStepCase && expected.settled.hints.length > 0;
+  const showExpectedHints = canEdit && testCase.id !== 0 && expected.settled.length > 0;
 
   const automationLabels = [
     messages.automated,
@@ -685,14 +679,15 @@ export default function CaseEditor({
                 className="mt-3"
               />
 
-              {showExpected && (
+              {/* with steps, each step has its own */}
+              {!isStepCase && (
                 <Textarea
                   isReadOnly={!canEdit}
                   size="sm"
                   variant="bordered"
                   label={messages.expectedResult}
                   value={testCase.expectedResults}
-                  description={showExpectedHints && <WritingHints hints={expected.settled.hints} messages={messages} />}
+                  description={showExpectedHints && <WritingHints hints={expected.settled} messages={messages} />}
                   onFocus={expected.onFocus}
                   onBlur={expected.onBlur}
                   onValueChange={(changeValue) => {
