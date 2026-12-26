@@ -25,6 +25,11 @@ export async function getHistoryMessages(): Promise<HistoryMessages> {
     noHistory: t('no_history'),
     showMore: t('show_more'),
     showLess: t('show_less'),
+    by: t('by'),
+    filter: t('filter'),
+    person: t('person'),
+    allPeople: t('all_people'),
+    noMatches: t('no_matches'),
     actions: t.raw('actions'),
     values: {
       priority: priorities.map(({ uid }) => priority(uid)),

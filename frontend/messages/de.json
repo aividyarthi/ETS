@@ -903,7 +903,12 @@
         "create": "Assistant key created",
         "revoke": "Assistant key revoked"
       }
-    }
+    },
+    "by": "by",
+    "filter": "Filter history",
+    "person": "Person",
+    "all_people": "All people",
+    "no_matches": "Nothing matches the filter"
   },
   "AuditLog": {
     "audit_log": "Audit Log",

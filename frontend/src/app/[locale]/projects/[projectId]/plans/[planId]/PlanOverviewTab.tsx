@@ -1,12 +1,14 @@
 'use client';
-import { useContext, useEffect, useMemo, useState } from 'react';
-import { Card, CardBody, Switch, Table, TableBody, TableCell, TableColumn, TableHeader, TableRow } from '@heroui/react';
+import { Fragment, useContext, useEffect, useMemo, useState } from 'react';
+import { Switch, Table, TableBody, TableCell, TableColumn, TableHeader, TableRow } from '@heroui/react';
 import dayjs from 'dayjs';
 import { fetchPlanOverview } from '../plansControl';
 import CoverageDonut from './CoverageDonut';
 import FailureGrid from './FailureGrid';
 import ProgressBar from '@/components/ProgressBar';
-import { testRunStatus } from '@/config/selection';
+import RunStateChip from '@/components/RunStateChip';
+import SectionCard from '@/components/SectionCard';
+import { tableLook } from '@/components/tableLook';
 import { Link, NextUiLinkClasses } from '@/src/i18n/routing';
 import { TokenContext } from '@/utils/TokenProvider';
 import { logError } from '@/utils/errorHandler';
@@ -59,99 +61,99 @@ export default function PlanOverviewTab({
   );
 
   return (
-    <div className="flex flex-col gap-4 pb-6" data-testid="plan-overview">
+    <div className="flex flex-col gap-4" data-testid="plan-overview">
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <Card shadow="sm">
-          <CardBody className="gap-2 text-sm">
-            <div className="font-semibold">{messages.details}</div>
-            {plan.description && <p className="whitespace-pre-wrap">{plan.description}</p>}
-            <div>
-              {messages.createdBy}: {plan.createdByName ?? '-'}
-            </div>
-            <div>
-              {messages.created}: {date(plan.createdAt)}
-            </div>
-            <div>
-              {messages.cases}: {caseCount}
-            </div>
-          </CardBody>
-        </Card>
-        <Card shadow="sm">
-          <CardBody className="gap-2 text-sm">
-            <div className="font-semibold">{messages.openRuns}</div>
-            {openRuns.length === 0 && <div className="text-default-500">{messages.noRuns}</div>}
-            {openRuns.map((run) => (
-              <div key={run.id}>{runLink(run)}</div>
+        <SectionCard title={messages.details} className="text-sm">
+          {plan.description && <p className="whitespace-pre-wrap wrap-anywhere">{plan.description}</p>}
+          <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2">
+            {[
+              [messages.createdBy, plan.createdByName ?? '-'],
+              [messages.created, date(plan.createdAt)],
+              [messages.cases, caseCount],
+            ].map(([name, value]) => (
+              <Fragment key={name}>
+                <dt className="text-default-500">{name}</dt>
+                <dd className="min-w-0 wrap-anywhere">{value}</dd>
+              </Fragment>
             ))}
-          </CardBody>
-        </Card>
-        <Card shadow="sm">
-          <CardBody className="gap-2 text-sm">
-            <div className="font-semibold">{messages.coverage}</div>
-            <div className="h-40">
-              <CoverageDonut
-                covered={caseCount}
-                total={projectCaseCount}
-                coveredLabel={messages.covered}
-                notCoveredLabel={messages.notCovered}
-              />
+          </dl>
+        </SectionCard>
+        <SectionCard title={messages.openRuns} className="text-sm">
+          {openRuns.length === 0 && <div className="text-default-500">{messages.noRuns}</div>}
+          {openRuns.map((run) => (
+            <div
+              key={run.id}
+              className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-divider bg-content2 px-3 py-2"
+            >
+              <div className="min-w-0 wrap-anywhere">{runLink(run)}</div>
+              {run.state !== null && <RunStateChip state={run.state} messages={runStatusMessages} />}
             </div>
-            <div data-testid="coverage-sentence">
-              {messages.coverageSentence
-                .replace('{covered}', String(caseCount))
-                .replace('{total}', String(projectCaseCount))
-                .replace('{percent}', String(percent))}
-            </div>
-          </CardBody>
-        </Card>
+          ))}
+        </SectionCard>
+        <SectionCard title={messages.coverage} className="text-sm">
+          <div className="h-52">
+            <CoverageDonut
+              covered={caseCount}
+              percent={percent}
+              total={projectCaseCount}
+              coveredLabel={messages.covered}
+              notCoveredLabel={messages.notCovered}
+            />
+          </div>
+          <div data-testid="coverage-sentence">
+            {messages.coverageSentence
+              .replace('{covered}', String(caseCount))
+              .replace('{total}', String(projectCaseCount))
+              .replace('{percent}', String(percent))}
+          </div>
+        </SectionCard>
       </div>
 
       {failureGrid.runIds.length > 0 && (
-        <Card shadow="sm">
-          <CardBody className="gap-2 text-sm">
-            <div className="font-semibold">{messages.failureGrid}</div>
-            <FailureGrid
-              grid={failureGrid}
-              runNames={runNames}
-              messages={messages}
-              runCaseStatusMessages={runCaseStatusMessages}
-            />
-          </CardBody>
-        </Card>
+        <SectionCard title={messages.failureGrid} className="text-sm">
+          <FailureGrid
+            grid={failureGrid}
+            runNames={runNames}
+            messages={messages}
+            runCaseStatusMessages={runCaseStatusMessages}
+          />
+        </SectionCard>
       )}
 
-      <Card shadow="sm">
-        <CardBody className="gap-2 text-sm">
-          <div className="flex items-center justify-between">
-            <div className="font-semibold">{messages.runs}</div>
-            <Switch size="sm" isSelected={onlyOpen} onValueChange={setOnlyOpen} data-testid="only-open-runs">
-              {messages.onlyOpenRuns}
-            </Switch>
-          </div>
-          <Table isCompact aria-label="Plan runs table" removeWrapper>
-            <TableHeader>
-              <TableColumn key="name">{messages.name}</TableColumn>
-              <TableColumn key="state">{messages.state}</TableColumn>
-              <TableColumn key="progress">{messages.progress}</TableColumn>
-              <TableColumn key="created">{messages.created}</TableColumn>
-              <TableColumn key="updated">{messages.updated}</TableColumn>
-            </TableHeader>
-            <TableBody emptyContent={messages.noRuns} items={onlyOpen ? openRuns : runs}>
-              {(run) => (
-                <TableRow key={run.id}>
-                  <TableCell>{runLink(run)}</TableCell>
-                  <TableCell>{run.state === null ? '-' : runStatusMessages[testRunStatus[run.state].uid]}</TableCell>
-                  <TableCell>
-                    <ProgressBar counts={run.counts} total={run.total} labels={runCaseStatusMessages} />
-                  </TableCell>
-                  <TableCell>{date(run.createdAt)}</TableCell>
-                  <TableCell>{date(run.updatedAt)}</TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
-        </CardBody>
-      </Card>
+      <SectionCard
+        title={messages.runs}
+        className="text-sm"
+        actions={
+          <Switch size="sm" isSelected={onlyOpen} onValueChange={setOnlyOpen} data-testid="only-open-runs">
+            {messages.onlyOpenRuns}
+          </Switch>
+        }
+      >
+        <Table isCompact aria-label="Plan runs table" classNames={tableLook}>
+          <TableHeader>
+            <TableColumn key="name">{messages.name}</TableColumn>
+            <TableColumn key="state">{messages.state}</TableColumn>
+            <TableColumn key="progress">{messages.progress}</TableColumn>
+            <TableColumn key="created">{messages.created}</TableColumn>
+            <TableColumn key="updated">{messages.updated}</TableColumn>
+          </TableHeader>
+          <TableBody emptyContent={messages.noRuns} items={onlyOpen ? openRuns : runs}>
+            {(run) => (
+              <TableRow key={run.id}>
+                <TableCell>{runLink(run)}</TableCell>
+                <TableCell>
+                  {run.state === null ? '-' : <RunStateChip state={run.state} messages={runStatusMessages} />}
+                </TableCell>
+                <TableCell>
+                  <ProgressBar counts={run.counts} total={run.total} labels={runCaseStatusMessages} />
+                </TableCell>
+                <TableCell>{date(run.createdAt)}</TableCell>
+                <TableCell>{date(run.updatedAt)}</TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
+      </SectionCard>
     </div>
   );
 }

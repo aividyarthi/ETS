@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Switch } from '@heroui/react';
 import { useItemRef } from '../../ProjectKeyProvider';
-import { runCaseStatusColors } from '../../runs/[runId]/RunCaseStatus';
+import RunCaseStatus, { runCaseStatusColors } from '../../runs/[runId]/RunCaseStatus';
 import { testRunCaseStatus } from '@/config/selection';
 import { PlanOverviewType, PlansMessages } from '@/types/plan';
 import { TestRunCaseStatusMessages } from '@/types/status';
@@ -51,9 +51,15 @@ export default function FailureGrid({ grid, runNames, messages, runCaseStatusMes
                       key={c.caseId}
                       title={`${c.title} · ${runNames.get(runId)}: ${label(status)}`}
                       aria-label={label(status)}
-                      className="w-5 h-5 min-w-5 rounded-sm border border-default-200"
-                      style={{ backgroundColor: status === null ? 'transparent' : runCaseStatusColors[status] }}
-                    />
+                      className={`h-7 w-7 min-w-7 rounded-md border border-divider ${status === null ? 'border-dashed' : ''}`}
+                      style={status === null ? undefined : { backgroundColor: `${runCaseStatusColors[status]}33` }}
+                    >
+                      {status !== null && (
+                        <span className="flex justify-center">
+                          <RunCaseStatus uid={testRunCaseStatus[status].uid} />
+                        </span>
+                      )}
+                    </td>
                   );
                 })}
               </tr>

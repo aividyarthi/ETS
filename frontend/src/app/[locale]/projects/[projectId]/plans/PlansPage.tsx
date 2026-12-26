@@ -17,11 +17,13 @@ import {
 } from '@heroui/react';
 import { MoreVertical, Plus, Search } from 'lucide-react';
 import dayjs from 'dayjs';
-import { useItemRef } from '../ProjectKeyProvider';
+import { useCrumbs, useItemRef } from '../ProjectKeyProvider';
 import PlanDialog from './PlanDialog';
 import { createPlan, deletePlan, duplicatePlan, fetchPlans, updatePlan } from './plansControl';
 import { Link, NextUiLinkClasses } from '@/src/i18n/routing';
 import DeleteConfirmDialog from '@/components/DeleteConfirmDialog';
+import PageHeader from '@/components/PageHeader';
+import { tableLook } from '@/components/tableLook';
 import { TokenContext } from '@/utils/TokenProvider';
 import { logError } from '@/utils/errorHandler';
 import { LocaleCodeType } from '@/types/locale';
@@ -32,6 +34,7 @@ type Props = { projectId: string; locale: LocaleCodeType; messages: PlansMessage
 export default function PlansPage({ projectId, locale, messages }: Props) {
   const context = useContext(TokenContext);
   const itemRef = useItemRef();
+  const crumbs = useCrumbs({ label: messages.planList });
   const canEdit = context.isProjectDeveloper(Number(projectId));
   const [plans, setPlans] = useState<PlanListRowType[]>([]);
   const [filter, setFilter] = useState('');
@@ -101,21 +104,11 @@ export default function PlansPage({ projectId, locale, messages }: Props) {
   };
 
   return (
-    <div className="container mx-auto max-w-4xl pt-6 px-6 grow">
-      <div className="w-full p-3 flex flex-wrap items-center justify-between gap-3">
-        <h3 className="font-bold">{messages.planList}</h3>
-        <div className="flex items-center gap-2">
-          <Input
-            size="sm"
-            className="w-40 sm:w-56"
-            aria-label={messages.filterByTitle}
-            placeholder={messages.filterByTitle}
-            startContent={<Search size={14} />}
-            value={filter}
-            onValueChange={setFilter}
-            isClearable
-            onClear={() => setFilter('')}
-          />
+    <div className="mx-auto w-full max-w-5xl grow px-6 pt-6 pb-10">
+      <PageHeader
+        title={messages.planList}
+        crumbs={crumbs}
+        actions={
           <Button
             startContent={<Plus size={16} />}
             size="sm"
@@ -125,10 +118,22 @@ export default function PlansPage({ projectId, locale, messages }: Props) {
           >
             {messages.newPlan}
           </Button>
-        </div>
-      </div>
+        }
+      />
+      <Input
+        size="sm"
+        variant="bordered"
+        className="mb-4 max-w-xs"
+        aria-label={messages.filterByTitle}
+        placeholder={messages.filterByTitle}
+        startContent={<Search size={14} />}
+        value={filter}
+        onValueChange={setFilter}
+        isClearable
+        onClear={() => setFilter('')}
+      />
 
-      <Table isCompact aria-label="Plans table" removeWrapper classNames={{ base: 'overflow-x-auto' }}>
+      <Table isCompact aria-label="Plans table" classNames={tableLook}>
         <TableHeader>
           <TableColumn key="id">{messages.id}</TableColumn>
           <TableColumn key="title">{messages.title}</TableColumn>
@@ -142,7 +147,7 @@ export default function PlansPage({ projectId, locale, messages }: Props) {
         <TableBody emptyContent={messages.noPlansFound} items={shown}>
           {(plan) => (
             <TableRow key={plan.id}>
-              <TableCell>{itemRef('TP', plan.number)}</TableCell>
+              <TableCell className="whitespace-nowrap">{itemRef('TP', plan.number)}</TableCell>
               <TableCell>
                 <Link href={`/projects/${projectId}/plans/${plan.id}`} locale={locale} className={NextUiLinkClasses}>
                   {plan.title}
