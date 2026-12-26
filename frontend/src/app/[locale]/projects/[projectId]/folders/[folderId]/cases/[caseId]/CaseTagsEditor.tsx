@@ -122,7 +122,6 @@ export default function CaseTagsEditor({
   return (
     <div>
       <Autocomplete
-        className="max-w-xs mt-2"
         size="sm"
         variant="bordered"
         inputValue={inputValue}
@@ -159,7 +158,7 @@ export default function CaseTagsEditor({
         )}
       </Autocomplete>
 
-      <div className="gap-2 flex items-center mt-3">
+      <div className="gap-2 flex items-center mt-2">
         <div className="flex justify-start align-center gap-1.5 flex-wrap">
           {selectedTags.length === 0 && <p className="text-foreground-500 text-xs mb-1.5">{messages.noTagsSelected}</p>}
           {selectedTags.map((tag) => (

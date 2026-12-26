@@ -16,6 +16,10 @@ import { AttachmentType } from '@/types/case';
 import { AttachmentsEditorMessages } from '@/types/attachment';
 import { isImage } from '@/utils/isImage';
 
+/** Look of a box that files are dropped on. */
+export const uploadBox =
+  'flex h-32 w-full flex-col items-center justify-center rounded-lg border-2 border-dashed border-default-300 bg-default-50 text-default-600 hover:bg-default-100';
+
 type Props = {
   isDisabled: boolean;
   attachments: AttachmentType[];
@@ -114,7 +118,7 @@ export default function AttachmentsEditor({
       ))}
 
       <div
-        className="flex items-center justify-center w-96 mt-3"
+        className="mt-3 flex items-center justify-center w-full max-w-96"
         onDrop={(event) => {
           if (isDisabled) {
             return;
@@ -125,15 +129,15 @@ export default function AttachmentsEditor({
       >
         <label
           htmlFor={inputId}
-          className={`flex flex-col items-center justify-center w-full h-32 border-2 border-neutral-200 border-dashed rounded-lg  bg-neutral-50 dark:hover:bg-bray-800 dark:bg-neutral-700 hover:bg-neutral-100 dark:border-neutral-600 dark:hover:border-neutral-500 dark:hover:bg-neutral-600 ${isDisabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}`}
+          className={`${uploadBox} ${isDisabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}`}
         >
           <div className="flex flex-col items-center justify-center pt-5 pb-6">
             <ArrowUpFromLine />
-            <p className="mb-2 text-sm text-neutral-500 dark:text-neutral-400">
+            <p className="mb-2 text-sm text-default-500">
               <span className="font-semibold">{messages.clickToUpload}</span>
               <span>{messages.orDragAndDrop}</span>
             </p>
-            <p className="text-xs text-neutral-500 dark:text-neutral-400">{messages.maxFileSize}: 50 MB</p>
+            <p className="text-xs text-default-500">{messages.maxFileSize}: 50 MB</p>
           </div>
           <input
             id={inputId}

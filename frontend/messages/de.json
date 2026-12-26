@@ -313,7 +313,8 @@
     "delete": "Löschen",
     "are_you_sure": "Möchtest du den Ordner wirklich löschen?",
     "no_folders_found": "Keine Ordner gefunden",
-    "all_test_cases": "All test cases"
+    "all_test_cases": "All test cases",
+    "folders": "Folders"
   },
   "Cases": {
     "test_case_list": "Testfallliste",
@@ -902,7 +903,12 @@
         "create": "Assistant key created",
         "revoke": "Assistant key revoked"
       }
-    }
+    },
+    "by": "by",
+    "filter": "Filter history",
+    "person": "Person",
+    "all_people": "All people",
+    "no_matches": "Nothing matches the filter"
   },
   "AuditLog": {
     "audit_log": "Audit Log",

@@ -14,6 +14,7 @@ export default async function FoldersLayout({
   const t = await getTranslations('Folders');
   const messages = {
     folder: t('folder'),
+    folders: t('folders'),
     newFolder: t('new_folder'),
     editFolder: t('edit_folder'),
     deleteFolder: t('delete_folder'),

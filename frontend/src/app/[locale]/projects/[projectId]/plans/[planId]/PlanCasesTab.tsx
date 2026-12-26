@@ -98,111 +98,116 @@ export default function PlanCasesTab({ projectId, plan, onQueriesChange, locale,
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap gap-2">
-        {(['conditions', 'folders', 'list'] as const).map((kind) => {
-          const Icon = KIND_ICON[kind];
-          const label = {
-            conditions: messages.addByCondition,
-            folders: messages.addByFolder,
-            list: messages.addFromList,
-          };
-          return (
-            <Button
-              key={kind}
-              size="sm"
-              variant="bordered"
-              startContent={<Icon size={14} />}
-              isDisabled={!canEdit}
-              onPress={() => setPanel({ kind, editing: null })}
-            >
-              {label[kind]}
-            </Button>
-          );
-        })}
-      </div>
-
-      <div>
-        <div className="text-sm font-semibold pb-1">{messages.queries}</div>
-        {plan.queries.length === 0 && <div className="text-sm text-default-500">{messages.noQueries}</div>}
-        <ul className="flex flex-col gap-1" data-testid="plan-queries">
-          {plan.queries.map((q) => {
-            const Icon = KIND_ICON[q.kind];
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap gap-2">
+          {(['conditions', 'folders', 'list'] as const).map((kind) => {
+            const Icon = KIND_ICON[kind];
+            const label = {
+              conditions: messages.addByCondition,
+              folders: messages.addByFolder,
+              list: messages.addFromList,
+            };
             return (
-              <li key={q.id} className="flex items-center gap-2 text-sm">
-                <Icon size={14} className="text-default-500" />
-                <span>{q.title}</span>
-                <Button
-                  isIconOnly
-                  size="sm"
-                  variant="light"
-                  aria-label={`${messages.edit} ${q.title}`}
-                  isDisabled={!canEdit}
-                  onPress={() => setPanel({ kind: q.kind, editing: q })}
-                >
-                  <Pencil size={14} />
-                </Button>
-                <Button
-                  isIconOnly
-                  size="sm"
-                  variant="light"
-                  aria-label={`${messages.delete} ${q.title}`}
-                  isDisabled={!canEdit}
-                  onPress={() => removeQuery(q.id)}
-                >
-                  <Trash2 size={14} />
-                </Button>
-              </li>
+              <Button
+                key={kind}
+                size="sm"
+                variant="bordered"
+                startContent={<Icon size={14} />}
+                isDisabled={!canEdit}
+                onPress={() => setPanel({ kind, editing: null })}
+              >
+                {label[kind]}
+              </Button>
             );
           })}
-        </ul>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <Input
+            size="sm"
+            variant="bordered"
+            className="w-64"
+            aria-label={messages.search}
+            placeholder={messages.search}
+            startContent={<Search size={14} />}
+            value={search}
+            onValueChange={(v) => {
+              setSearch(v);
+              debouncedLoad(v);
+            }}
+          />
+          <Switch
+            size="sm"
+            isSelected={settings.groupByFolder}
+            onValueChange={(groupByFolder) => changeSettings({ ...settings, groupByFolder })}
+          >
+            {messages.groupByFolder}
+          </Switch>
+          <span className="text-sm text-default-500">
+            {rows.length} {messages.cases}
+          </span>
+        </div>
       </div>
 
-      <div className="flex items-center gap-3">
-        <Input
-          size="sm"
-          className="w-64"
-          aria-label={messages.search}
-          placeholder={messages.search}
-          startContent={<Search size={14} />}
-          value={search}
-          onValueChange={(v) => {
-            setSearch(v);
-            debouncedLoad(v);
-          }}
-        />
-        <Switch
-          size="sm"
-          isSelected={settings.groupByFolder}
-          onValueChange={(groupByFolder) => changeSettings({ ...settings, groupByFolder })}
-        >
-          {messages.groupByFolder}
-        </Switch>
-        <span className="text-sm text-default-500">
-          {rows.length} {messages.cases}
-        </span>
+      <div className="overflow-hidden rounded-xl border border-divider bg-content1">
+        <div className="p-4">
+          <h2 className="pb-1 font-semibold">{messages.queries}</h2>
+          {plan.queries.length === 0 && <div className="text-sm text-default-500">{messages.noQueries}</div>}
+          <ul className="flex flex-col gap-1" data-testid="plan-queries">
+            {plan.queries.map((q) => {
+              const Icon = KIND_ICON[q.kind];
+              return (
+                <li key={q.id} className="flex items-center gap-2 text-sm">
+                  <Icon size={14} className="text-default-500" />
+                  <span className="min-w-0 wrap-anywhere">{q.title}</span>
+                  <Button
+                    isIconOnly
+                    size="sm"
+                    variant="light"
+                    aria-label={`${messages.edit} ${q.title}`}
+                    isDisabled={!canEdit}
+                    onPress={() => setPanel({ kind: q.kind, editing: q })}
+                  >
+                    <Pencil size={14} />
+                  </Button>
+                  <Button
+                    isIconOnly
+                    size="sm"
+                    variant="light"
+                    aria-label={`${messages.delete} ${q.title}`}
+                    isDisabled={!canEdit}
+                    onPress={() => removeQuery(q.id)}
+                  >
+                    <Trash2 size={14} />
+                  </Button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+        <div className="overflow-x-auto">
+          <CaseTable
+            projectId={projectId}
+            rows={rows}
+            groupByFolder={settings.groupByFolder}
+            hiddenColumns={settings.hiddenColumns}
+            selectedKeys={selectedKeys}
+            onSelectionChange={setSelectedKeys}
+            activeCaseId={null}
+            onOpen={(caseId) => {
+              const row = rows.find((r) => r.id === caseId);
+              if (row) router.push(`/projects/${projectId}/folders/${row.folderId}/cases/${caseId}`, { locale });
+            }}
+            isDisabled={!canEdit}
+            searchTerm={search}
+            extraColumns={extraColumns}
+            messages={caseTable.caseMessages}
+            priorityMessages={caseTable.priorityMessages}
+            testTypeMessages={caseTable.testTypeMessages}
+            runCaseStatusMessages={caseTable.runCaseStatusMessages}
+            locale={locale}
+          />
+        </div>
       </div>
-
-      <CaseTable
-        projectId={projectId}
-        rows={rows}
-        groupByFolder={settings.groupByFolder}
-        hiddenColumns={settings.hiddenColumns}
-        selectedKeys={selectedKeys}
-        onSelectionChange={setSelectedKeys}
-        activeCaseId={null}
-        onOpen={(caseId) => {
-          const row = rows.find((r) => r.id === caseId);
-          if (row) router.push(`/projects/${projectId}/folders/${row.folderId}/cases/${caseId}`, { locale });
-        }}
-        isDisabled={!canEdit}
-        searchTerm={search}
-        extraColumns={extraColumns}
-        messages={caseTable.caseMessages}
-        priorityMessages={caseTable.priorityMessages}
-        testTypeMessages={caseTable.testTypeMessages}
-        runCaseStatusMessages={caseTable.runCaseStatusMessages}
-        locale={locale}
-      />
 
       {panel && (
         <QueryPanel

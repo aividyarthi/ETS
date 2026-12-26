@@ -1,19 +1,6 @@
 'use client';
 import { useState, useEffect, useContext, useCallback, ChangeEvent, DragEvent } from 'react';
-import {
-  Input,
-  Textarea,
-  Select,
-  SelectItem,
-  Button,
-  Chip,
-  Divider,
-  Tooltip,
-  addToast,
-  Badge,
-  Tab,
-  Tabs,
-} from '@heroui/react';
+import { Input, Textarea, Select, SelectItem, Button, Chip, Tooltip, addToast, Badge, Tab, Tabs } from '@heroui/react';
 import { Save, Plus, Circle, ChevronUp, ChevronDown, X, Maximize2, Minimize2 } from 'lucide-react';
 import { useItemRef } from '../../../../ProjectKeyProvider';
 import { fetchProjectMembersForRun } from '../../../../runs/runsControl';
@@ -27,6 +14,7 @@ import WritingHints from '@/components/WritingHints';
 import { findUser } from '@/utils/usersControl';
 import AttachmentsEditor from '@/components/AttachmentsEditor';
 import History from '@/components/History';
+import SectionCard from '@/components/SectionCard';
 import type { HistoryMessages } from '@/types/audit';
 import { fetchDownloadAttachment } from '@/utils/attachmentDownload';
 import { fetchCase, saveCaseFull } from '@/utils/caseControl';
@@ -404,8 +392,8 @@ export default function CaseEditor({
 
   return (
     <>
-      <div className="border-b w-full p-3 flex items-center justify-between">
-        <div className="flex items-center min-w-0">
+      <div className="border-b w-full p-3 flex items-center justify-between gap-2 max-md:flex-wrap">
+        <div className="flex items-center min-w-0 max-md:w-full">
           <Tooltip content={messages.close} placement="left">
             <Button isIconOnly size="sm" variant="light" aria-label={messages.close} onPress={close}>
               <X size={16} />
@@ -432,25 +420,26 @@ export default function CaseEditor({
             <ChevronDown size={16} />
           </Button>
           {index >= 0 && nav && (
-            <span className="text-sm text-neutral-500 whitespace-nowrap ms-1" data-testid="case-position">
+            <span className="text-sm text-default-500 whitespace-nowrap ms-1" data-testid="case-position">
               {messages.position.replace('{index}', String(index + 1)).replace('{count}', String(nav.ids.length))}
             </span>
           )}
           <span className="text-default-500 ms-2 whitespace-nowrap">{itemRef('TC', testCase.number)}</span>
-          <h3 className="font-bold ms-2 truncate">{testCase.title}</h3>
+          <h2 className="font-semibold ms-2 truncate">{testCase.title}</h2>
           {isDeleted && (
             <Chip size="sm" color="default" className="ms-2">
               {messages.caseDeleted}
             </Chip>
           )}
         </div>
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-1 max-md:ms-auto">
           {nav && (
             <Tooltip content={nav.isExpanded ? messages.collapse : messages.expand} placement="left">
               <Button
                 isIconOnly
                 size="sm"
                 variant="light"
+                className="max-md:hidden"
                 aria-label={nav.isExpanded ? messages.collapse : messages.expand}
                 onPress={() => nav.setExpanded(!nav.isExpanded)}
               >
@@ -488,189 +477,168 @@ export default function CaseEditor({
         </div>
       </div>
 
-      <Tabs aria-label="case tabs" variant="underlined" className="px-3 pt-2">
+      <Tabs aria-label="case tabs" variant="underlined" classNames={{ cursor: 'bg-primary' }} className="px-3 pt-2">
         <Tab key="details" title={messages.details}>
-          <div className="p-5 pt-2">
-            <h6 className="font-bold">{messages.basic}</h6>
-            <Input
-              isReadOnly={!canEdit}
-              size="sm"
-              type="text"
-              variant="bordered"
-              label={messages.title}
-              value={testCase.title}
-              isInvalid={isTitleInvalid}
-              errorMessage={isTitleInvalid ? messages.pleaseEnterTitle : ''}
-              onChange={(e) => {
-                setTestCase({ ...testCase, title: e.target.value });
-              }}
-              className="mt-3"
-            />
-
-            {testCase.externalId && (
+          <div className="@container flex flex-col gap-4 p-3 pt-2">
+            <SectionCard title={messages.basic}>
               <Input
-                isReadOnly
+                isReadOnly={!canEdit}
                 size="sm"
+                type="text"
                 variant="bordered"
-                label={messages.key}
-                value={testCase.externalId}
-                className="mt-3 max-w-xs"
+                label={messages.title}
+                value={testCase.title}
+                isInvalid={isTitleInvalid}
+                errorMessage={isTitleInvalid ? messages.pleaseEnterTitle : ''}
+                onChange={(e) => {
+                  setTestCase({ ...testCase, title: e.target.value });
+                }}
               />
-            )}
 
-            <Textarea
-              isReadOnly={!canEdit}
-              size="sm"
-              variant="bordered"
-              label={messages.description}
-              placeholder={messages.testCaseDescription}
-              value={testCase.description}
-              onValueChange={(changeValue) => {
-                setTestCase({ ...testCase, description: changeValue });
-              }}
-              className="mt-3"
-            />
-
-            <Select
-              isDisabled={!canEdit}
-              size="sm"
-              variant="bordered"
-              label={messages.owner}
-              selectedKeys={[testCase.ownerUserId ? String(testCase.ownerUserId) : 'none']}
-              onSelectionChange={(keys) => {
-                if (keys === 'all' || keys.size === 0) return;
-                const key = String(Array.from(keys)[0]);
-                setTestCase({ ...testCase, ownerUserId: key === 'none' ? null : Number(key) });
-                setIsDirty(true);
-              }}
-              className="mt-3 max-w-xs"
-              items={[{ id: 0, username: messages.noOwner, avatarPath: null }, ...people]}
-            >
-              {(person) => (
-                <SelectItem
-                  key={person.id === 0 ? 'none' : String(person.id)}
-                  textValue={person.username}
-                  startContent={
-                    person.id === 0 ? undefined : (
-                      <UserAvatar size={18} username={person.username} avatarPath={person.avatarPath} />
-                    )
-                  }
-                >
-                  {person.username}
-                </SelectItem>
+              {testCase.externalId && (
+                <Input isReadOnly size="sm" variant="bordered" label={messages.key} value={testCase.externalId} />
               )}
-            </Select>
 
-            <CaseTagsEditor
-              isDisabled={!canEdit}
-              projectId={projectId}
-              selectedTags={selectedTags}
-              onChange={(tags) => {
-                setSelectedTags(tags);
-                setIsDirty(true);
-              }}
-              messages={messages}
-            />
-
-            <div>
-              <Select
-                isDisabled={!canEdit}
+              <Textarea
+                isReadOnly={!canEdit}
                 size="sm"
                 variant="bordered"
-                selectedKeys={[priorities[testCase.priority].uid]}
-                onSelectionChange={(newSelection) => {
-                  if (newSelection !== 'all' && newSelection.size !== 0) {
-                    const selectedUid = Array.from(newSelection)[0];
-                    const index = priorities.findIndex((priority) => priority.uid === selectedUid);
-                    setTestCase({ ...testCase, priority: index });
-                  }
+                label={messages.description}
+                placeholder={messages.testCaseDescription}
+                value={testCase.description}
+                onValueChange={(changeValue) => {
+                  setTestCase({ ...testCase, description: changeValue });
                 }}
-                startContent={
-                  <Circle
-                    size={8}
-                    color={priorities[testCase.priority].color}
-                    fill={priorities[testCase.priority].color}
-                  />
-                }
-                label={messages.priority}
-                className="mt-3 max-w-xs"
-              >
-                {priorities.map((priority) => (
-                  <SelectItem key={priority.uid}>{priorityMessages[priority.uid]}</SelectItem>
-                ))}
-              </Select>
-            </div>
+              />
 
-            <div>
-              <Select
-                isDisabled={!canEdit}
-                size="sm"
-                variant="bordered"
-                selectedKeys={[testTypes[testCase.type].uid]}
-                onSelectionChange={(newSelection) => {
-                  if (newSelection !== 'all' && newSelection.size !== 0) {
-                    const selectedUid = Array.from(newSelection)[0];
-                    const index = testTypes.findIndex((type) => type.uid === selectedUid);
-                    setTestCase({ ...testCase, type: index });
-                  }
-                }}
-                label={messages.type}
-                className="mt-3 max-w-xs"
-              >
-                {testTypes.map((type) => (
-                  <SelectItem key={type.uid}>{testTypeMessages[type.uid]}</SelectItem>
-                ))}
-              </Select>
-            </div>
-
-            <div>
-              <Select
-                isDisabled={!canEdit}
-                size="sm"
-                variant="bordered"
-                selectedKeys={[automationStatuses[testCase.automationStatus].uid]}
-                onSelectionChange={(newSelection) => {
-                  if (newSelection !== 'all' && newSelection.size !== 0) {
-                    const selectedUid = Array.from(newSelection)[0];
-                    const index = automationStatuses.findIndex((status) => status.uid === selectedUid);
-                    setTestCase({ ...testCase, automationStatus: index });
+              <div className="grid gap-3 @sm:grid-cols-2">
+                <Select
+                  isDisabled={!canEdit}
+                  size="sm"
+                  variant="bordered"
+                  label={messages.owner}
+                  selectedKeys={[testCase.ownerUserId ? String(testCase.ownerUserId) : 'none']}
+                  onSelectionChange={(keys) => {
+                    if (keys === 'all' || keys.size === 0) return;
+                    const key = String(Array.from(keys)[0]);
+                    setTestCase({ ...testCase, ownerUserId: key === 'none' ? null : Number(key) });
                     setIsDirty(true);
-                  }
-                }}
-                label={messages.automationStatus}
-                className="mt-3 max-w-xs"
-              >
-                {automationStatuses.map((status, i) => (
-                  <SelectItem key={status.uid}>{automationLabels[i]}</SelectItem>
-                ))}
-              </Select>
-            </div>
+                  }}
+                  items={[{ id: 0, username: messages.noOwner, avatarPath: null }, ...people]}
+                >
+                  {(person) => (
+                    <SelectItem
+                      key={person.id === 0 ? 'none' : String(person.id)}
+                      textValue={person.username}
+                      startContent={
+                        person.id === 0 ? undefined : (
+                          <UserAvatar size={18} username={person.username} avatarPath={person.avatarPath} />
+                        )
+                      }
+                    >
+                      {person.username}
+                    </SelectItem>
+                  )}
+                </Select>
 
-            <div>
-              <Select
-                isDisabled={!canEdit}
-                size="sm"
-                variant="bordered"
-                selectedKeys={[templates[testCase.template].uid]}
-                onSelectionChange={(newSelection) => {
-                  if (newSelection !== 'all' && newSelection.size !== 0) {
-                    const selectedUid = Array.from(newSelection)[0];
-                    const index = templates.findIndex((template) => template.uid === selectedUid);
-                    setTestCase({ ...testCase, template: index });
-                  }
-                }}
-                label={messages.template}
-                className="mt-3 max-w-xs"
-              >
-                {templates.map((template) => (
-                  <SelectItem key={template.uid}>{messages[template.uid]}</SelectItem>
-                ))}
-              </Select>
-            </div>
+                <CaseTagsEditor
+                  isDisabled={!canEdit}
+                  projectId={projectId}
+                  selectedTags={selectedTags}
+                  onChange={(tags) => {
+                    setSelectedTags(tags);
+                    setIsDirty(true);
+                  }}
+                  messages={messages}
+                />
 
-            <Divider className="my-6" />
-            <div>
-              <h6 className="font-bold">{messages.testDetail}</h6>
+                <Select
+                  isDisabled={!canEdit}
+                  size="sm"
+                  variant="bordered"
+                  selectedKeys={[priorities[testCase.priority].uid]}
+                  onSelectionChange={(newSelection) => {
+                    if (newSelection !== 'all' && newSelection.size !== 0) {
+                      const selectedUid = Array.from(newSelection)[0];
+                      const index = priorities.findIndex((priority) => priority.uid === selectedUid);
+                      setTestCase({ ...testCase, priority: index });
+                    }
+                  }}
+                  startContent={
+                    <Circle
+                      size={8}
+                      color={priorities[testCase.priority].color}
+                      fill={priorities[testCase.priority].color}
+                    />
+                  }
+                  label={messages.priority}
+                >
+                  {priorities.map((priority) => (
+                    <SelectItem key={priority.uid}>{priorityMessages[priority.uid]}</SelectItem>
+                  ))}
+                </Select>
+
+                <Select
+                  isDisabled={!canEdit}
+                  size="sm"
+                  variant="bordered"
+                  selectedKeys={[testTypes[testCase.type].uid]}
+                  onSelectionChange={(newSelection) => {
+                    if (newSelection !== 'all' && newSelection.size !== 0) {
+                      const selectedUid = Array.from(newSelection)[0];
+                      const index = testTypes.findIndex((type) => type.uid === selectedUid);
+                      setTestCase({ ...testCase, type: index });
+                    }
+                  }}
+                  label={messages.type}
+                >
+                  {testTypes.map((type) => (
+                    <SelectItem key={type.uid}>{testTypeMessages[type.uid]}</SelectItem>
+                  ))}
+                </Select>
+
+                <Select
+                  isDisabled={!canEdit}
+                  size="sm"
+                  variant="bordered"
+                  selectedKeys={[automationStatuses[testCase.automationStatus].uid]}
+                  onSelectionChange={(newSelection) => {
+                    if (newSelection !== 'all' && newSelection.size !== 0) {
+                      const selectedUid = Array.from(newSelection)[0];
+                      const index = automationStatuses.findIndex((status) => status.uid === selectedUid);
+                      setTestCase({ ...testCase, automationStatus: index });
+                      setIsDirty(true);
+                    }
+                  }}
+                  label={messages.automationStatus}
+                >
+                  {automationStatuses.map((status, i) => (
+                    <SelectItem key={status.uid}>{automationLabels[i]}</SelectItem>
+                  ))}
+                </Select>
+
+                <Select
+                  isDisabled={!canEdit}
+                  size="sm"
+                  variant="bordered"
+                  selectedKeys={[templates[testCase.template].uid]}
+                  onSelectionChange={(newSelection) => {
+                    if (newSelection !== 'all' && newSelection.size !== 0) {
+                      const selectedUid = Array.from(newSelection)[0];
+                      const index = templates.findIndex((template) => template.uid === selectedUid);
+                      setTestCase({ ...testCase, template: index });
+                    }
+                  }}
+                  label={messages.template}
+                >
+                  {templates.map((template) => (
+                    <SelectItem key={template.uid}>{messages[template.uid]}</SelectItem>
+                  ))}
+                </Select>
+              </div>
+            </SectionCard>
+
+            <SectionCard title={messages.testDetail}>
               <Textarea
                 isReadOnly={!canEdit}
                 size="sm"
@@ -680,7 +648,6 @@ export default function CaseEditor({
                 onValueChange={(changeValue) => {
                   setTestCase({ ...testCase, preConditions: changeValue });
                 }}
-                className="mt-3"
               />
 
               {/* with steps, each step has its own */}
@@ -697,26 +664,25 @@ export default function CaseEditor({
                   onValueChange={(changeValue) => {
                     setTestCase({ ...testCase, expectedResults: changeValue });
                   }}
-                  className="mt-3"
                 />
               )}
-            </div>
+            </SectionCard>
 
             {isStepCase && (
-              <div className="mt-6">
-                <div className="flex items-center mb-3">
-                  <h6 className="font-bold">{messages.steps}</h6>
+              <SectionCard
+                title={messages.steps}
+                actions={
                   <Button
                     startContent={<Plus size={16} />}
                     size="sm"
                     isDisabled={!canEdit}
-                    color="primary"
-                    className="ms-3"
+                    variant="flat"
                     onPress={() => onPlusClick(1)}
                   >
                     {messages.newStep}
                   </Button>
-                </div>
+                }
+              >
                 {testCase.Steps && (
                   <CaseStepsEditor
                     isDisabled={!canEdit}
@@ -727,24 +693,24 @@ export default function CaseEditor({
                     messages={messages}
                   />
                 )}
-              </div>
+              </SectionCard>
             )}
 
-            <Divider className="my-6" />
-            <h6 className="font-bold">{messages.attachments}</h6>
-            {testCase.Attachments && (
-              <AttachmentsEditor
-                isDisabled={!canEdit}
-                attachments={testCase.Attachments}
-                onAttachmentDownload={(attachmentId: number, downloadFileName: string) =>
-                  fetchDownloadAttachment(tokenContext.token.access_token, attachmentId, downloadFileName)
-                }
-                onAttachmentDelete={onAttachmentDelete}
-                onFilesDrop={handleDrop}
-                onFilesInput={handleInput}
-                messages={messages}
-              />
-            )}
+            <SectionCard title={messages.attachments}>
+              {testCase.Attachments && (
+                <AttachmentsEditor
+                  isDisabled={!canEdit}
+                  attachments={testCase.Attachments}
+                  onAttachmentDownload={(attachmentId: number, downloadFileName: string) =>
+                    fetchDownloadAttachment(tokenContext.token.access_token, attachmentId, downloadFileName)
+                  }
+                  onAttachmentDelete={onAttachmentDelete}
+                  onFilesDrop={handleDrop}
+                  onFilesInput={handleInput}
+                  messages={messages}
+                />
+              )}
+            </SectionCard>
           </div>
         </Tab>
         <Tab key="history" title={historyMessages.title}>

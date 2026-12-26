@@ -2,13 +2,14 @@
 import { useCallback, useContext, useEffect, useState } from 'react';
 import { Button, Tab, Tabs } from '@heroui/react';
 import { Play } from 'lucide-react';
-import { useItemRef } from '../../ProjectKeyProvider';
+import { useCrumbs, useItemRef } from '../../ProjectKeyProvider';
 import { fetchPlan, fetchPlanOverview } from '../plansControl';
 import CreateRunPanel from '../../runs/CreateRunPanel';
 import PlanCasesTab, { CaseTableMessageProps } from './PlanCasesTab';
 import PlanOverviewTab from './PlanOverviewTab';
 import { Link, NextUiLinkClasses } from '@/src/i18n/routing';
 import History from '@/components/History';
+import PageHeader from '@/components/PageHeader';
 import { BRAND } from '@/config/brand';
 import { TokenContext } from '@/utils/TokenProvider';
 import { logError } from '@/utils/errorHandler';
@@ -43,6 +44,10 @@ export default function PlanPage({
   const [plan, setPlan] = useState<PlanDetailType | null>(null);
   const [notFound, setNotFound] = useState(false);
   const [runPanelOpen, setRunPanelOpen] = useState(false);
+  const crumbs = useCrumbs(
+    { label: messages.planList, href: `/projects/${projectId}/plans` },
+    { label: plan ? itemRef('TP', plan.number) : '' }
+  );
   const [caseCount, setCaseCount] = useState<number | null>(null);
 
   const load = useCallback(async () => {
@@ -86,25 +91,33 @@ export default function PlanPage({
   if (!plan) return null;
 
   return (
-    <div className="px-6 pt-4 grow min-w-0">
-      <div className="flex items-center justify-between gap-3 pb-2">
-        <div className="flex items-baseline gap-3">
-          <span className="text-default-500">{itemRef('TP', plan.number)}</span>
-          <h3 className="font-bold text-lg" data-testid="plan-title">
-            {plan.title}
-          </h3>
-        </div>
-        <Button
-          size="sm"
-          color="primary"
-          startContent={<Play size={16} />}
-          isDisabled={!context.isProjectReporter(Number(projectId))}
-          onPress={openRunPanel}
-        >
-          {createRunMessages.createTestRun}
-        </Button>
-      </div>
-      <Tabs aria-label="plan tabs" variant="underlined" destroyInactiveTabPanel>
+    <div className="min-w-0 grow px-6 pt-6 pb-10">
+      <PageHeader
+        title={
+          <>
+            <span className="text-default-500">{itemRef('TP', plan.number)}</span>{' '}
+            <span data-testid="plan-title">{plan.title}</span>
+          </>
+        }
+        crumbs={crumbs}
+        actions={
+          <Button
+            size="sm"
+            color="primary"
+            startContent={<Play size={16} />}
+            isDisabled={!context.isProjectReporter(Number(projectId))}
+            onPress={openRunPanel}
+          >
+            {createRunMessages.createTestRun}
+          </Button>
+        }
+      />
+      <Tabs
+        aria-label="plan tabs"
+        variant="underlined"
+        classNames={{ base: '-mt-3 w-full border-b border-divider', cursor: 'bg-primary' }}
+        destroyInactiveTabPanel
+      >
         <Tab key="overview" title={messages.overview}>
           <PlanOverviewTab
             projectId={projectId}

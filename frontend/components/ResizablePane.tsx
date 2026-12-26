@@ -1,5 +1,5 @@
 'use client';
-import { useState, useRef, useEffect, ReactNode } from 'react';
+import { useState, useRef, useEffect, useLayoutEffect, CSSProperties, ReactNode } from 'react';
 
 type Props = {
   leftPane: ReactNode;
@@ -9,7 +9,7 @@ type Props = {
   defaultLeftWidth?: number;
   /** Keeps the left pane mounted but out of view. */
   isLeftHidden?: boolean;
-  /** No right pane: the left pane takes the full width. */
+  /** No right pane: the left pane takes the full width. When given and false, a narrow screen shows only the right one. */
   isRightHidden?: boolean;
 };
 
@@ -20,11 +20,28 @@ export default function ResizablePanes({
   minRightWidth = 15,
   defaultLeftWidth = 70,
   isLeftHidden = false,
-  isRightHidden = false,
+  isRightHidden,
 }: Props) {
   const [leftWidth, setLeftWidth] = useState(defaultLeftWidth); // default 70%
   const [isDragging, setIsDragging] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+
+  // on a narrow screen the right pane takes the list's place: show its top, and go back to the same row after
+  const rightRef = useRef<HTMLDivElement>(null);
+  const listScroll = useRef(0);
+  useLayoutEffect(() => {
+    if (isRightHidden === undefined || !window.matchMedia('(max-width: 767px)').matches) return;
+    if (!isRightHidden) {
+      rightRef.current?.scrollIntoView();
+      return;
+    }
+    if (listScroll.current) window.scrollTo(0, listScroll.current);
+    const remember = () => {
+      listScroll.current = window.scrollY;
+    };
+    window.addEventListener('scroll', remember);
+    return () => window.removeEventListener('scroll', remember);
+  }, [isRightHidden]);
 
   const handleMouseDown = () => {
     setIsDragging(true);
@@ -60,10 +77,19 @@ export default function ResizablePanes({
   }, [isDragging, minLeftWidth, minRightWidth]);
 
   return (
-    <div ref={containerRef} className="flex h-full" style={{ userSelect: isDragging ? 'none' : 'auto' }}>
+    <div
+      ref={containerRef}
+      className="flex h-full flex-col md:flex-row"
+      style={{ userSelect: isDragging ? 'none' : 'auto' }}
+    >
       <div
-        className={`border-r overflow-auto ${isLeftHidden ? 'hidden' : ''}`}
-        style={isRightHidden ? { width: '100%' } : { width: `${leftWidth}%`, minWidth: `${minLeftWidth}%` }}
+        className={`w-full overflow-auto md:w-(--width) md:min-w-(--min-width) md:border-r ${isLeftHidden ? 'hidden' : isRightHidden === false ? 'max-md:hidden' : ''}`}
+        style={
+          {
+            '--width': isRightHidden ? '100%' : `${leftWidth}%`,
+            '--min-width': isRightHidden ? undefined : `${minLeftWidth}%`,
+          } as CSSProperties
+        }
       >
         {leftPane}
       </div>
@@ -72,14 +98,18 @@ export default function ResizablePanes({
         <>
           {!isLeftHidden && (
             <div
-              className="w-1 cursor-col-resize hover:bg-primary/50 active:bg-primary transition-colors"
+              className="hidden w-1 md:block cursor-col-resize hover:bg-primary/50 active:bg-primary transition-colors"
               role="separator"
               onMouseDown={handleMouseDown}
               style={{ flexShrink: 0 }}
             />
           )}
 
-          <div className="flex-1 overflow-auto" style={{ minWidth: `${minRightWidth}%` }}>
+          <div
+            ref={rightRef}
+            className="flex-1 scroll-mt-16 overflow-auto md:min-w-(--min-width)"
+            style={{ '--min-width': `${minRightWidth}%` } as CSSProperties}
+          >
             {rightPane}
           </div>
         </>

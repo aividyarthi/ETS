@@ -5,6 +5,7 @@ import {
   Badge,
   Button,
   ButtonGroup,
+  Chip,
   Dropdown,
   DropdownItem,
   DropdownMenu,
@@ -320,7 +321,12 @@ export default function CasesPane({
     <>
       <div className="border-b w-full">
         <div className="flex flex-wrap items-center justify-between gap-2 p-3">
-          <h3 className="font-bold">{messages.testCaseList}</h3>
+          <div className="flex items-center gap-2">
+            <h1 className="font-semibold">{messages.testCaseList}</h1>
+            <Chip size="sm" variant="flat">
+              {cases.length}
+            </Chip>
+          </div>
           <div className="flex flex-wrap items-center gap-2">
             {selectedKeys.size > 0 && (
               <>

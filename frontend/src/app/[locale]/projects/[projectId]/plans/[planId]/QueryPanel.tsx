@@ -225,6 +225,7 @@ export default function QueryPanel({
         <DrawerBody>
           <Input
             size="sm"
+            variant="bordered"
             label={messages.queryTitle}
             description={messages.queryTitleHint}
             value={title}
@@ -236,6 +237,7 @@ export default function QueryPanel({
               <Select
                 key={field.key}
                 size="sm"
+                variant="bordered"
                 label={field.label}
                 selectionMode="multiple"
                 listboxProps={{ escapeKeyBehavior: 'none' }} // Esc closes the list; by default it also clears the picks
@@ -275,6 +277,7 @@ export default function QueryPanel({
             <>
               <Input
                 size="sm"
+                variant="bordered"
                 className="w-64"
                 aria-label={messages.search}
                 placeholder={messages.search}

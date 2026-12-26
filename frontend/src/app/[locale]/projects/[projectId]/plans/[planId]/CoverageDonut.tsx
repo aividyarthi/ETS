@@ -1,13 +1,15 @@
 import dynamic from 'next/dynamic';
 import { useTheme } from 'next-themes';
+import { chartColors } from '../../home/chartColors';
+import { coverageColors } from '@/config/selection';
 const Chart = dynamic(() => import('react-apexcharts'), { ssr: false });
 
-type Props = { covered: number; total: number; coveredLabel: string; notCoveredLabel: string };
+type Props = { covered: number; total: number; percent: number; coveredLabel: string; notCoveredLabel: string };
 
 /** The plan's cases against the project's live cases. */
-export default function CoverageDonut({ covered, total, coveredLabel, notCoveredLabel }: Props) {
+export default function CoverageDonut({ covered, total, percent, coveredLabel, notCoveredLabel }: Props) {
   const { theme } = useTheme();
-  const textColor = theme === 'light' ? 'black' : 'white';
+  const { text, card } = chartColors(theme);
   return (
     <Chart
       type="donut"
@@ -16,9 +18,22 @@ export default function CoverageDonut({ covered, total, coveredLabel, notCovered
       series={[covered, Math.max(total - covered, 0)]}
       options={{
         labels: [coveredLabel, notCoveredLabel],
-        colors: ['#6ea56c', '#d4d4d8'],
-        dataLabels: { enabled: false }, // the sentence below gives the percentage
-        legend: { position: 'bottom', labels: { colors: [textColor, textColor] } },
+        colors: coverageColors,
+        stroke: { colors: [card] },
+        plotOptions: {
+          pie: {
+            donut: {
+              labels: {
+                show: true,
+                name: { show: false },
+                value: { color: text, offsetY: 8, formatter: String },
+                total: { show: true, formatter: () => `${percent}%` },
+              },
+            },
+          },
+        },
+        dataLabels: { enabled: false },
+        legend: { position: 'bottom', labels: { colors: text } },
       }}
     />
   );

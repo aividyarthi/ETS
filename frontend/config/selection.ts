@@ -27,12 +27,12 @@ const locales: LocaleType[] = [
 
 // The status of each test run
 const testRunStatus: RunStatusType[] = [
-  { uid: 'new' },
-  { uid: 'inProgress' },
-  { uid: 'underReview' },
-  { uid: 'rejected' },
-  { uid: 'done' },
-  { uid: 'closed' },
+  { uid: 'new', color: 'default' },
+  { uid: 'inProgress', color: 'primary' },
+  { uid: 'underReview', color: 'warning' },
+  { uid: 'rejected', color: 'danger' },
+  { uid: 'done', color: 'success' },
+  { uid: 'closed', color: 'default' },
 ];
 
 // The states a person can pick: done (4) comes only from sign-off; closed (5) is retired
@@ -51,6 +51,9 @@ const testRunCaseStatus: TestRunCaseStatusType[] = [
 
 // Untested, Passed, Failed, Blocked, Retest, Skipped
 const RESULT_ORDER = [0, 1, 2, 5, 3, 4];
+
+// A plan's share of the project's cases: in the plan, not in it
+const coverageColors = ['#6ea56c', '#a1a1aa'];
 
 const priorities: PriorityType[] = [
   { uid: 'critical', color: '#bb3e03', chartColor: '#bb3e03' },
@@ -89,6 +92,7 @@ const automationStatus: AutomationStatusType[] = [
 const templates: TemplateType[] = [{ uid: 'text' }, { uid: 'step' }];
 
 export {
+  coverageColors,
   roles,
   AUDITOR_ROLE,
   memberRoles,

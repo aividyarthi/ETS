@@ -14,6 +14,7 @@ export type FolderType = {
 
 export type FoldersMessages = {
   folder: string;
+  folders: string;
   newFolder: string;
   editFolder: string;
   deleteFolder: string;

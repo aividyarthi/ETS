@@ -3,6 +3,7 @@ type RunStatusUidType = 'new' | 'inProgress' | 'underReview' | 'rejected' | 'don
 
 type RunStatusType = {
   uid: RunStatusUidType;
+  color: 'default' | 'primary' | 'success' | 'warning' | 'danger';
 };
 
 type RunStatusMessages = {
