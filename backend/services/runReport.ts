@@ -73,7 +73,7 @@ function summary({ payload }: RunReport) {
   const count = (result: number) => payload.cases.filter((c) => c.result === result).length;
   const done = total - count(0);
   // rounded down, so 100% always means every case has a result
-  const percent = (n: number) => (total ? Math.floor((n / total) * 100) : 0);
+  const percent = (n: number) => (total ? Math.floor((n * 100) / total) : 0);
   return {
     total, done, complete: percent(done),
     rows: SUMMARY_ORDER.map((result) => ({ result, label: resultLabel(result), count: count(result), percent: percent(count(result)) })),
