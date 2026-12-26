@@ -9,6 +9,15 @@ export default async function Page({ params }: PageType) {
   const t = await getTranslations('Projects');
   const messages: ProjectsMessages = {
     projectList: t('project_list'),
+    projects: t('projects'),
+    folders: t('folders'),
+    testCases: t('test_cases'),
+    testRuns: t('test_runs'),
+    openRuns: t('open_runs'),
+    openCount: t.raw('open_count'),
+    passRate: t('pass_rate'),
+    ofCases: t.raw('of_cases'),
+    people: t('people'),
     newProject: t('new_project'),
     id: t('id'),
     publicity: t('publicity'),

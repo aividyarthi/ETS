@@ -37,6 +37,7 @@ export default async function Page({ params }: { params: Promise<{ projectId: st
     archiveQuestion: t.raw('archive_question'),
     archiveExplained: t('archive_explained'),
     tagManagement: t('tag_management'),
+    tagCases: t.raw('tag_cases'),
     tagName: t('tag_name'),
     addTag: t('add_tag'),
     noTagsAvailable: t('no_tags_available'),

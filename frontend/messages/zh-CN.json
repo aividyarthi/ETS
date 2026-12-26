@@ -255,7 +255,8 @@
     "auditors": "Auditors",
     "all": "All",
     "search_users": "Search by name or email",
-    "actions": "Actions"
+    "actions": "Actions",
+    "last_sign_in": "Last sign-in"
   },
   "Projects": {
     "project_list": "项目列表",
@@ -280,7 +281,16 @@
     "sort_key": "Key",
     "show_cards": "Show as cards",
     "show_list": "Show as a list",
-    "view": "View"
+    "view": "View",
+    "projects": "Projects",
+    "folders": "Folders",
+    "test_cases": "Test Cases",
+    "test_runs": "Test Runs",
+    "open_runs": "Open runs",
+    "open_count": "{count} open",
+    "pass_rate": "Pass rate",
+    "of_cases": "{passed} of {total} cases",
+    "people": "People"
   },
   "Project": {
     "project": "项目",
@@ -305,7 +315,9 @@
     "export_runs": "Export runs",
     "members": "Members",
     "settings": "Settings",
-    "nothing_yet": "Nothing to show yet"
+    "nothing_yet": "Nothing to show yet",
+    "pass_rate": "Pass rate",
+    "of_cases": "{passed} of {total} cases"
   },
   "Folders": {
     "folder": "文件夹",
@@ -637,7 +649,10 @@
     "sort_by": "Sort by",
     "sort_newest": "Newest first",
     "sort_oldest": "Oldest first",
-    "sort_name": "Name"
+    "sort_name": "Name",
+    "progress": "Progress",
+    "passed_of": "{passed} of {total} passed",
+    "started_by": "Started by"
   },
   "Run": {
     "back_to_runs": "返回测试运行列表",
@@ -793,7 +808,8 @@
     "managers": "Managers",
     "developers": "Developers",
     "reporters": "Reporters",
-    "search_members": "Search members"
+    "search_members": "Search members",
+    "last_sign_in": "Last sign-in"
   },
   "Settings": {
     "project_management": "项目管理",
@@ -828,7 +844,8 @@
     "cancel": "Cancel",
     "project_details": "Project Details",
     "project_saved": "Project saved",
-    "are_you_sure_leave": "Are you sure you want to leave the page?"
+    "are_you_sure_leave": "Are you sure you want to leave the page?",
+    "tag_cases": "Cases: {count}"
   },
   "History": {
     "title": "History",

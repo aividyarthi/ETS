@@ -1,7 +1,7 @@
 'use client';
 import { useState, useEffect, useContext } from 'react';
-import { Button, Card, CardBody, Chip } from '@heroui/react';
-import { Clipboard, Download, FlaskConical, Folder, Plus, Settings, Users } from 'lucide-react';
+import { Button, Card, CardBody, Chip, Progress } from '@heroui/react';
+import { Activity, Clipboard, Download, FlaskConical, Folder, Plus, Settings, Users } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { useCrumbs } from '../ProjectKeyProvider';
 import { aggregateBasicInfo, aggregateTestPriority, aggregateTestType, aggregateProgress } from './aggregate';
@@ -21,6 +21,9 @@ import { TestTypeMessages } from '@/types/testType';
 import { PriorityMessages } from '@/types/priority';
 import { ProjectType } from '@/types/project';
 import { CasePriorityCountType, CaseTypeCountType } from '@/types/chart';
+import type { ProjectStats } from '@/types/stats';
+import { passRate } from '@/utils/passRate';
+import { fetchProjectStats } from '@/utils/statsControl';
 import { logError } from '@/utils/errorHandler';
 
 const apiServer = Config.apiServer;
@@ -74,6 +77,7 @@ export function ProjectHome({
     Folders: [],
     Runs: [],
   });
+  const [stats, setStats] = useState<ProjectStats>();
   const [folderNum, setFolderNum] = useState(0);
   const [caseNum, setCaseNum] = useState(0);
   const [runNum, setRunNum] = useState(0);
@@ -97,6 +101,22 @@ export function ProjectHome({
     }
 
     fetchDataEffect();
+  }, [context, projectId]);
+
+  useEffect(() => {
+    if (!context.isSignedIn()) return;
+    let isStale = false;
+    fetchProjectStats(context.token.access_token).then(
+      (answer) => !isStale && setStats(answer.get(Number(projectId))),
+      (error: unknown) => {
+        if (isStale) return;
+        setStats(undefined);
+        logError('Error fetching project numbers', error);
+      }
+    );
+    return () => {
+      isStale = true;
+    };
   }, [context, projectId]);
 
   useEffect(() => {
@@ -176,10 +196,31 @@ export function ProjectHome({
         }
       />
 
-      <div className="mb-6 grid gap-4 sm:grid-cols-3">
+      <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard icon={<Folder size={20} />} label={messages.folders} value={folderNum} />
         <StatCard icon={<Clipboard size={20} />} label={messages.testCases} value={caseNum} />
         <StatCard icon={<FlaskConical size={20} />} label={messages.testRuns} value={runNum} />
+        <StatCard
+          icon={<Activity size={20} />}
+          label={messages.passRate}
+          value={stats ? passRate(stats.passedCases, stats.cases) : '-'}
+          note={
+            stats?.cases
+              ? messages.ofCases.replace('{passed}', String(stats.passedCases)).replace('{total}', String(stats.cases))
+              : undefined
+          }
+        >
+          {!!stats?.cases && (
+            <Progress
+              size="sm"
+              color="success"
+              className="mt-1"
+              aria-label={messages.passRate}
+              value={stats.passedCases}
+              maxValue={stats.cases}
+            />
+          )}
+        </StatCard>
       </div>
 
       <Card shadow="none" className="mb-8 border border-divider">

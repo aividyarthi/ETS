@@ -9,7 +9,9 @@ import RunDialog from './RunDialog';
 import ExportRunsDialog from './ExportRunsDialog';
 import { fetchRuns, createRun, updateRun, deleteRun } from './runsControl';
 import { RunType, RunsMessages } from '@/types/run';
-import { RunStatusMessages } from '@/types/status';
+import { RunStatusMessages, TestRunCaseStatusMessages } from '@/types/status';
+import type { RunStats } from '@/types/stats';
+import { fetchRunStats } from '@/utils/statsControl';
 import DeleteConfirmDialog from '@/components/DeleteConfirmDialog';
 import PageHeader from '@/components/PageHeader';
 import { RUN_STATE_CHOICES, testRunStatus } from '@/config/selection';
@@ -24,6 +26,7 @@ type Props = {
   locale: LocaleCodeType;
   messages: RunsMessages;
   runStatusMessages: RunStatusMessages;
+  testRunCaseStatusMessages: TestRunCaseStatusMessages;
 };
 
 const defaultRun = {
@@ -39,7 +42,7 @@ const defaultRun = {
   updatedAt: '',
 };
 
-export default function RunsPage({ projectId, locale, messages, runStatusMessages }: Props) {
+export default function RunsPage({ projectId, locale, messages, runStatusMessages, testRunCaseStatusMessages }: Props) {
   const context = useContext(TokenContext);
   const [runs, setRuns] = useState<RunType[]>([]);
 
@@ -108,6 +111,24 @@ export default function RunsPage({ projectId, locale, messages, runStatusMessage
 
     fetchDataEffect();
   }, [context, projectId]);
+
+  // undefined: not there yet or failed, and then no number shows
+  const [stats, setStats] = useState<Map<number, RunStats>>();
+  useEffect(() => {
+    if (!context.isSignedIn() || runs.length === 0) return;
+    let isStale = false;
+    fetchRunStats(context.token.access_token, Number(projectId)).then(
+      (answer) => !isStale && setStats(answer),
+      (error: unknown) => {
+        if (isStale) return;
+        setStats(undefined);
+        logError('Error fetching run numbers', error);
+      }
+    );
+    return () => {
+      isStale = true;
+    };
+  }, [context, projectId, runs]);
 
   const onSubmit = async (name: string, description: string) => {
     if (editingRun && editingRun.createdAt) {
@@ -213,9 +234,11 @@ export default function RunsPage({ projectId, locale, messages, runStatusMessage
         projectId={projectId}
         isDisabled={!context.isProjectReporter(Number(projectId))}
         runs={shown}
+        stats={stats}
         sortDescriptor={headSort}
         onSortChange={setHeadSort}
         runStatusMessages={runStatusMessages}
+        testRunCaseStatusMessages={testRunCaseStatusMessages}
         onDeleteRun={onDeleteClick}
         messages={messages}
         locale={locale}

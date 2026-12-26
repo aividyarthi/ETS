@@ -109,6 +109,7 @@ export type AdminMessages = {
   active: string;
   deactivated: string;
   deactivate: string;
+  lastSignIn: string;
   reactivate: string;
   temporaryPassword: string;
   confirmPassword: string;

@@ -17,6 +17,8 @@ import Config from '@/config/config';
 import { LocaleCodeType } from '@/types/locale';
 import { updateUserRole, adminResetPassword } from '@/utils/usersControl';
 import { roles } from '@/config/selection';
+import type { LastSignIn } from '@/types/stats';
+import { fetchLastSignIns } from '@/utils/statsControl';
 import { logError } from '@/utils/errorHandler';
 const apiServer = Config.apiServer;
 
@@ -110,6 +112,14 @@ export default function AdminPage({ messages, locale }: Props) {
     }
 
     fetchDataEffect();
+  }, [tokenContext]);
+
+  const [lastSignIns, setLastSignIns] = useState<Map<number, LastSignIn>>();
+  useEffect(() => {
+    if (!tokenContext.isAdmin()) return;
+    fetchLastSignIns(tokenContext.token.access_token).then(setLastSignIns, (error: unknown) =>
+      logError('Error fetching last sign-ins', error)
+    );
   }, [tokenContext]);
 
   const handleChangeRole = async (userEdit: UserType, role: number) => {
@@ -328,6 +338,7 @@ export default function AdminPage({ messages, locale }: Props) {
 
         <UsersTable
           users={filterUsers(users, text, tab === 'all' ? null : Number(tab))}
+          lastSignIns={lastSignIns}
           myself={myself}
           onChangeRole={handleChangeRole}
           openResetDialog={openResetDialog}

@@ -15,8 +15,10 @@ import {
   Chip,
 } from '@heroui/react';
 import { ChevronDown } from 'lucide-react';
+import dayjs from 'dayjs';
 import { MemberType, UserType } from '@/types/user';
 import { AUDITOR_ROLE, memberRoles } from '@/config/selection';
+import type { LastSignIn } from '@/types/stats';
 import { MembersMessages } from '@/types/member';
 import UserAvatar from '@/components/UserAvatar';
 import { tableLook } from '@/components/tableLook';
@@ -24,17 +26,27 @@ import { tableLook } from '@/components/tableLook';
 type Props = {
   members: MemberType[];
   isDisabled: boolean;
+  /** Undefined while unknown, and for people who can't manage members: they get no such column. */
+  lastSignIns?: Map<number, LastSignIn>;
   onChangeRole: (userEdit: UserType, role: number) => void;
   onDeleteMember: (deletedUserId: number) => void;
   messages: MembersMessages;
 };
 
-export default function MembersTable({ members, isDisabled, onChangeRole, onDeleteMember, messages }: Props) {
+export default function MembersTable({
+  members,
+  isDisabled,
+  lastSignIns,
+  onChangeRole,
+  onDeleteMember,
+  messages,
+}: Props) {
   const headerColumns = [
     { name: messages.avatar, uid: 'avatar' },
     { name: messages.email, uid: 'email', sortable: true },
     { name: messages.username, uid: 'username', sortable: true },
     { name: messages.role, uid: 'role', sortable: true },
+    ...(isDisabled ? [] : [{ name: messages.lastSignIn, uid: 'lastSignIn' }]),
     { name: messages.delete, uid: 'delete' },
   ];
 
@@ -54,6 +66,9 @@ export default function MembersTable({ members, isDisabled, onChangeRole, onDele
       return sortDescriptor.direction === 'descending' ? -cmp : cmp;
     });
   }, [sortDescriptor, members]);
+
+  // new objects: the table keeps the drawn row of an object it has seen
+  const rows = useMemo(() => sortedItems.map((member) => ({ ...member, lastSignIns })), [sortedItems, lastSignIns]);
 
   const renderCell = (member: MemberType, columnKey: string) => {
     const cellValue = member[columnKey as keyof MemberType];
@@ -93,6 +108,12 @@ export default function MembersTable({ members, isDisabled, onChangeRole, onDele
             </DropdownMenu>
           </Dropdown>
         );
+      case 'lastSignIn': {
+        const at = lastSignIns?.get(member.User.id as number)?.at;
+        return (
+          <span className="whitespace-nowrap">{at ? dayjs(at).format('YYYY/MM/DD HH:mm') : lastSignIns && '-'}</span>
+        );
+      }
       case 'delete':
         return (
           <Button
@@ -118,6 +139,8 @@ export default function MembersTable({ members, isDisabled, onChangeRole, onDele
   return (
     <>
       <Table
+        // the number of columns can't change in a drawn table
+        key={String(isDisabled)}
         isCompact
         aria-label="Users table"
         classNames={tableLook}
@@ -135,7 +158,7 @@ export default function MembersTable({ members, isDisabled, onChangeRole, onDele
             </TableColumn>
           )}
         </TableHeader>
-        <TableBody emptyContent={messages.noMembersFound} items={sortedItems}>
+        <TableBody emptyContent={messages.noMembersFound} items={rows}>
           {(item) => (
             <TableRow key={item.id}>
               {(columnKey) => <TableCell>{renderCell(item, columnKey as string) as ReactNode}</TableCell>}
