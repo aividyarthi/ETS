@@ -95,6 +95,11 @@ export default function CaseEditor({
     messages.obsolete,
   ];
 
+  const edit = (part: Partial<CaseType>) => {
+    setTestCase({ ...testCase, ...part });
+    setIsDirty(true);
+  };
+
   const onPlusClick = async (newStepNo: number) => {
     if (!testCase.Steps) {
       return;
@@ -497,7 +502,7 @@ export default function CaseEditor({
                 isInvalid={isTitleInvalid}
                 errorMessage={isTitleInvalid ? messages.pleaseEnterTitle : ''}
                 onChange={(e) => {
-                  setTestCase({ ...testCase, title: e.target.value });
+                  edit({ title: e.target.value });
                 }}
               />
 
@@ -513,7 +518,7 @@ export default function CaseEditor({
                 placeholder={messages.testCaseDescription}
                 value={testCase.description}
                 onValueChange={(changeValue) => {
-                  setTestCase({ ...testCase, description: changeValue });
+                  edit({ description: changeValue });
                 }}
               />
 
@@ -527,8 +532,7 @@ export default function CaseEditor({
                   onSelectionChange={(keys) => {
                     if (keys === 'all' || keys.size === 0) return;
                     const key = String(Array.from(keys)[0]);
-                    setTestCase({ ...testCase, ownerUserId: key === 'none' ? null : Number(key) });
-                    setIsDirty(true);
+                    edit({ ownerUserId: key === 'none' ? null : Number(key) });
                   }}
                   items={[{ id: 0, username: messages.noOwner, avatarPath: null }, ...people]}
                 >
@@ -567,7 +571,7 @@ export default function CaseEditor({
                     if (newSelection !== 'all' && newSelection.size !== 0) {
                       const selectedUid = Array.from(newSelection)[0];
                       const index = priorities.findIndex((priority) => priority.uid === selectedUid);
-                      setTestCase({ ...testCase, priority: index });
+                      edit({ priority: index });
                     }
                   }}
                   startContent={
@@ -593,7 +597,7 @@ export default function CaseEditor({
                     if (newSelection !== 'all' && newSelection.size !== 0) {
                       const selectedUid = Array.from(newSelection)[0];
                       const index = testTypes.findIndex((type) => type.uid === selectedUid);
-                      setTestCase({ ...testCase, type: index });
+                      edit({ type: index });
                     }
                   }}
                   label={messages.type}
@@ -612,8 +616,7 @@ export default function CaseEditor({
                     if (newSelection !== 'all' && newSelection.size !== 0) {
                       const selectedUid = Array.from(newSelection)[0];
                       const index = automationStatuses.findIndex((status) => status.uid === selectedUid);
-                      setTestCase({ ...testCase, automationStatus: index });
-                      setIsDirty(true);
+                      edit({ automationStatus: index });
                     }
                   }}
                   label={messages.automationStatus}
@@ -632,7 +635,7 @@ export default function CaseEditor({
                     if (newSelection !== 'all' && newSelection.size !== 0) {
                       const selectedUid = Array.from(newSelection)[0];
                       const index = templates.findIndex((template) => template.uid === selectedUid);
-                      setTestCase({ ...testCase, template: index });
+                      edit({ template: index });
                     }
                   }}
                   label={messages.template}
@@ -652,7 +655,7 @@ export default function CaseEditor({
                 label={messages.preconditions}
                 value={testCase.preConditions}
                 onValueChange={(changeValue) => {
-                  setTestCase({ ...testCase, preConditions: changeValue });
+                  edit({ preConditions: changeValue });
                 }}
               />
 
@@ -668,7 +671,7 @@ export default function CaseEditor({
                   onFocus={expected.onFocus}
                   onBlur={expected.onBlur}
                   onValueChange={(changeValue) => {
-                    setTestCase({ ...testCase, expectedResults: changeValue });
+                    edit({ expectedResults: changeValue });
                   }}
                 />
               )}

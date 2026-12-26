@@ -61,6 +61,7 @@ export default async function Page({ params }: { params: Promise<{ projectId: st
     projectKey: pt('project_key'),
     keyHint: pt('key_hint'),
     keyRule: pt('key_rule'),
+    tooLong: pt('too_long'),
     keyLocked: pt('key_locked'),
     projectDetail: pt('project_detail'),
     public: pt('public'),

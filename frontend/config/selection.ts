@@ -110,3 +110,6 @@ export {
   testRunCaseStatus,
   RESULT_ORDER,
 };
+
+/** What the database holds for a project's name and detail. */
+export const PROJECT_TEXT_MAX = 255;

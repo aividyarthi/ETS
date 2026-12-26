@@ -40,6 +40,14 @@ function projectKey(value: unknown): string {
   return key.toUpperCase();
 }
 
+/** What the columns hold; without this the database refuses it with an unexplained 500. */
+function checkLengths(body: ProjectFields): void {
+  for (const field of ['name', 'detail'] as const) {
+    if ((body[field]?.length ?? 0) > 255)
+      throw new HttpError(400, { error: `Project ${field} must be at most 255 characters` });
+  }
+}
+
 /** The unique index decides, so two people can't take a key at the same moment. */
 async function keyIsFree<T>(key: string, write: Promise<T>): Promise<T> {
   try {
@@ -63,6 +71,7 @@ export async function isKeyLocked(projectId: number, transaction?: Transaction):
 
 // name and isPublic are cast: legacy passes a missing or null value through to the DB (500), not a 400
 export async function createProject(ctx: WriteContext, userId: number, body: ProjectFields): Promise<Project> {
+  checkLengths(body);
   const { name, detail, isPublic } = body;
   const key = projectKey(body.key);
   const project = await keyIsFree(
@@ -87,6 +96,7 @@ export async function updateProject(ctx: WriteContext, projectId: number, body: 
   const { transaction } = ctx;
   const project = await Project.findByPk(projectId, { transaction });
   if (!project) throw new HttpError(404, 'Project not found');
+  checkLengths(body);
   const { name, detail, isPublic } = body;
   const key = body.key === undefined ? project.key : projectKey(body.key);
   if (key !== project.key) {

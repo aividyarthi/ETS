@@ -53,7 +53,8 @@
     "close": "Fermer",
     "create": "Créer",
     "update": "Mettre à jour",
-    "please_enter": "Veuillez saisir le nom du projet"
+    "please_enter": "Veuillez saisir le nom du projet",
+    "too_long": "Use at most 255 characters"
   },
   "Index": {
     "get_started": "Commencer",

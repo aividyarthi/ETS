@@ -53,7 +53,8 @@
     "close": "閉じる",
     "create": "作成",
     "update": "更新",
-    "please_enter": "プロジェクト名を入力してください"
+    "please_enter": "プロジェクト名を入力してください",
+    "too_long": "Use at most 255 characters"
   },
   "Index": {
     "get_started": "テスト管理を始める",

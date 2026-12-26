@@ -144,25 +144,21 @@ export default function HeaderNavbarMenu({ messages, sections, locale }: Props) 
                     avatarPath={context.token?.user?.avatarPath}
                   />
                 }
-                onPress={() => {
-                  router.push('/account', { locale: locale });
-                  setIsMenuOpen(false);
-                }}
+                onPress={() => go('/account')}
               />
               <ListboxItem
                 key="profile"
                 title={messages.profileSettings}
                 startContent={<Settings size={16} />}
-                onPress={() => {
-                  router.push('/account/settings', { locale: locale });
-                  setIsMenuOpen(false);
-                }}
+                onPress={() => go('/account/settings')}
               />
               <ListboxItem
                 key="signout"
                 title={messages.signOut}
                 startContent={<ArrowRightFromLine size={16} />}
                 onPress={() => {
+                  setIsMenuOpen(false);
+                  if (!mayLeave('/account/signin')) return;
                   context.setToken({
                     access_token: '',
                     expires_at: 0,
@@ -170,7 +166,6 @@ export default function HeaderNavbarMenu({ messages, sections, locale }: Props) 
                   });
                   context.removeTokenFromLocalStorage();
                   router.push(`/account/signin`, { locale: locale });
-                  setIsMenuOpen(false);
                 }}
               />
             </Listbox>
