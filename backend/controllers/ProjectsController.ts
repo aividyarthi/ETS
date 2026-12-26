@@ -62,11 +62,14 @@ export class ProjectsController extends Controller {
     });
   }
 
-  /** The numbers beside the projects of the plain list: live cases, those whose last result is passed, runs and people. */
+  /**
+   * The numbers beside the projects of the plain list: live cases, those whose last result is passed, runs and people.
+   * With projectId only that project's, or nothing when the list doesn't show it.
+   */
   @Get('stats')
   @Security('jwt')
-  public async projectStats(@Request() req: express.Request): Promise<ProjectStats[]> {
-    return guard(INTERNAL, () => projectStats(req.user as User));
+  public async projectStats(@Request() req: express.Request, @Query() projectId?: Id): Promise<ProjectStats[]> {
+    return guard(INTERNAL, () => projectStats(req.user as User, projectId));
   }
 
   /** The IDs of the projects the caller starred, of those in their list. */

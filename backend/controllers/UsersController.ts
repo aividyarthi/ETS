@@ -177,6 +177,7 @@ export class UsersController extends Controller {
         service.createFirstAdmin(systemContext('sign-up', t, req), email, passwordHash, username)
       );
       if (!user) throw new HttpError(403, { error: 'Sign-up is closed' });
+      await recordSignIn(req, 'auth.sign_in', user, user.email, { method: 'password' });
       return issueToken(user);
     });
   }
