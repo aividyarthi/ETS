@@ -9,6 +9,7 @@ import { record, recordChanges, snapshot } from './audit.js';
 import { caseTableRows } from './cases.js';
 import type { WriteContext } from './context.js';
 import { descendantFolderIds } from './folders.js';
+import { takeNumbers } from './numbers.js';
 import { isProjectPerson } from './people.js';
 
 export type { PlanConditions };
@@ -254,7 +255,7 @@ export async function createPlan(
   const rows = [];
   for (const q of body.queries ?? []) rows.push(await validateQuery(ctx, projectId, q));
   const plan = await Plan.create(
-    { projectId, title: title(body.title), description: body.description ?? null, createdByUserId: ctx.actor.id },
+    { projectId, number: await takeNumbers(ctx, projectId, 'TP'), title: title(body.title), description: body.description ?? null, createdByUserId: ctx.actor.id },
     { transaction: ctx.transaction }
   );
   await record(ctx, { ...planEntry('plan.create', plan), after: snapshot(plan) });
@@ -289,7 +290,7 @@ export async function duplicatePlan(ctx: WriteContext, planId: number): Promise<
   const queries = await PlanQuery.findAll({ where: { planId }, order: [['id', 'ASC']], transaction: ctx.transaction });
   const plan = await Plan.create(
     {
-      projectId: source.projectId, title: `${source.title} (copy)`, description: source.description,
+      projectId: source.projectId, number: await takeNumbers(ctx, source.projectId, 'TP'), title: `${source.title} (copy)`, description: source.description,
       createdByUserId: ctx.actor.id,
     },
     { transaction: ctx.transaction }
@@ -394,7 +395,7 @@ export async function listPlans(projectId: number) {
     ).map((r) => [r.planId, r])
   );
   return plans.map((p) => ({
-    id: p.id, title: p.title, description: p.description, caseCount: counts.get(p.id) ?? 0,
+    id: p.id, number: p.number, title: p.title, description: p.description, caseCount: counts.get(p.id) ?? 0,
     openRunCount: runStats.get(p.id)?.openRunCount ?? 0,
     lastRunAt: runStats.get(p.id)?.lastRunAt ?? null,
     createdAt: p.createdAt, updatedAt: p.updatedAt,

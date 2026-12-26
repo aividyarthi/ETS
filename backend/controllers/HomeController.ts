@@ -10,6 +10,7 @@ interface Timestamps {
 
 interface HomeCase extends Timestamps {
   id: number;
+  number: number;
   title: string;
   state: number;
   priority: number;

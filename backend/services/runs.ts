@@ -4,6 +4,7 @@ import { Case, Folder, Plan, PlanQuery, Run, RunCase } from '../models/index.js'
 import { record, recordChanges, snapshot } from './audit.js';
 import type { WriteContext } from './context.js';
 import { descendantFolderIds } from './folders.js';
+import { takeNumbers } from './numbers.js';
 import { assignableIds } from './people.js';
 import { resolveQueries } from './plans.js';
 
@@ -49,7 +50,7 @@ function checkState(state: RunFields['state']) {
 
 export async function createRun(ctx: WriteContext, projectId: number, body: RunFields): Promise<Run> {
   checkState(body.state);
-  const run = await Run.create({ ...fields(body), projectId }, { transaction: ctx.transaction });
+  const run = await Run.create({ ...fields(body), number: await takeNumbers(ctx, projectId, 'TR'), projectId }, { transaction: ctx.transaction });
   await record(ctx, { action: 'run.create', entityType: 'run', entityId: run.id, projectId, after: snapshot(run) });
   return run;
 }
@@ -149,6 +150,7 @@ export async function createRunWithCases(
   const run = await Run.create(
     {
       name: body.name, description: body.description ?? null, configurations: '0', state: 0, projectId,
+      number: await takeNumbers(ctx, projectId, 'TR'),
       planId: extra ? (extra.planId ?? null) : body.selection.kind === 'plan' ? body.selection.planId : null,
       rerunOfRunId: extra?.rerunOfRunId ?? null,
     },

@@ -28,6 +28,7 @@ import { FORMULA } from '../services/importFile.js';
 /** A row of the cases table. */
 interface CaseRow {
   id: number;
+  number: number;
   title: string;
   state: number;
   priority: number;

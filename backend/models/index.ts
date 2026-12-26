@@ -62,6 +62,8 @@ export class Folder extends Model<InferAttributes<Folder>, InferCreationAttribut
 
 export class Case extends Model<InferAttributes<Case>, InferCreationAttributes<Case>> {
   declare id: CreationOptional<number>;
+  /** Counts from 1 in each project, see services/numbers.ts. */
+  declare number: number;
   declare title: string;
   declare state: number;
   declare priority: number;
@@ -155,6 +157,8 @@ export class Member extends Model<InferAttributes<Member>, InferCreationAttribut
 
 export class Run extends Model<InferAttributes<Run>, InferCreationAttributes<Run>> {
   declare id: CreationOptional<number>;
+  /** Counts from 1 in each project, see services/numbers.ts. */
+  declare number: number;
   declare name: string;
   declare configurations: string | null;
   declare description: string | null;
@@ -209,6 +213,8 @@ export class RunCaseAttachment extends Model<
 
 export class Plan extends Model<InferAttributes<Plan>, InferCreationAttributes<Plan>> {
   declare id: CreationOptional<number>;
+  /** Counts from 1 in each project, see services/numbers.ts. */
+  declare number: number;
   declare projectId: number;
   declare title: string;
   declare description: string | null;
@@ -336,6 +342,7 @@ init(User, 'User', 'users', {
 init(Project, 'Project', 'projects', { key: { type: STRING(3), allowNull: false }, name: str(), detail: str(true), isPublic: { type: BOOLEAN, allowNull: false }, userId: int() }, paranoid);
 init(Folder, 'Folder', 'folders', { name: str(), detail: str(true), parentFolderId: int(true), projectId: int() }, paranoid);
 init(Case, 'Case', 'cases', {
+  number: int(),
   title: str(), state: int(), priority: int(), type: int(), automationStatus: int(),
   description: text(true), template: int(), preConditions: text(true), expectedResults: text(true), folderId: int(),
   ownerUserId: int(true), externalId: text(true), importedAt: { type: DataTypes.DATE, allowNull: true },
@@ -353,6 +360,7 @@ init(Comment, 'Comment', 'comments', {
 });
 init(Member, 'Member', 'members', { userId: int(), projectId: int(), role: int() });
 init(Run, 'Run', 'runs', {
+  number: int(),
   name: str(), configurations: str(true), description: str(true), state: int(true), projectId: int(),
   planId: { type: INTEGER, allowNull: true, defaultValue: null },
   rerunOfRunId: { type: INTEGER, allowNull: true, defaultValue: null },
@@ -371,6 +379,7 @@ init(RunCaseStep, 'RunCaseStep', 'runCaseSteps', {
 }, paranoid);
 init(RunCaseAttachment, 'RunCaseAttachment', 'runCaseAttachments', { ...id, runCaseId: int(), attachmentId: int() });
 init(Plan, 'Plan', 'plans', {
+  number: int(),
   projectId: int(), title: { type: TEXT, allowNull: false }, description: { type: TEXT, allowNull: true },
   createdByUserId: int(true),
 }, paranoid);

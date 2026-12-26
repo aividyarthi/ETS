@@ -37,6 +37,7 @@ import type { RunCaseRow } from './RunCasesController.js';
 
 interface RunRow {
   id: number;
+  number: number;
   name: string;
   configurations: string | null;
   description: string | null;

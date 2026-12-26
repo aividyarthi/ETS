@@ -1,7 +1,7 @@
 import { HttpError } from '../http/errors.js';
 import { Case, Folder } from '../models/index.js';
 import { copyFolderCases } from './cases.js';
-import { record, recordChanges, snapshot } from './audit.js';
+import { record, recordChanges, recordTogether, snapshot } from './audit.js';
 import type { WriteContext } from './context.js';
 import { lockProjectWrites } from './projects.js';
 
@@ -164,5 +164,6 @@ export async function cloneFolder(
   if (!source || !target || target.projectId !== source.projectId) {
     throw new HttpError(404, 'Folder or target folder not found');
   }
-  await cloneFolderRecursive(ctx, source, target, new Set());
+  // held: the folder's event comes before its cases' numbers, see takeNumbers
+  await recordTogether(ctx, (held) => cloneFolderRecursive(held, source, target, new Set()));
 }

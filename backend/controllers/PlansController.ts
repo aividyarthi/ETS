@@ -23,6 +23,7 @@ import type { CaseTableRow } from './CasesController.js';
 
 interface PlanRow {
   id: number;
+  number: number;
   projectId: number;
   title: string;
   description: string | null;
@@ -47,6 +48,7 @@ interface PlanQueryRow {
 
 interface PlanListRow {
   id: number;
+  number: number;
   title: string;
   description: string | null;
   caseCount: number;
