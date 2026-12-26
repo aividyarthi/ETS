@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Switch } from '@heroui/react';
 import { useItemRef } from '../../ProjectKeyProvider';
-import RunCaseStatus, { runCaseStatusColors } from '../../runs/[runId]/RunCaseStatus';
-import { testRunCaseStatus } from '@/config/selection';
+import RunCaseStatus from '../../runs/[runId]/RunCaseStatus';
+import { runCaseStatusColors, testRunCaseStatus } from '@/config/selection';
 import { PlanOverviewType, PlansMessages } from '@/types/plan';
 import { TestRunCaseStatusMessages } from '@/types/status';
 

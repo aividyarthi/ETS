@@ -622,7 +622,14 @@
     "to_utc": "To (UTC)",
     "export_list_hint": "Lists every run created in this period, including deleted runs.",
     "export_list_failed": "The list could not be downloaded. Try again.",
-    "download": "Download"
+    "download": "Download",
+    "all": "All",
+    "status": "Status",
+    "search_runs": "Search by name or ID",
+    "sort_by": "Sort by",
+    "sort_newest": "Newest first",
+    "sort_oldest": "Oldest first",
+    "sort_name": "Name"
   },
   "Run": {
     "back_to_runs": "Voltar para as execuções de teste",

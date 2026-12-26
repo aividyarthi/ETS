@@ -132,6 +132,13 @@ type CreateRunMessages = {
 
 type RunsMessages = {
   runList: string;
+  all: string;
+  status: string;
+  searchRuns: string;
+  sortBy: string;
+  sortNewest: string;
+  sortOldest: string;
+  sortName: string;
   run: string;
   newRun: string;
   editRun: string;

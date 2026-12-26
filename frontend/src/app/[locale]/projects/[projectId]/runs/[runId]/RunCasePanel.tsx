@@ -215,7 +215,7 @@ export default function RunCasePanel({
             <Link
               href={`/projects/${projectId}/folders/${shownCase.folderId}/cases/${shownCase.id}`}
               locale={locale}
-              className={`${NextUiLinkClasses} font-bold`}
+              className={`${NextUiLinkClasses} font-semibold`}
             >
               {itemRef('TC', shownCase.number)} {shownCase.title}
             </Link>
@@ -288,13 +288,13 @@ export default function RunCasePanel({
           {shownCase.description && <p className="mt-3 whitespace-pre-wrap">{shownCase.description}</p>}
           {shownCase.preConditions && (
             <>
-              <p className="font-bold mt-3">{messages.preconditions}</p>
+              <p className="font-semibold mt-3">{messages.preconditions}</p>
               <p className="whitespace-pre-wrap">{shownCase.preConditions}</p>
             </>
           )}
           {shownCase.expectedResults && (
             <>
-              <p className="font-bold mt-3">{messages.expectedResult}</p>
+              <p className="font-semibold mt-3">{messages.expectedResult}</p>
               <p className="whitespace-pre-wrap">{shownCase.expectedResults}</p>
             </>
           )}
@@ -317,7 +317,7 @@ export default function RunCasePanel({
         </>
       )}
 
-      <p className="font-bold mt-4 mb-2">{messages.caseResult}</p>
+      <p className="font-semibold mt-4 mb-2">{messages.caseResult}</p>
       <div data-testid="case-result">
         <ResultButtons
           size="md"
@@ -354,13 +354,13 @@ export default function RunCasePanel({
           {stepComments.length > 0 && (
             <div className="mt-6 space-y-3" data-testid="step-comments">
               {stepComments.map((c) => (
-                <div key={c.id} className="rounded-small border p-3 text-sm">
+                <div key={c.id} className="rounded-lg border border-divider bg-content1 p-3 text-sm">
                   <div className="flex items-center gap-2 mb-1">
                     <Chip size="sm" variant="flat">
                       {messages.stepN.replace('{step}', String(c.stepNo))}
                     </Chip>
                     <span className="font-semibold">{c.User?.username}</span>
-                    <span className="text-xs text-default-400">{new Date(c.createdAt).toLocaleString()}</span>
+                    <span className="text-xs text-default-500">{new Date(c.createdAt).toLocaleString()}</span>
                   </div>
                   <p className="whitespace-pre-wrap">{c.content}</p>
                 </div>

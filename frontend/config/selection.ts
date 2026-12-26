@@ -49,6 +49,9 @@ const testRunCaseStatus: TestRunCaseStatusType[] = [
   { uid: 'blocked', color: 'warning', chartColor: '#f5a524' },
 ];
 
+// Each result's colour in progress bars and the failure grid, by stored code
+const runCaseStatusColors = ['#d4d4d8', '#17c964', '#f31260', '#9353d3', '#a1a1aa', '#f5a524'];
+
 // Untested, Passed, Failed, Blocked, Retest, Skipped
 const RESULT_ORDER = [0, 1, 2, 5, 3, 4];
 
@@ -92,6 +95,7 @@ const automationStatus: AutomationStatusType[] = [
 const templates: TemplateType[] = [{ uid: 'text' }, { uid: 'step' }];
 
 export {
+  runCaseStatusColors,
   coverageColors,
   roles,
   AUDITOR_ROLE,

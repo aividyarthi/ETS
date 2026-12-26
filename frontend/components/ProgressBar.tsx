@@ -1,5 +1,4 @@
-import { RESULT_ORDER, testRunCaseStatus } from '@/config/selection';
-import { runCaseStatusColors } from '@/src/app/[locale]/projects/[projectId]/runs/[runId]/RunCaseStatus';
+import { RESULT_ORDER, runCaseStatusColors, testRunCaseStatus } from '@/config/selection';
 import type { TestRunCaseStatusMessages } from '@/types/status';
 
 type Props = { counts: Record<number, number>; total: number; labels: TestRunCaseStatusMessages };
