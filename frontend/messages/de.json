@@ -313,7 +313,8 @@
     "delete": "Löschen",
     "are_you_sure": "Möchtest du den Ordner wirklich löschen?",
     "no_folders_found": "Keine Ordner gefunden",
-    "all_test_cases": "All test cases"
+    "all_test_cases": "All test cases",
+    "folders": "Folders"
   },
   "Cases": {
     "test_case_list": "Testfallliste",

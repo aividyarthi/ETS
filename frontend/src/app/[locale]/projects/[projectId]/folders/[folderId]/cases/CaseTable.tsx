@@ -103,8 +103,8 @@ export default function CaseTable({
   locale,
 }: Props) {
   const classes = table();
-  const thClassNames = 'bg-transparent text-default-500 border-b border-divider';
-  const tdClassNames = 'py-1!';
+  const thClassNames = 'bg-content2 text-default-500 border-b border-divider rounded-none!';
+  const tdClassNames = 'py-1! border-b border-divider';
   const itemRef = useItemRef();
   const [sort, setSort] = useState<SortDescriptor>({ column: 'number', direction: 'ascending' });
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
@@ -148,7 +148,7 @@ export default function CaseTable({
           <Link
             href={`/projects/${projectId}/folders/${row.folderId}/cases/${row.id}`}
             locale={locale}
-            className={NextUiLinkClasses}
+            className={`${NextUiLinkClasses} block min-w-36`}
             draggable="false"
             onClick={(e) => {
               e.preventDefault();
@@ -304,7 +304,7 @@ export default function CaseTable({
           {drawn.map((group) => (
             <GroupRows key={group.key}>
               {groupByFolder && (
-                <tr className="bg-default-50 dark:bg-default-100/30" data-testid="folder-group">
+                <tr className="bg-default-100/60 border-b border-divider" data-testid="folder-group">
                   <td colSpan={columns.length + 1} className="py-1 px-2">
                     <div className="flex items-center gap-2">
                       <Checkbox
@@ -330,7 +330,7 @@ export default function CaseTable({
                   key={row.id}
                   draggable={!isDisabled}
                   data-active={row.id === activeCaseId}
-                  className={`${classes.tr()} cursor-pointer data-[active=true]:bg-primary-50 dark:data-[active=true]:bg-primary-50/20`}
+                  className={`${classes.tr()} cursor-pointer hover:bg-default-100/50 data-[active=true]:bg-primary/15 data-[active=true]:shadow-[inset_3px_0_0_var(--color-primary)]`}
                   onDragStart={(e) => handleDragStart(e, row.id)}
                   onDrag={(e) => setMousePos({ x: e.clientX, y: e.clientY })}
                   onDragEnd={() => setDragCount(null)}
@@ -365,7 +365,7 @@ export default function CaseTable({
       )}
 
       {rows.length === 0 && (
-        <div className="flex justify-center items-center w-full h-48 text-neutral-500">
+        <div className="flex justify-center items-center w-full h-48 text-default-500">
           <div>{messages.noCasesFound}</div>
         </div>
       )}

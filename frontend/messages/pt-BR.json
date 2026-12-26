@@ -313,7 +313,8 @@
     "delete": "Excluir",
     "are_you_sure": "Tem certeza de que deseja excluir a pasta?",
     "no_folders_found": "Nenhuma pasta encontrada",
-    "all_test_cases": "All test cases"
+    "all_test_cases": "All test cases",
+    "folders": "Folders"
   },
   "Cases": {
     "test_case_list": "Lista de Casos de Teste",

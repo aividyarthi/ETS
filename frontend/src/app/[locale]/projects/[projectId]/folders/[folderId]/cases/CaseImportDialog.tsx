@@ -6,6 +6,7 @@ import { fetchFolders } from '../../foldersControl';
 import ImportMatchStep from './ImportMatchStep';
 import ImportPreviewStep from './ImportPreviewStep';
 import ImportResultStep from './ImportResultStep';
+import { uploadBox } from '@/components/AttachmentsEditor';
 import { priorities, testTypes } from '@/config/selection';
 import { CasesMessages } from '@/types/case';
 import type { ImportColumns, ImportPreview, ImportResult, ImportSettings, PlanItem } from '@/types/caseImport';
@@ -188,7 +189,7 @@ export default function CaseImportDialog({
               </p>
               <label
                 htmlFor="dropzone-file"
-                className={`flex flex-col items-center justify-center w-full h-32 border-2 border-neutral-200 border-dashed rounded-lg bg-neutral-50 dark:bg-neutral-700 hover:bg-neutral-100 dark:border-neutral-600 dark:hover:border-neutral-500 dark:hover:bg-neutral-600 focus-within:ring-2 focus-within:ring-primary ${isDisabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}`}
+                className={`${uploadBox} focus-within:ring-2 focus-within:ring-primary ${isDisabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}`}
                 onDragOver={(event) => event.preventDefault()}
                 onDrop={(event: DragEvent) => {
                   event.preventDefault();
@@ -196,11 +197,11 @@ export default function CaseImportDialog({
                 }}
               >
                 <ArrowUpFromLine />
-                <p className="mb-2 text-sm text-neutral-500 dark:text-neutral-400">
+                <p className="mb-2 text-sm text-default-500">
                   <span className="font-semibold">{messages.clickToUpload}</span>
                   <span>{messages.orDragAndDrop}</span>
                 </p>
-                <p className="text-xs text-neutral-500 dark:text-neutral-400">{messages.maxFileSize}: 10 MB</p>
+                <p className="text-xs text-default-500">{messages.maxFileSize}: 10 MB</p>
                 <input
                   id="dropzone-file"
                   type="file"

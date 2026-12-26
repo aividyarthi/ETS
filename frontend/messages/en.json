@@ -313,7 +313,8 @@
     "delete": "Delete",
     "are_you_sure": "Are you sure you want to delete the folder?",
     "no_folders_found": "No folders found",
-    "all_test_cases": "All test cases"
+    "all_test_cases": "All test cases",
+    "folders": "Folders"
   },
   "Cases": {
     "test_case_list": "Test Case List",
