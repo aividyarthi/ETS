@@ -81,7 +81,7 @@ export default function SettingsPage({ projectId, messages, projectDialogMessage
       const answer = await updateProject(jwt, project.id, fields.name, fields.key, fields.detail, fields.isPublic);
       const updated = { ...project, ...answer }; // the answer has no keyLocked
       setProject(updated);
-      setFields(fieldsOf(updated));
+      setFields((now) => (now === fields ? fieldsOf(updated) : now)); // typed meanwhile: keep it, still unsaved
       setProjectOfPages(updated);
       addToast({ title: messages.projectSaved, color: 'success' });
     } catch (error: unknown) {

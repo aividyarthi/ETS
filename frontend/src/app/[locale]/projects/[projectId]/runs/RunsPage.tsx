@@ -11,6 +11,7 @@ import { RunType, RunsMessages } from '@/types/run';
 import DeleteConfirmDialog from '@/components/DeleteConfirmDialog';
 import { TokenContext } from '@/utils/TokenProvider';
 import { LocaleCodeType } from '@/types/locale';
+import { useRouter } from '@/src/i18n/routing';
 import { logError } from '@/utils/errorHandler';
 
 type Props = {
@@ -52,14 +53,15 @@ export default function RunsPage({ projectId, locale, messages }: Props) {
   const [isExportOpen, setIsExportOpen] = useState(false);
 
   // the buttons on the project's home open a dialog here; the address is cleaned, so a reload does not open it again
+  const router = useRouter();
   const open = useSearchParams().get('open');
   const canCreate = context.isProjectReporter(Number(projectId));
   useEffect(() => {
     if (open === 'export') setIsExportOpen(true);
     else if (open === 'new' && canCreate) openDialogForCreate();
     else return;
-    window.history.replaceState(null, '', window.location.pathname);
-  }, [open, canCreate]);
+    router.replace(`/projects/${projectId}/runs`);
+  }, [open, canCreate, router, projectId]);
 
   // delete confirm dialog
   const [isDeleteConfirmDialogOpen, setIsDeleteConfirmDialogOpen] = useState(false);

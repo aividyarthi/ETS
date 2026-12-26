@@ -76,24 +76,16 @@ export default function ProjectsPage({ messages, projectDialogMessages, locale }
 
   // project dialog
   const [isProjectDialogOpen, setIsProjectDialogOpen] = useState(false);
-  const [editingProject, setEditingProject] = useState<ProjectType | null>(null);
-  const openDialogForCreate = () => {
-    setIsProjectDialogOpen(true);
-    setEditingProject(null);
-  };
-
-  const closeDialog = () => {
-    setIsProjectDialogOpen(false);
-    setEditingProject(null);
-  };
-
   const onSubmit = async (name: string, key: string, detail: string, isPublic: boolean) => {
     const newProject = await createProject(context.token.access_token, name, key, detail, isPublic);
     setProjects([...projects, newProject]);
+    // or a filter could hide it, as if nothing had happened
+    setText('');
+    setTab('all');
 
     // refresh project roles
     context.refreshProjectRoles();
-    closeDialog();
+    setIsProjectDialogOpen(false);
   };
 
   return (
@@ -130,7 +122,12 @@ export default function ProjectsPage({ messages, projectDialogMessages, locale }
         }
         actions={
           !context.isAuditor() && (
-            <Button startContent={<Plus size={16} />} size="sm" color="primary" onPress={openDialogForCreate}>
+            <Button
+              startContent={<Plus size={16} />}
+              size="sm"
+              color="primary"
+              onPress={() => setIsProjectDialogOpen(true)}
+            >
               {messages.newProject}
             </Button>
           )
@@ -210,8 +207,7 @@ export default function ProjectsPage({ messages, projectDialogMessages, locale }
 
       <ProjectDialog
         isOpen={isProjectDialogOpen}
-        editingProject={editingProject}
-        onCancel={closeDialog}
+        onCancel={() => setIsProjectDialogOpen(false)}
         onSubmit={onSubmit}
         projectDialogMessages={projectDialogMessages}
       />
