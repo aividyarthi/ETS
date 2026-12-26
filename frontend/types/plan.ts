@@ -28,6 +28,7 @@ type PlanQueryType = {
 
 type PlanType = {
   id: number;
+  number: number;
   projectId: number;
   title: string;
   description: string | null;
@@ -40,6 +41,7 @@ type PlanDetailType = PlanType & { queries: PlanQueryType[] };
 
 type PlanListRowType = {
   id: number;
+  number: number;
   title: string;
   description: string | null;
   caseCount: number;
@@ -72,7 +74,7 @@ type PlanOverviewType = {
     total: number;
     counts: Record<number, number>;
   }[];
-  failureGrid: { runIds: number[]; cases: { caseId: number; title: string; failCount: number; cells: (number | null)[] }[] };
+  failureGrid: { runIds: number[]; cases: { caseId: number; number: number; title: string; failCount: number; cells: (number | null)[] }[] };
 };
 
 type PlansMessages = {

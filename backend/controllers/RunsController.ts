@@ -19,7 +19,7 @@ import {
 } from '@tsoa/runtime';
 import { HttpError, guard } from '../http/errors.js';
 import type { Id } from '../http/types.js';
-import { Case, Folder, Run, RunCase, RunCaseStep, RunSignOff, User } from '../models/index.js';
+import { Case, Folder, Plan, Run, RunCase, RunCaseStep, RunSignOff, User } from '../models/index.js';
 import { isDay } from '../auth/settings.js';
 import { contentDisposition, toSafeFileName } from '../config/contentDisposition.js';
 import { automationStatus, priorities, testRunCaseStatus, testRunStatus, testTypes } from '../config/enums.js';
@@ -354,7 +354,7 @@ export class RunsController extends Controller {
   @Security('jwt', ['visible:runId'])
   public async showRun(
     @Path() runId: Id
-  ): Promise<{ run: RunRow; signOff: SignOffView | null; statusCounts: { status: number; count: number }[] }> {
+  ): Promise<{ run: RunRow; planNumber: number | null; signOff: SignOffView | null; statusCounts: { status: number; count: number }[] }> {
     return guard(INTERNAL, async () => {
       const run = await Run.findByPk(runId);
       if (!run) throw new HttpError(404, 'Run not found');
@@ -364,8 +364,10 @@ export class RunsController extends Controller {
         group: ['status'],
       });
       const signOff = await signOffs.latestSignOff(run.id, false);
+      const plan = run.planId && (await Plan.findByPk(run.planId, { attributes: ['number'], paranoid: false }));
       return {
         run,
+        planNumber: plan ? plan.number : null,
         signOff: signOff && signOffView(signOff),
         statusCounts: statusCounts as unknown as { status: number; count: number }[],
       };

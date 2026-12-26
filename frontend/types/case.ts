@@ -2,6 +2,8 @@ import type { ImportMessages } from './caseImport';
 
 type CaseType = {
   id: number;
+  /** Counts from 1 in the project: the 7 of HC-TC-7. */
+  number: number;
   title: string;
   state: number;
   priority: number;

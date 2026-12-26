@@ -15,6 +15,7 @@ import {
 } from '@heroui/react';
 import { ChevronDown, ChevronRight, ChevronUp, MoreVertical } from 'lucide-react';
 import { table } from '@heroui/theme';
+import { useItemRef } from '../../../ProjectKeyProvider';
 import { Link, NextUiLinkClasses } from '@/src/i18n/routing';
 import { CaseTableRowType, CasesMessages } from '@/types/case';
 import { PriorityMessages } from '@/types/priority';
@@ -104,7 +105,8 @@ export default function CaseTable({
   const classes = table();
   const thClassNames = 'bg-transparent text-default-500 border-b border-divider';
   const tdClassNames = 'py-1!';
-  const [sort, setSort] = useState<SortDescriptor>({ column: 'id', direction: 'ascending' });
+  const itemRef = useItemRef();
+  const [sort, setSort] = useState<SortDescriptor>({ column: 'number', direction: 'ascending' });
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
 
   const groups = useMemo(() => orderRows(rows, groupByFolder, sort), [rows, groupByFolder, sort]);
@@ -124,7 +126,7 @@ export default function CaseTable({
   const open = groups.reduce((n, g) => n + (collapsed.has(g.key) ? 0 : g.rows.length), 0);
 
   const columns = [
-    { uid: 'id', name: messages.id, sortable: true },
+    { uid: 'number', name: messages.id, sortable: true },
     { uid: 'title', name: messages.title, sortable: true },
     ...(!groupByFolder ? [{ uid: 'folder', name: messages.folder, sortable: false }] : []),
     { uid: 'owner', name: messages.owner, sortable: false },
@@ -139,8 +141,8 @@ export default function CaseTable({
 
   const renderCell = (row: CaseTableRowType, uid: string): ReactNode => {
     switch (uid) {
-      case 'id':
-        return row.id;
+      case 'number':
+        return <span className="whitespace-nowrap">{itemRef('TC', row.number)}</span>;
       case 'title':
         return (
           <Link

@@ -2,6 +2,7 @@
 import { useState, useEffect, useContext, useRef } from 'react';
 import { Button, Table, TableHeader, TableColumn, TableBody, TableRow, TableCell, addToast } from '@heroui/react';
 import { Archive, Pencil } from 'lucide-react';
+import { useSetProjectKey } from '../ProjectKeyProvider';
 import ProjectTagsManager from './ProjectTagsManager';
 import { SettingsMessages } from '@/types/settings';
 import { TokenContext } from '@/utils/TokenProvider';
@@ -73,9 +74,11 @@ export default function SettingsPage({ projectId, messages, projectDialogMessage
   }, [context, projectId]);
 
   // project dialog
+  const setProjectKey = useSetProjectKey();
   const [isProjectDialogOpen, setIsProjectDialogOpen] = useState(false);
   const onSubmit = async (name: string, key: string, detail: string, isPublic: boolean) => {
     const updatedProject = await updateProject(context.token.access_token, project.id, name, key, detail, isPublic);
+    setProjectKey(updatedProject.key);
     setProject({ ...project, ...updatedProject }); // the answer has no keyLocked
     setIsProjectDialogOpen(false);
   };

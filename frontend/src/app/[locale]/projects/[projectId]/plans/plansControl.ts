@@ -11,8 +11,6 @@ import {
 } from '@/types/plan';
 const apiServer = Config.apiServer;
 
-export const formatPlanId = (id: number) => `TP-${id}`;
-
 /** One API call; throws on failure (a 400 with the server's reason). */
 async function call<T>(jwt: string, method: string, path: string, body?: unknown): Promise<T> {
   const response = await fetch(`${apiServer}${path}`, {

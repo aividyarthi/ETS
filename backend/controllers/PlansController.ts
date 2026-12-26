@@ -82,7 +82,7 @@ interface PlanOverview {
     counts: Record<number, number>;
   }[];
   /** cells[i] is the case's status in runIds[i], or null when the case is not in that run. */
-  failureGrid: { runIds: number[]; cases: { caseId: number; title: string; failCount: number; cells: (number | null)[] }[] };
+  failureGrid: { runIds: number[]; cases: { caseId: number; number: number; title: string; failCount: number; cells: (number | null)[] }[] };
 }
 
 const INTERNAL = 'Internal Server Error';

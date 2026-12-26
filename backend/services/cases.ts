@@ -85,7 +85,15 @@ export function searchWhere(search: string | undefined): WhereOptions<Case> {
   if (term.length < 1) return {};
   // % and _ are wildcards to Postgres, but not to the person searching
   const like = { [Op.iLike]: `%${term.replace(/[\\%_]/g, '\\$&')}%` };
-  return { [Op.or]: [{ title: like }, { description: like }, { externalId: like }] };
+  return { [Op.or]: [{ title: like }, { description: like }, { externalId: like }, ...refWhere(term)] };
+}
+
+/** The case with this ID (HC-TC-7). The letters and digits of the key are all that reaches the SQL. */
+function refWhere(term: string): WhereOptions<Case>[] {
+  const [, key, number] = /^([a-z][a-z0-9]{1,2})-TC-(\d{1,10})$/i.exec(term) ?? [];
+  if (!key || Number(number) > 2147483647) return [];
+  const folders = `(SELECT f.id FROM folders f JOIN projects p ON p.id = f."projectId" WHERE p.key = '${key.toUpperCase()}')`;
+  return [{ number: Number(number), folderId: { [Op.in]: sequelize.literal(folders) } }];
 }
 
 export const tagInclude = (): Includeable => ({

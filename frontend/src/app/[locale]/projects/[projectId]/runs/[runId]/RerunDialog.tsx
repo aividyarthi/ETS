@@ -14,8 +14,8 @@ import {
   Radio,
   RadioGroup,
 } from '@heroui/react';
+import { useItemRef } from '../../ProjectKeyProvider';
 import { createRerun, fetchProjectCases } from '../runsControl';
-import { formatPlanId } from '../../plans/plansControl';
 import AssigneePicker from './AssigneePicker';
 import { useRouter } from '@/src/i18n/routing';
 import { TokenContext } from '@/utils/TokenProvider';
@@ -53,6 +53,7 @@ export default function RerunDialog({
   locale,
 }: Props) {
   const context = useContext(TokenContext);
+  const itemRef = useItemRef();
   const router = useRouter();
   const [name, setName] = useState(messages.rerunName.replace('{name}', run.name));
   const [statuses, setStatuses] = useState<string[]>(DEFAULT_STATUSES);
@@ -141,7 +142,7 @@ export default function RerunDialog({
           )}
           <p className="text-sm text-default-500" data-testid="rerun-case-count">
             {messages.casesCount.replace('{count}', results ? String(caseCount) : '–')}
-            {run.planId && ` · ${messages.keepsPlanLink.replace('{plan}', formatPlanId(run.planId))}`}
+            {run.planNumber && ` · ${messages.keepsPlanLink.replace('{plan}', itemRef('TP', run.planNumber))}`}
           </p>
         </ModalBody>
         <ModalFooter>

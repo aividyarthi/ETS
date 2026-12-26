@@ -15,6 +15,7 @@ import {
 } from '@heroui/react';
 import { MoreVertical } from 'lucide-react';
 import dayjs from 'dayjs';
+import { useItemRef } from '../ProjectKeyProvider';
 import { Link, NextUiLinkClasses } from '@/src/i18n/routing';
 import { RunsMessages, RunType } from '@/types/run';
 import { LocaleCodeType } from '@/types/locale';
@@ -39,14 +40,15 @@ export default function RunsTable({ projectId, isDisabled, runs, onDeleteRun, me
   }, [isDisabled]);
 
   const headerColumns = [
-    { name: messages.id, uid: 'id', sortable: true },
+    { name: messages.id, uid: 'number', sortable: true },
     { name: messages.name, uid: 'name', sortable: true },
     { name: messages.lastUpdate, uid: 'updatedAt', sortable: true },
     { name: messages.actions, uid: 'actions' },
   ];
 
+  const itemRef = useItemRef();
   const [sortDescriptor, setSortDescriptor] = useState<SortDescriptor>({
-    column: 'id',
+    column: 'number',
     direction: 'ascending',
   });
 
@@ -68,8 +70,8 @@ export default function RunsTable({ projectId, isDisabled, runs, onDeleteRun, me
     const cellValue = run[columnKey as keyof RunType];
 
     switch (columnKey) {
-      case 'id':
-        return <span>{cellValue as number}</span>;
+      case 'number':
+        return <span className="whitespace-nowrap">{itemRef('TR', run.number)}</span>;
       case 'name': {
         const maxLength = 30;
         const truncatedDescription = truncateText(run.description ?? '', maxLength);

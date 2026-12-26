@@ -17,8 +17,9 @@ import {
 } from '@heroui/react';
 import { MoreVertical, Plus, Search } from 'lucide-react';
 import dayjs from 'dayjs';
+import { useItemRef } from '../ProjectKeyProvider';
 import PlanDialog from './PlanDialog';
-import { createPlan, deletePlan, duplicatePlan, fetchPlans, formatPlanId, updatePlan } from './plansControl';
+import { createPlan, deletePlan, duplicatePlan, fetchPlans, updatePlan } from './plansControl';
 import { Link, NextUiLinkClasses } from '@/src/i18n/routing';
 import DeleteConfirmDialog from '@/components/DeleteConfirmDialog';
 import { TokenContext } from '@/utils/TokenProvider';
@@ -30,6 +31,7 @@ type Props = { projectId: string; locale: LocaleCodeType; messages: PlansMessage
 
 export default function PlansPage({ projectId, locale, messages }: Props) {
   const context = useContext(TokenContext);
+  const itemRef = useItemRef();
   const canEdit = context.isProjectDeveloper(Number(projectId));
   const [plans, setPlans] = useState<PlanListRowType[]>([]);
   const [filter, setFilter] = useState('');
@@ -140,7 +142,7 @@ export default function PlansPage({ projectId, locale, messages }: Props) {
         <TableBody emptyContent={messages.noPlansFound} items={shown}>
           {(plan) => (
             <TableRow key={plan.id}>
-              <TableCell>{formatPlanId(plan.id)}</TableCell>
+              <TableCell>{itemRef('TP', plan.number)}</TableCell>
               <TableCell>
                 <Link href={`/projects/${projectId}/plans/${plan.id}`} locale={locale} className={NextUiLinkClasses}>
                   {plan.title}

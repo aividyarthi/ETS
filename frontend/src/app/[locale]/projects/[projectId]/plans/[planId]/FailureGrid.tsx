@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Switch } from '@heroui/react';
+import { useItemRef } from '../../ProjectKeyProvider';
 import { runCaseStatusColors } from '../../runs/[runId]/RunCaseStatus';
 import { testRunCaseStatus } from '@/config/selection';
 import { PlanOverviewType, PlansMessages } from '@/types/plan';
@@ -14,6 +15,7 @@ type Props = {
 
 /** One row per run (newest first), one column per case (worst first); each cell is the case's status in that run. */
 export default function FailureGrid({ grid, runNames, messages, runCaseStatusMessages }: Props) {
+  const itemRef = useItemRef();
   const [hidePassed, setHidePassed] = useState(false);
   const cases = hidePassed ? grid.cases.filter((c) => c.failCount > 0) : grid.cases;
   const label = (status: number | null) =>
@@ -30,8 +32,8 @@ export default function FailureGrid({ grid, runNames, messages, runCaseStatusMes
             <tr>
               <th />
               {cases.map((c) => (
-                <th key={c.caseId} className="font-normal text-default-500" title={c.title}>
-                  {c.caseId}
+                <th key={c.caseId} className="font-normal text-default-500 whitespace-nowrap" title={c.title}>
+                  {itemRef('TC', c.number)}
                 </th>
               ))}
             </tr>

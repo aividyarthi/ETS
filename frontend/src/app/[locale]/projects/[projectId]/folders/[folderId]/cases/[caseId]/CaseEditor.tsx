@@ -15,6 +15,7 @@ import {
   Tabs,
 } from '@heroui/react';
 import { Save, Plus, Circle, ChevronUp, ChevronDown, X, Maximize2, Minimize2 } from 'lucide-react';
+import { useItemRef } from '../../../../ProjectKeyProvider';
 import { fetchProjectMembersForRun } from '../../../../runs/runsControl';
 import { CaseNavContext } from '../CasesLayoutClient';
 import CaseStepsEditor from './CaseStepsEditor';
@@ -41,6 +42,7 @@ import { logError } from '@/utils/errorHandler';
 
 const defaultTestCase = {
   id: 0,
+  number: 0,
   title: '',
   state: 0,
   priority: 0,
@@ -78,6 +80,7 @@ export default function CaseEditor({
   historyMessages,
 }: Props) {
   const tokenContext = useContext(TokenContext);
+  const itemRef = useItemRef();
   const [testCase, setTestCase] = useState<CaseType>(defaultTestCase);
   const [isTitleInvalid] = useState<boolean>(false);
   const [isUpdating, setIsUpdating] = useState<boolean>(false);
@@ -433,6 +436,7 @@ export default function CaseEditor({
               {messages.position.replace('{index}', String(index + 1)).replace('{count}', String(nav.ids.length))}
             </span>
           )}
+          <span className="text-default-500 ms-2 whitespace-nowrap">{itemRef('TC', testCase.number)}</span>
           <h3 className="font-bold ms-2 truncate">{testCase.title}</h3>
           {isDeleted && (
             <Chip size="sm" color="default" className="ms-2">
