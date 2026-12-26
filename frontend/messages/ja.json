@@ -262,7 +262,17 @@
     "last_update": "最終更新",
     "no_projects_found": "プロジェクトがありません",
     "archived": "Archived",
-    "restore": "Restore"
+    "restore": "Restore",
+    "welcome": "Welcome back",
+    "search_projects": "Search projects",
+    "all": "All",
+    "sort_by": "Sort by",
+    "sort_updated": "Last updated",
+    "sort_name": "Name",
+    "sort_key": "Key",
+    "show_cards": "Show as cards",
+    "show_list": "Show as a list",
+    "view": "View"
   },
   "Project": {
     "project": "プロジェクト",

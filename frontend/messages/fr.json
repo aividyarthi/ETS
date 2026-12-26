@@ -262,7 +262,17 @@
     "last_update": "Dernière mise à jour",
     "no_projects_found": "Aucun projet trouvé",
     "archived": "Archived",
-    "restore": "Restore"
+    "restore": "Restore",
+    "welcome": "Welcome back",
+    "search_projects": "Search projects",
+    "all": "All",
+    "sort_by": "Sort by",
+    "sort_updated": "Last updated",
+    "sort_name": "Name",
+    "sort_key": "Key",
+    "show_cards": "Show as cards",
+    "show_list": "Show as a list",
+    "view": "View"
   },
   "Project": {
     "project": "Projet",

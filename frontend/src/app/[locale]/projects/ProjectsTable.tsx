@@ -14,6 +14,7 @@ import dayjs from 'dayjs';
 import { Link, NextUiLinkClasses } from '@/src/i18n/routing';
 import { ProjectType, ProjectsMessages } from '@/types/project';
 import PublicityChip from '@/components/PublicityChip';
+import { tableLook } from '@/components/tableLook';
 import { LocaleCodeType } from '@/types/locale';
 
 type Props = {
@@ -76,7 +77,7 @@ export default function ProjectsTable({ projects, messages, locale, onRestore }:
           const maxLength = 30;
           const truncatedDetail = truncateText(project.detail ?? '', maxLength);
           return (
-            <div>
+            <div className="min-w-40 wrap-anywhere">
               {onRestore ? (
                 <span>{project.name}</span>
               ) : (
@@ -97,7 +98,7 @@ export default function ProjectsTable({ projects, messages, locale, onRestore }:
         }
         case 'updatedAt':
         case 'deletedAt':
-          return <span>{dayjs(cellValue as number).format('YYYY/MM/DD HH:mm')}</span>;
+          return <span className="whitespace-nowrap">{dayjs(cellValue as number).format('YYYY/MM/DD HH:mm')}</span>;
         case 'actions':
           return (
             <Button size="sm" variant="flat" onPress={() => onRestore?.(project.id)}>
@@ -111,31 +112,12 @@ export default function ProjectsTable({ projects, messages, locale, onRestore }:
     [locale, messages.archived, messages.private, messages.public, messages.restore, onRestore]
   );
 
-  const classNames = useMemo(
-    () => ({
-      wrapper: ['max-w-3xl'],
-      th: ['bg-transparent', 'text-default-500', 'border-b', 'border-divider'],
-      td: [
-        // changing the rows border radius
-        // first
-        'first:group-data-[first=true]:before:rounded-none',
-        'last:group-data-[first=true]:before:rounded-none',
-        // middle
-        'group-data-[middle=true]:before:rounded-none',
-        // last
-        'first:group-data-[last=true]:before:rounded-none',
-        'last:group-data-[last=true]:before:rounded-none',
-      ],
-    }),
-    []
-  );
-
   return (
     <>
       <Table
         isCompact
         aria-label={onRestore ? messages.archived : 'Projects table'}
-        classNames={classNames}
+        classNames={tableLook}
         sortDescriptor={sortDescriptor}
         onSortChange={setSortDescriptor}
       >
