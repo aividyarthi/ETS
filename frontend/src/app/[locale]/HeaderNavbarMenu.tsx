@@ -15,6 +15,7 @@ import { ArrowRightFromLine, ArrowRightToLine, File, Globe, PenTool, ScrollText,
 import DropdownAccount from './DropdownAccount';
 import DropdownLanguage from './DropdownLanguage';
 import { sectionLinks } from './sectionLinks';
+import SearchBox from '@/components/SearchBox';
 import { ThemeSwitch } from '@/components/ThemeSwitch';
 import { locales } from '@/config/selection';
 import { Link, usePathname, useRouter } from '@/src/i18n/routing';
@@ -22,11 +23,11 @@ import { TokenContext } from '@/utils/TokenProvider';
 import { mayLeave } from '@/utils/formGuard';
 import UserAvatar from '@/components/UserAvatar';
 import { LocaleCodeType } from '@/types/locale';
+import type { SearchMessages } from '@/types/search';
 import type { SectionMessages } from '@/types/project';
 import { BRAND } from '@/config/brand';
 
-type NabbarMenuMessages = {
-  projects: string;
+type NabbarMenuMessages = SearchMessages & {
   admin: string;
   auditLog: string;
   account: string;
@@ -102,6 +103,7 @@ export default function HeaderNavbarMenu({ messages, sections, locale }: Props) 
       </NavbarContent>
 
       <NavbarContent className="basis-1 pl-4" justify="end">
+        <SearchBox messages={messages} locale={locale} />
         <ThemeSwitch />
         <div className="hidden md:block">
           <DropdownAccount messages={messages} locale={locale} onItemPress={() => {}} />

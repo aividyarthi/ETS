@@ -16,6 +16,13 @@ export default function Header(params: { locale: LocaleCodeType }) {
     signOut: t('signout'),
     links: t('links'),
     languages: t('languages'),
+    search: t('search'),
+    searchHint: t('search_hint'),
+    searchNothing: t('search_nothing'),
+    searchFailed: t('search_failed'),
+    searchCases: t('search_cases'),
+    searchPlans: t('search_plans'),
+    searchRuns: t('search_runs'),
   };
   const sections = {
     project: {
