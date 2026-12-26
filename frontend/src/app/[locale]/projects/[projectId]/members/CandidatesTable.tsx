@@ -1,8 +1,9 @@
-import { useMemo, useCallback } from 'react';
+import { useCallback } from 'react';
 import { Button, Table, TableHeader, TableColumn, TableBody, TableRow, TableCell } from '@heroui/react';
 import { UserType } from '@/types/user';
 import { MembersMessages } from '@/types/member';
 import UserAvatar from '@/components/UserAvatar';
+import { tableLook } from '@/components/tableLook';
 
 type Props = {
   candidates: UserType[];
@@ -42,28 +43,9 @@ export default function MembersTable({ candidates, onAddPress, messages }: Props
     [messages.add, onAddPress]
   );
 
-  const classNames = useMemo(
-    () => ({
-      wrapper: ['max-w-3xl'],
-      th: ['bg-transparent', 'text-default-500', 'border-b', 'border-divider'],
-      td: [
-        // changing the rows border radius
-        // first
-        'first:group-data-[first=true]:before:rounded-none',
-        'last:group-data-[first=true]:before:rounded-none',
-        // middle
-        'group-data-[middle=true]:before:rounded-none',
-        // last
-        'first:group-data-[last=true]:before:rounded-none',
-        'last:group-data-[last=true]:before:rounded-none',
-      ],
-    }),
-    []
-  );
-
   return (
     <>
-      <Table isCompact aria-label="Users table" classNames={classNames}>
+      <Table isCompact aria-label="Users table" classNames={tableLook}>
         <TableHeader columns={headerColumns}>
           {(column) => (
             <TableColumn

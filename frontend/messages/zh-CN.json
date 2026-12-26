@@ -262,7 +262,17 @@
     "last_update": "最后更新",
     "no_projects_found": "未找到项目",
     "archived": "Archived",
-    "restore": "Restore"
+    "restore": "Restore",
+    "welcome": "Welcome back",
+    "search_projects": "Search projects",
+    "all": "All",
+    "sort_by": "Sort by",
+    "sort_updated": "Last updated",
+    "sort_name": "Name",
+    "sort_key": "Key",
+    "show_cards": "Show as cards",
+    "show_list": "Show as a list",
+    "view": "View"
   },
   "Project": {
     "project": "项目",
@@ -282,7 +292,12 @@
     "progress": "进度",
     "test_classification": "测试分类",
     "by_type": "按测试类型",
-    "by_priority": "按测试优先级"
+    "by_priority": "按测试优先级",
+    "new_run": "New Run",
+    "export_runs": "Export runs",
+    "members": "Members",
+    "settings": "Settings",
+    "nothing_yet": "Nothing to show yet"
   },
   "Folders": {
     "folder": "文件夹",
@@ -757,7 +772,12 @@
     "member_added": "成员已添加",
     "role_changed": "成员角色已变更",
     "member_deleted": "成员已删除",
-    "deactivated": "已停用"
+    "deactivated": "已停用",
+    "all": "All",
+    "managers": "Managers",
+    "developers": "Developers",
+    "reporters": "Reporters",
+    "search_members": "Search members"
   },
   "Settings": {
     "project_management": "项目管理",
@@ -765,7 +785,6 @@
     "project_key": "Project Key",
     "project_detail": "项目详情",
     "project_owner": "项目所有者",
-    "edit_project": "编辑项目",
     "publicity": "公开性",
     "public": "公开",
     "private": "私有",
@@ -788,7 +807,12 @@
     "tag_error_max_length": "标签名称不能超过 20 个字符。",
     "tag_error_create": "标签创建失败，请重试。",
     "tag_error_update": "标签更新失败，请重试。",
-    "tag_error_delete": "标签删除失败，请重试。"
+    "tag_error_delete": "标签删除失败，请重试。",
+    "save": "Save",
+    "cancel": "Cancel",
+    "project_details": "Project Details",
+    "project_saved": "Project saved",
+    "are_you_sure_leave": "Are you sure you want to leave the page?"
   },
   "History": {
     "title": "History",

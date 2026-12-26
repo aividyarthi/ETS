@@ -1,8 +1,9 @@
 'use client';
 import { useState, useEffect, useContext } from 'react';
-import { Card, CardBody, Chip, Divider } from '@heroui/react';
-import { Folder, Clipboard, FlaskConical } from 'lucide-react';
+import { Button, Card, CardBody, Chip } from '@heroui/react';
+import { Clipboard, Download, FlaskConical, Folder, Plus, Settings, Users } from 'lucide-react';
 import { useTheme } from 'next-themes';
+import { useCrumbs } from '../ProjectKeyProvider';
 import { aggregateBasicInfo, aggregateTestPriority, aggregateTestType, aggregateProgress } from './aggregate';
 import { HomeMessages } from './page';
 import TestTypesChart from './TestTypesDonutChart';
@@ -11,7 +12,10 @@ import TestProgressBarChart from './TestProgressColumnChart';
 import Config from '@/config/config';
 import { TokenContext } from '@/utils/TokenProvider';
 import { ProgressSeriesType } from '@/types/run';
-import { title, subtitle } from '@/components/primitives';
+import PageHeader from '@/components/PageHeader';
+import PublicityChip from '@/components/PublicityChip';
+import StatCard from '@/components/StatCard';
+import { Link } from '@/src/i18n/routing';
 import { TestRunCaseStatusMessages } from '@/types/status';
 import { TestTypeMessages } from '@/types/testType';
 import { PriorityMessages } from '@/types/priority';
@@ -119,49 +123,103 @@ export function ProjectHome({
     aggregate();
   }, [project, testRunCaseStatusMessages]);
 
+  const crumbs = useCrumbs();
+  const base = `/projects/${projectId}`;
+  const isLoaded = project.id !== 0;
+  const nothing = <p className="py-10 text-center text-sm text-default-500">{messages.nothingYet}</p>;
+
   return (
-    <div className="container mx-auto max-w-5xl pt-6 px-6 grow">
-      <h1 className={title({ size: 'sm' })}>{project.name}</h1>
-      {project.key && (
-        <Chip variant="flat" className="ms-3">
-          {project.key}
-        </Chip>
-      )}
-      <div className="mt-4">
-        <Chip variant="flat" startContent={<Folder size={16} />} className="px-3">
-          {folderNum} {messages.folders}
-        </Chip>
-        <Chip variant="flat" startContent={<Clipboard size={16} />} className="px-3 ms-2">
-          {caseNum} {messages.testCases}
-        </Chip>
-        <Chip variant="flat" startContent={<FlaskConical size={16} />} className="px-3 ms-2">
-          {runNum} {messages.testRuns}
-        </Chip>
+    <div className="mx-auto w-full max-w-6xl grow px-6 pt-6 pb-10">
+      <PageHeader
+        title={project.name}
+        chip={
+          isLoaded && (
+            <>
+              <Chip size="sm" variant="flat">
+                {project.key}
+              </Chip>
+              <PublicityChip isPublic={project.isPublic} publicText={messages.public} privateText={messages.private} />
+            </>
+          )
+        }
+        crumbs={crumbs}
+        subtitle={project.detail}
+        actions={
+          <>
+            {context.isProjectReporter(Number(projectId)) && (
+              <Button
+                as={Link}
+                href={`${base}/runs?open=new`}
+                size="sm"
+                color="primary"
+                startContent={<Plus size={16} />}
+              >
+                {messages.newRun}
+              </Button>
+            )}
+            <Button
+              as={Link}
+              href={`${base}/runs?open=export`}
+              size="sm"
+              variant="flat"
+              startContent={<Download size={16} />}
+            >
+              {messages.exportRuns}
+            </Button>
+            <Button as={Link} href={`${base}/members`} size="sm" variant="flat" startContent={<Users size={16} />}>
+              {messages.members}
+            </Button>
+            <Button as={Link} href={`${base}/settings`} size="sm" variant="flat" startContent={<Settings size={16} />}>
+              {messages.settings}
+            </Button>
+          </>
+        }
+      />
+
+      <div className="mb-6 grid gap-4 sm:grid-cols-3">
+        <StatCard icon={<Folder size={20} />} label={messages.folders} value={folderNum} />
+        <StatCard icon={<Clipboard size={20} />} label={messages.testCases} value={caseNum} />
+        <StatCard icon={<FlaskConical size={20} />} label={messages.testRuns} value={runNum} />
       </div>
 
-      {project.detail && (
-        <Card className="mt-3" shadow="none">
-          <CardBody>{project.detail}</CardBody>
-        </Card>
-      )}
+      <Card shadow="none" className="mb-8 border border-divider">
+        <CardBody className="p-5">
+          <h2 className="font-semibold">{messages.progress}</h2>
+          {progressCategories.length > 0 ? (
+            <div className="h-72">
+              <TestProgressBarChart
+                progressSeries={progressSeries}
+                progressCategories={progressCategories}
+                theme={theme}
+              />
+            </div>
+          ) : (
+            isLoaded && nothing
+          )}
+        </CardBody>
+      </Card>
 
-      <Divider className="my-8" />
-      <h2 className={subtitle()}>{messages.progress}</h2>
-      <div style={{ height: '18rem' }}>
-        <TestProgressBarChart progressSeries={progressSeries} progressCategories={progressCategories} theme={theme} />
-      </div>
-
-      <Divider className="my-12" />
-      <h2 className={subtitle()}>{messages.testClassification}</h2>
-      <div className="flex flex-wrap lg:flex-nowrap pb-20">
-        <div className="max-w-full" style={{ width: '32rem', height: '18rem' }}>
-          <h3>{messages.byType}</h3>
-          <TestTypesChart typesCounts={typesCounts} testTypeMessages={testTypeMessages} theme={theme} />
-        </div>
-        <div className="max-w-full" style={{ width: '30rem', height: '18rem' }}>
-          <h3>{messages.byPriority}</h3>
-          <TestPriorityChart priorityCounts={priorityCounts} priorityMessages={priorityMessages} theme={theme} />
-        </div>
+      <h2 className="mb-3 text-lg font-semibold">{messages.testClassification}</h2>
+      <div className="grid gap-4 lg:grid-cols-2">
+        {[
+          {
+            name: messages.byType,
+            chart: <TestTypesChart typesCounts={typesCounts} testTypeMessages={testTypeMessages} theme={theme} />,
+          },
+          {
+            name: messages.byPriority,
+            chart: (
+              <TestPriorityChart priorityCounts={priorityCounts} priorityMessages={priorityMessages} theme={theme} />
+            ),
+          },
+        ].map(({ name, chart }) => (
+          <Card key={name} shadow="none" className="border border-divider">
+            <CardBody className="p-5">
+              <h3 className="mb-2 font-semibold">{name}</h3>
+              {caseNum > 0 ? <div className="h-72">{chart}</div> : isLoaded && nothing}
+            </CardBody>
+          </Card>
+        ))}
       </div>
     </div>
   );

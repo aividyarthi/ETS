@@ -9,6 +9,7 @@ type Props = { messages: AccountNavMessages; label: string; toggleLabel: string 
 
 export default function AccountNav({ messages, label, toggleLabel }: Props) {
   const context = useContext(TokenContext);
-  if (!context.isSignedIn()) return null;
-  return <SideNav items={accountLinks(messages, context.isAuditor())} label={label} toggleLabel={toggleLabel} />;
+  // before the sign-in is known it is there without links, or the page would move under a click
+  const items = context.isSignedIn() ? accountLinks(messages, context.isAuditor()) : [];
+  return <SideNav items={items} label={label} toggleLabel={toggleLabel} />;
 }

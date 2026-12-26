@@ -1,7 +1,9 @@
 'use client';
 import { useState, useEffect, useContext } from 'react';
-import { addToast, Button } from '@heroui/react';
-import { Plus } from 'lucide-react';
+import { addToast, Button, Input, Tab, Tabs } from '@heroui/react';
+import { Plus, Search } from 'lucide-react';
+import { useCrumbs } from '../ProjectKeyProvider';
+import { filterMembers, roleCounts } from './filterMembers';
 import MembersTable from './MembersTable';
 import AddMemberDialog from './AddMemberDialog';
 import { fetchProjectMembers, addMember, deleteMember, updateMember } from './membersControl';
@@ -9,6 +11,7 @@ import { MemberType, UserType } from '@/types/user';
 import { MembersMessages } from '@/types/member';
 import { TokenContext } from '@/utils/TokenProvider';
 import DeleteConfirmDialog from '@/components/DeleteConfirmDialog';
+import PageHeader from '@/components/PageHeader';
 import { logError } from '@/utils/errorHandler';
 
 type Props = {
@@ -118,24 +121,59 @@ export default function MembersPage({ projectId, messages }: Props) {
     }
   };
 
+  const crumbs = useCrumbs({ label: messages.memberManagement });
+  const [text, setText] = useState('');
+  const [tab, setTab] = useState('all');
+  const counts = roleCounts(members);
+  const canManage = context.isProjectManager(Number(projectId));
+
   return (
-    <div className="container mx-auto max-w-3xl pt-6 px-6 grow">
-      <div className="w-full p-3 flex items-center justify-between">
-        <h3 className="font-bold">{messages.memberManagement}</h3>
-        <Button
-          startContent={<Plus size={16} />}
+    <div className="mx-auto w-full max-w-5xl grow px-6 pt-6 pb-10">
+      <PageHeader
+        title={messages.memberManagement}
+        crumbs={crumbs}
+        actions={
+          <Button
+            startContent={<Plus size={16} />}
+            size="sm"
+            color="primary"
+            isDisabled={!canManage}
+            onPress={() => setIsDialogOpen(true)}
+          >
+            {messages.addMember}
+          </Button>
+        }
+      />
+
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <Input
           size="sm"
-          color="primary"
-          isDisabled={!context.isProjectManager(Number(projectId))}
-          onPress={() => setIsDialogOpen(true)}
+          className="w-full sm:w-64"
+          aria-label={messages.searchMembers}
+          placeholder={messages.searchMembers}
+          startContent={<Search size={14} />}
+          value={text}
+          onValueChange={setText}
+          isClearable
+          onClear={() => setText('')}
+        />
+        <Tabs
+          size="sm"
+          className="max-w-full sm:ms-auto"
+          aria-label={messages.role}
+          selectedKey={tab}
+          onSelectionChange={(key) => setTab(String(key))}
         >
-          {messages.addMember}
-        </Button>
+          <Tab key="all" title={`${messages.all} (${members.length})`} />
+          <Tab key="0" title={`${messages.managers} (${counts[0]})`} />
+          <Tab key="1" title={`${messages.developers} (${counts[1]})`} />
+          <Tab key="2" title={`${messages.reporters} (${counts[2]})`} />
+        </Tabs>
       </div>
 
       <MembersTable
-        members={members}
-        isDisabled={!context.isProjectManager(Number(projectId))}
+        members={filterMembers(members, text, tab === 'all' ? null : Number(tab))}
+        isDisabled={!canManage}
         onChangeRole={handleChangeRole}
         onDeleteMember={onDeleteClick}
         messages={messages}

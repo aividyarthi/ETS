@@ -74,7 +74,10 @@ type PlanOverviewType = {
     total: number;
     counts: Record<number, number>;
   }[];
-  failureGrid: { runIds: number[]; cases: { caseId: number; number: number; title: string; failCount: number; cells: (number | null)[] }[] };
+  failureGrid: {
+    runIds: number[];
+    cases: { caseId: number; number: number; title: string; failCount: number; cells: (number | null)[] }[];
+  };
 };
 
 type PlansMessages = {

@@ -14,6 +14,13 @@ export type HomeMessages = {
   testClassification: string;
   byType: string;
   byPriority: string;
+  newRun: string;
+  exportRuns: string;
+  members: string;
+  settings: string;
+  nothingYet: string;
+  public: string;
+  private: string;
 };
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: LocaleCodeType }> }) {
@@ -28,7 +35,8 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: L
 export default async function Page({ params }: { params: Promise<{ projectId: string }> }) {
   const { projectId } = await params;
   const t = await getTranslations('Home');
-  const messages = {
+  const pr = await getTranslations('Projects');
+  const messages: HomeMessages = {
     folders: t('Folders'),
     testCases: t('test_cases'),
     testRuns: t('test_runs'),
@@ -36,6 +44,13 @@ export default async function Page({ params }: { params: Promise<{ projectId: st
     testClassification: t('test_classification'),
     byType: t('by_type'),
     byPriority: t('by_priority'),
+    newRun: t('new_run'),
+    exportRuns: t('export_runs'),
+    members: t('members'),
+    settings: t('settings'),
+    nothingYet: t('nothing_yet'),
+    public: pr('public'),
+    private: pr('private'),
   };
 
   const rcst = await getTranslations('RunCaseStatus');

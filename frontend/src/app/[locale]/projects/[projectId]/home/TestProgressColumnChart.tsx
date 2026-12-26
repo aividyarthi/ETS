@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import dynamic from 'next/dynamic';
+import { chartColors } from './chartColors';
 import { ProgressSeriesType } from '@/types/run';
 import { testRunCaseStatus, RESULT_ORDER } from '@/config/selection';
 import { ChartDataType } from '@/types/chart';
@@ -23,15 +24,7 @@ export default function TestProgressBarChart({ progressSeries, progressCategorie
   useEffect(() => {
     const updateChartDate = () => {
       if (progressSeries) {
-        const legendsLabelColors = testRunCaseStatus.map(() => {
-          if (theme === 'light') {
-            return 'black';
-          } else {
-            return 'white';
-          }
-        });
-
-        const axisLabelColor = theme === 'light' ? 'black' : 'white';
+        const { text, line } = chartColors(theme);
 
         setChartData({
           series: progressSeries,
@@ -45,7 +38,7 @@ export default function TestProgressBarChart({ progressSeries, progressCategorie
             legend: {
               position: 'right',
               labels: {
-                colors: legendsLabelColors,
+                colors: text,
               },
             },
             colors: RESULT_ORDER.map((i) => testRunCaseStatus[i].chartColor),
@@ -54,11 +47,12 @@ export default function TestProgressBarChart({ progressSeries, progressCategorie
               categories: progressCategories,
               labels: {
                 style: {
-                  colors: axisLabelColor,
+                  colors: text,
                 },
               },
             },
-            yaxis: { labels: { style: { colors: axisLabelColor } } },
+            yaxis: { labels: { style: { colors: text } } },
+            grid: { borderColor: line },
             tooltip: {
               theme: theme,
             },

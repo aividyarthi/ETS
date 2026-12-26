@@ -4,7 +4,11 @@ export type SettingsMessages = {
   projectKey: string;
   projectDetail: string;
   projectOwner: string;
-  editProject: string;
+  projectDetails: string;
+  projectSaved: string;
+  save: string;
+  cancel: string;
+  areYouSureLeave: string;
   publicity: string;
   public: string;
   private: string;

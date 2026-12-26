@@ -135,8 +135,9 @@ export default function ProjectTagsManager({ projectId, messages }: ProjectTagsM
   };
 
   return (
-    <Card>
-      <CardBody>
+    <Card shadow="none" className="border border-divider">
+      <CardBody className="p-5">
+        <h2 className="mb-4 font-semibold">{messages.tagManagement}</h2>
         <div className="mb-6 flex items-baseline gap-3">
           <Input
             size="sm"
@@ -171,12 +172,12 @@ export default function ProjectTagsManager({ projectId, messages }: ProjectTagsM
           </div>
         </div>
         <div className="space-y-1">
-          {tags.length === 0 && <div className="text-center text-gray-500 mb-3">{messages.noTagsAvailable}</div>}
+          {tags.length === 0 && <div className="text-center text-default-500 mb-3">{messages.noTagsAvailable}</div>}
 
           {tags.map((tag) => (
             <div
               key={tag.id}
-              className="flex items-center justify-between p-2 hover:bg-gray-100 dark:hover:bg-[#2a2a2a] transition-colors rounded-lg"
+              className="flex items-center justify-between p-2 hover:bg-default-100 transition-colors rounded-lg"
             >
               {editingTag === tag.id ? (
                 <>
@@ -227,8 +228,8 @@ export default function ProjectTagsManager({ projectId, messages }: ProjectTagsM
                 </>
               ) : (
                 <>
-                  <div className="flex items-center gap-3">
-                    <span className="font-medium">{tag.name}</span>
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span className="font-medium wrap-anywhere">{tag.name}</span>
                   </div>
                   <div className="flex gap-2 transition-opacity group-hover:opacity-100">
                     <Button

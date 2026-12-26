@@ -262,7 +262,17 @@
     "last_update": "Dernière mise à jour",
     "no_projects_found": "Aucun projet trouvé",
     "archived": "Archived",
-    "restore": "Restore"
+    "restore": "Restore",
+    "welcome": "Welcome back",
+    "search_projects": "Search projects",
+    "all": "All",
+    "sort_by": "Sort by",
+    "sort_updated": "Last updated",
+    "sort_name": "Name",
+    "sort_key": "Key",
+    "show_cards": "Show as cards",
+    "show_list": "Show as a list",
+    "view": "View"
   },
   "Project": {
     "project": "Projet",
@@ -282,7 +292,12 @@
     "progress": "Avancement",
     "test_classification": "Répartition des tests",
     "by_type": "Par type de test",
-    "by_priority": "Par priorité"
+    "by_priority": "Par priorité",
+    "new_run": "New Run",
+    "export_runs": "Export runs",
+    "members": "Members",
+    "settings": "Settings",
+    "nothing_yet": "Nothing to show yet"
   },
   "Folders": {
     "folder": "Dossier",
@@ -757,7 +772,12 @@
     "member_added": "Membre ajouté",
     "role_changed": "Rôle du membre modifié",
     "member_deleted": "Membre supprimé",
-    "deactivated": "Désactivé"
+    "deactivated": "Désactivé",
+    "all": "All",
+    "managers": "Managers",
+    "developers": "Developers",
+    "reporters": "Reporters",
+    "search_members": "Search members"
   },
   "Settings": {
     "project_management": "Gestion du projet",
@@ -765,7 +785,6 @@
     "project_key": "Project Key",
     "project_detail": "Description du projet",
     "project_owner": "Propriétaire du projet",
-    "edit_project": "Modifier le projet",
     "publicity": "Visibilité",
     "public": "Public",
     "private": "Privé",
@@ -788,7 +807,12 @@
     "tag_error_max_length": "Le nom de l'étiquette ne peut pas dépasser 20 caractères.",
     "tag_error_create": "La création de l'étiquette a échoué. Veuillez réessayer.",
     "tag_error_update": "La mise à jour de l'étiquette a échoué. Veuillez réessayer.",
-    "tag_error_delete": "La suppression de l'étiquette a échoué. Veuillez réessayer."
+    "tag_error_delete": "La suppression de l'étiquette a échoué. Veuillez réessayer.",
+    "save": "Save",
+    "cancel": "Cancel",
+    "project_details": "Project Details",
+    "project_saved": "Project saved",
+    "are_you_sure_leave": "Are you sure you want to leave the page?"
   },
   "History": {
     "title": "History",

@@ -19,6 +19,7 @@ import { MemberType, UserType } from '@/types/user';
 import { AUDITOR_ROLE, memberRoles } from '@/config/selection';
 import { MembersMessages } from '@/types/member';
 import UserAvatar from '@/components/UserAvatar';
+import { tableLook } from '@/components/tableLook';
 
 type Props = {
   members: MemberType[];
@@ -44,9 +45,11 @@ export default function MembersTable({ members, isDisabled, onChangeRole, onDele
 
   const sortedItems = useMemo(() => {
     return [...members].sort((a: MemberType, b: MemberType) => {
-      const first = a[sortDescriptor.column as keyof MemberType] as number;
-      const second = b[sortDescriptor.column as keyof MemberType] as number;
-      const cmp = first < second ? -1 : first > second ? 1 : 0;
+      const { column } = sortDescriptor;
+      const cmp =
+        column === 'email' || column === 'username'
+          ? a.User[column].localeCompare(b.User[column])
+          : Number(a.role) - Number(b.role);
 
       return sortDescriptor.direction === 'descending' ? -cmp : cmp;
     });
@@ -78,7 +81,7 @@ export default function MembersTable({ members, isDisabled, onChangeRole, onDele
           <Dropdown>
             <DropdownTrigger>
               <Button size="sm" isDisabled={isDisabled} variant="light" endContent={<ChevronDown size={16} />}>
-                <span className="w-12">{messages[memberRoles[cellValue as number].uid]}</span>
+                <span className="min-w-16 text-start">{messages[memberRoles[cellValue as number].uid]}</span>
               </Button>
             </DropdownTrigger>
             <DropdownMenu aria-label="test case actions">
@@ -111,31 +114,12 @@ export default function MembersTable({ members, isDisabled, onChangeRole, onDele
     }
   };
 
-  const classNames = useMemo(
-    () => ({
-      wrapper: ['max-w-3xl'],
-      th: ['bg-transparent', 'text-default-500', 'border-b', 'border-divider'],
-      td: [
-        // changing the rows border radius
-        // first
-        'first:group-data-[first=true]:before:rounded-none',
-        'last:group-data-[first=true]:before:rounded-none',
-        // middle
-        'group-data-[middle=true]:before:rounded-none',
-        // last
-        'first:group-data-[last=true]:before:rounded-none',
-        'last:group-data-[last=true]:before:rounded-none',
-      ],
-    }),
-    []
-  );
-
   return (
     <>
       <Table
         isCompact
         aria-label="Users table"
-        classNames={classNames}
+        classNames={tableLook}
         sortDescriptor={sortDescriptor}
         onSortChange={setSortDescriptor}
       >

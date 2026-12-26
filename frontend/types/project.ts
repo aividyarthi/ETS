@@ -47,6 +47,17 @@ export type ProjectsMessages = {
   noProjectsFound: string;
   archived: string;
   restore: string;
+  welcome: string;
+  searchProjects: string;
+  all: string;
+  view: string;
+  showCards: string;
+  showList: string;
+  sortBy: string;
+  sortUpdated: string;
+  sortName: string;
+  sortKey: string;
+  profileSettings: string;
 };
 
 export type ProjectMessages = {

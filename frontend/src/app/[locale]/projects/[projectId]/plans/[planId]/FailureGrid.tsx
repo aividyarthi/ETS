@@ -41,7 +41,9 @@ export default function FailureGrid({ grid, runNames, messages, runCaseStatusMes
           <tbody>
             {grid.runIds.map((runId, i) => (
               <tr key={runId}>
-                <th className="font-normal text-start pe-2 whitespace-nowrap max-w-48 truncate">{runNames.get(runId)}</th>
+                <th className="font-normal text-start pe-2 whitespace-nowrap max-w-48 truncate">
+                  {runNames.get(runId)}
+                </th>
                 {cases.map((c) => {
                   const status = c.cells[i];
                   return (

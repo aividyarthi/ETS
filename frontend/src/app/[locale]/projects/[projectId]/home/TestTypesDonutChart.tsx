@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import dynamic from 'next/dynamic';
+import { chartColors } from './chartColors';
 import { testTypes } from '@/config/selection';
 import { TestTypeMessages } from '@/types/testType';
 import { CaseTypeCountType, ChartDataType } from '@/types/chart';
@@ -30,21 +31,16 @@ export default function TestTypesDonutChart({ typesCounts, testTypeMessages, the
 
         const labels = testTypes.map((entry) => testTypeMessages[entry.uid]);
         const colors = testTypes.map((entry) => entry.chartColor);
-        const legend = {
-          labels: {
-            colors: testTypes.map(() => {
-              if (theme === 'light') {
-                return 'black';
-              } else {
-                return 'white';
-              }
-            }),
-          },
-        };
+        const { text, card } = chartColors(theme);
 
         setChartData({
           series,
-          options: { labels, colors, legend },
+          options: {
+            labels,
+            colors,
+            legend: { labels: { colors: text } },
+            stroke: { colors: [card] },
+          },
         });
       }
     };

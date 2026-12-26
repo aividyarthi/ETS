@@ -262,7 +262,17 @@
     "last_update": "Letzte Aktualisierung",
     "no_projects_found": "Keine Projekte gefunden",
     "archived": "Archived",
-    "restore": "Restore"
+    "restore": "Restore",
+    "welcome": "Welcome back",
+    "search_projects": "Search projects",
+    "all": "All",
+    "sort_by": "Sort by",
+    "sort_updated": "Last updated",
+    "sort_name": "Name",
+    "sort_key": "Key",
+    "show_cards": "Show as cards",
+    "show_list": "Show as a list",
+    "view": "View"
   },
   "Project": {
     "project": "Projekt",
@@ -282,7 +292,12 @@
     "progress": "Fortschritt",
     "test_classification": "Test-Klassifizierung",
     "by_type": "Nach Typ",
-    "by_priority": "Nach Priorität"
+    "by_priority": "Nach Priorität",
+    "new_run": "New Run",
+    "export_runs": "Export runs",
+    "members": "Members",
+    "settings": "Settings",
+    "nothing_yet": "Nothing to show yet"
   },
   "Folders": {
     "folder": "Ordner",
@@ -757,7 +772,12 @@
     "member_added": "Mitglied hinzugefügt",
     "role_changed": "Rollenänderung gespeichert",
     "member_deleted": "Mitglied entfernt",
-    "deactivated": "Deaktiviert"
+    "deactivated": "Deaktiviert",
+    "all": "All",
+    "managers": "Managers",
+    "developers": "Developers",
+    "reporters": "Reporters",
+    "search_members": "Search members"
   },
   "Settings": {
     "project_management": "Projektverwaltung",
@@ -765,7 +785,6 @@
     "project_key": "Project Key",
     "project_detail": "Projektbeschreibung",
     "project_owner": "Projektinhaber",
-    "edit_project": "Projekt bearbeiten",
     "publicity": "Sichtbarkeit",
     "public": "Öffentlich",
     "private": "Privat",
@@ -788,7 +807,12 @@
     "tag_error_max_length": "Tag-Name darf nicht länger als 20 Zeichen sein.",
     "tag_error_create": "Tag konnte nicht erstellt werden. Bitte versuche es erneut.",
     "tag_error_update": "Tag konnte nicht aktualisiert werden. Bitte versuche es erneut.",
-    "tag_error_delete": "Tag konnte nicht gelöscht werden. Bitte versuche es erneut."
+    "tag_error_delete": "Tag konnte nicht gelöscht werden. Bitte versuche es erneut.",
+    "save": "Save",
+    "cancel": "Cancel",
+    "project_details": "Project Details",
+    "project_saved": "Project saved",
+    "are_you_sure_leave": "Are you sure you want to leave the page?"
   },
   "History": {
     "title": "History",

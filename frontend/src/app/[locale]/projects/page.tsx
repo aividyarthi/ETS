@@ -21,6 +21,17 @@ export default async function Page({ params }: PageType) {
     noProjectsFound: t('no_projects_found'),
     archived: t('archived'),
     restore: t('restore'),
+    welcome: t('welcome'),
+    searchProjects: t('search_projects'),
+    all: t('all'),
+    view: t('view'),
+    showCards: t('show_cards'),
+    showList: t('show_list'),
+    sortBy: t('sort_by'),
+    sortUpdated: t('sort_updated'),
+    sortName: t('sort_name'),
+    sortKey: t('sort_key'),
+    profileSettings: (await getTranslations('Auth'))('profile_settings'),
   };
 
   const pt = await getTranslations('ProjectDialog');
