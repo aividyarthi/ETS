@@ -202,7 +202,6 @@ export default function AuthPage({ isSignup, messages, locale, ssoEnabled, signu
                   <>
                     <p className="my-3 text-center text-sm text-default-500">{messages.or}</p>
                     <Button
-                      color="primary"
                       variant="bordered"
                       size="lg"
                       radius="sm"

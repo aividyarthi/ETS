@@ -46,10 +46,10 @@ export default async function RootLayout({
         {/* next-intl 4 navigation hooks read the locale from here; messages still go to client components as props. */}
         <NextIntlClientProvider messages={null}>
           <Providers
-            themeProps={{ attribute: 'class', defaultTheme: 'light' }}
+            themeProps={{ attribute: 'class', defaultTheme: 'dark' }}
             tokenProps={{ toastMessages: toastMessages, locale: locale }}
           >
-            <div className="relative flex flex-col min-h-screen light:bg-neutral-50 dark:bg-neutral-800">
+            <div className="relative flex flex-col min-h-screen bg-background">
               <Header locale={locale} />
               <main>{children}</main>
             </div>

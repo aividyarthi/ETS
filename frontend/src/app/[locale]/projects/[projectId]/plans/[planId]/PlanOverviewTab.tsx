@@ -3,10 +3,10 @@ import { useContext, useEffect, useMemo, useState } from 'react';
 import { Card, CardBody, Switch, Table, TableBody, TableCell, TableColumn, TableHeader, TableRow } from '@heroui/react';
 import dayjs from 'dayjs';
 import { fetchPlanOverview } from '../plansControl';
-import { runCaseStatusColors } from '../../runs/[runId]/RunCaseStatus';
 import CoverageDonut from './CoverageDonut';
 import FailureGrid from './FailureGrid';
-import { RESULT_ORDER, testRunCaseStatus, testRunStatus } from '@/config/selection';
+import ProgressBar from '@/components/ProgressBar';
+import { testRunStatus } from '@/config/selection';
 import { Link, NextUiLinkClasses } from '@/src/i18n/routing';
 import { TokenContext } from '@/utils/TokenProvider';
 import { logError } from '@/utils/errorHandler';
@@ -142,18 +142,7 @@ export default function PlanOverviewTab({
                   <TableCell>{runLink(run)}</TableCell>
                   <TableCell>{run.state === null ? '-' : runStatusMessages[testRunStatus[run.state].uid]}</TableCell>
                   <TableCell>
-                    <div className="flex h-2 w-32 rounded-full overflow-hidden bg-default-100">
-                      {RESULT_ORDER.map((status) => (
-                        <div
-                          key={status}
-                          title={`${runCaseStatusMessages[testRunCaseStatus[status].uid]}: ${run.counts[status] ?? 0}`}
-                          style={{
-                            width: `${run.total ? ((run.counts[status] ?? 0) / run.total) * 100 : 0}%`,
-                            backgroundColor: runCaseStatusColors[status],
-                          }}
-                        />
-                      ))}
-                    </div>
+                    <ProgressBar counts={run.counts} total={run.total} labels={runCaseStatusMessages} />
                   </TableCell>
                   <TableCell>{date(run.createdAt)}</TableCell>
                   <TableCell>{date(run.updatedAt)}</TableCell>

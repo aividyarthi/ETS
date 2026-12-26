@@ -10,7 +10,7 @@ export function ImportFailures({ failures, messages }: { failures: FailedRows['f
     <table className="w-full text-sm">
       <tbody>
         {failures.map(({ rows, error }) => (
-          <tr key={rows[0]} className="border-t dark:border-neutral-700 align-top">
+          <tr key={rows[0]} className="border-t align-top">
             <td className="py-1 pr-3 whitespace-nowrap text-default-500">
               {messages.row.replace('{row}', rowsOf(rows))}
             </td>

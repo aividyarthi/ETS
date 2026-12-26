@@ -12,4 +12,4 @@ export const routing = defineRouting({
 export const { Link, redirect, usePathname, useRouter, getPathname } = createNavigation(routing);
 
 export const NextUiLinkClasses =
-  'data-[focus-visible=true]:outline-focus data-[focus-visible=true]:outline-offset-2 text-medium text-primary hover:underline hover:opacity-80 active:opacity-disabled transition-opacity underline-offset-4 dark:text-white';
+  'data-[focus-visible=true]:outline-focus data-[focus-visible=true]:outline-offset-2 text-medium text-link hover:underline hover:opacity-80 active:opacity-disabled transition-opacity underline-offset-4';

@@ -166,7 +166,7 @@ export default function ImportMatchStep({
         </thead>
         <tbody>
           {settings.columns.map(({ header, field }, index) => (
-            <tr key={header} className="border-t dark:border-neutral-700 align-top">
+            <tr key={header} className="border-t align-top">
               <th scope="row" className="py-2 pr-3 text-left font-medium break-words">
                 {header}
               </th>

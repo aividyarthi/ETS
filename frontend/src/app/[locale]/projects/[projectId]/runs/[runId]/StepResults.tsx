@@ -57,7 +57,7 @@ export default function StepResults({
         return (
           <div
             key={step.id}
-            className={`rounded-small border dark:border-neutral-700 p-2 mb-2 ${isSelected ? 'border-primary' : ''}`}
+            className={`rounded-small border p-2 mb-2 ${isSelected ? 'border-primary' : ''}`}
             data-testid={`run-step-${step.caseSteps.stepNo}`}
           >
             <button

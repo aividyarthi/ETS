@@ -91,7 +91,13 @@
     "signin": "Entrar",
     "signout": "Sair",
     "links": "Links",
-    "languages": "Idiomas"
+    "languages": "Idiomas",
+    "users": "Users",
+    "profile": "Profile",
+    "password": "Password",
+    "language": "Language",
+    "assistant_keys": "Assistant keys",
+    "switch_project": "Switch project"
   },
   "Toast": {
     "need_signed_in": "Você precisa fazer login",

@@ -1,4 +1,5 @@
 import { getTranslations } from 'next-intl/server';
+import AccountNav from './AccountNav';
 import ProfileSettingsPage from './ProfileSettingsPage';
 import { PageType } from '@/types/base';
 import { LocaleCodeType } from '@/types/locale';
@@ -70,5 +71,24 @@ export default async function Page({ params }: PageType) {
     actionFailed: k('action_failed'),
   };
 
-  return <ProfileSettingsPage messages={messages} keysMessages={keysMessages} locale={locale as LocaleCodeType} />;
+  const h = await getTranslations('Header');
+  const p = await getTranslations('Project');
+
+  return (
+    <div className="flex w-full min-h-[calc(100vh-64px)]">
+      <AccountNav
+        messages={{
+          profile: h('profile'),
+          password: h('password'),
+          language: h('language'),
+          assistantKeys: h('assistant_keys'),
+        }}
+        label={messages.profileSettings}
+        toggleLabel={p('toggle_sidebar')}
+      />
+      <div className="min-w-0 grow">
+        <ProfileSettingsPage messages={messages} keysMessages={keysMessages} locale={locale as LocaleCodeType} />
+      </div>
+    </div>
+  );
 }

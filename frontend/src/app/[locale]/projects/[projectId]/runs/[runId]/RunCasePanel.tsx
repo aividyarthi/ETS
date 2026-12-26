@@ -354,7 +354,7 @@ export default function RunCasePanel({
           {stepComments.length > 0 && (
             <div className="mt-6 space-y-3" data-testid="step-comments">
               {stepComments.map((c) => (
-                <div key={c.id} className="rounded-small border dark:border-neutral-700 p-3 text-sm">
+                <div key={c.id} className="rounded-small border p-3 text-sm">
                   <div className="flex items-center gap-2 mb-1">
                     <Chip size="sm" variant="flat">
                       {messages.stepN.replace('{step}', String(c.stepNo))}

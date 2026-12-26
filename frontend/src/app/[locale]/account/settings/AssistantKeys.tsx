@@ -107,7 +107,7 @@ export default function AssistantKeys({ messages }: Props) {
   };
 
   return (
-    <Card className="mb-6">
+    <Card id="assistant-keys" className="mb-6 scroll-mt-20">
       <CardHeader className="flex-col items-start">
         <h2 className="text-large font-semibold">{messages.title}</h2>
         <p className="text-sm text-default-500">{messages.description}</p>

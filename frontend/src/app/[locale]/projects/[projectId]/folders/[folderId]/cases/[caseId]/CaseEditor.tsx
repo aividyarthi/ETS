@@ -404,7 +404,7 @@ export default function CaseEditor({
 
   return (
     <>
-      <div className="border-b dark:border-neutral-700 w-full p-3 flex items-center justify-between">
+      <div className="border-b w-full p-3 flex items-center justify-between">
         <div className="flex items-center min-w-0">
           <Tooltip content={messages.close} placement="left">
             <Button isIconOnly size="sm" variant="light" aria-label={messages.close} onPress={close}>

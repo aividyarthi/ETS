@@ -31,7 +31,7 @@ export default function TestProgressBarChart({ progressSeries, progressCategorie
           }
         });
 
-        const xaxisLabelColor = theme === 'light' ? 'black' : 'white';
+        const axisLabelColor = theme === 'light' ? 'black' : 'white';
 
         setChartData({
           series: progressSeries,
@@ -54,10 +54,11 @@ export default function TestProgressBarChart({ progressSeries, progressCategorie
               categories: progressCategories,
               labels: {
                 style: {
-                  colors: xaxisLabelColor,
+                  colors: axisLabelColor,
                 },
               },
             },
+            yaxis: { labels: { style: { colors: axisLabelColor } } },
             tooltip: {
               theme: theme,
             },
