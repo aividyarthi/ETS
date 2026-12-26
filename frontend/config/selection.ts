@@ -111,5 +111,6 @@ export {
   RESULT_ORDER,
 };
 
-/** What the database holds for a project's name and detail. */
-export const PROJECT_TEXT_MAX = 255;
+/** What the database holds for a name or title, and for the detail of a project, folder or run. */
+const TEXT_MAX = 255;
+export const isTooLong = (text: string) => text.length > TEXT_MAX;

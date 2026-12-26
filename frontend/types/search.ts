@@ -18,6 +18,8 @@ export type SearchMessages = {
   search: string;
   searchHint: string;
   searchNothing: string;
+  /** contains {count}; for screen readers */
+  searchCount: string;
   searchFailed: string;
   projects: string;
   searchCases: string;

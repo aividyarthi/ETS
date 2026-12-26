@@ -116,6 +116,7 @@ type CasesMessages = {
   caseTitleOrDescription: string;
   create: string;
   pleaseEnter: string;
+  tooLong: string;
   filter: string;
   clearAll: string;
   apply: string;
@@ -189,7 +190,7 @@ type CaseMessages = {
   basic: string;
   title: string;
   key: string;
-  pleaseEnterTitle: string;
+  tooLong: string;
   description: string;
   testCaseDescription: string;
   priority: string;

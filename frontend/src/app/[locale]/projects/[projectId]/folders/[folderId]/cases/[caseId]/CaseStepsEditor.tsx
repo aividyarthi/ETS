@@ -29,7 +29,7 @@ export default function StepsEditor({ isDisabled, steps, onStepUpdate, onStepPlu
     <>
       {filteredSteps.map((step) => (
         <StepRow
-          key={step.id}
+          key={step.uid ?? step.id} // a new step gets another id when saved; the same row keeps the focus
           step={step}
           isDisabled={isDisabled}
           onStepUpdate={onStepUpdate}

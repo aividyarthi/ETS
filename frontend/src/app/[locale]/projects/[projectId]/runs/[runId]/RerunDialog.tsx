@@ -20,7 +20,7 @@ import AssigneePicker from './AssigneePicker';
 import { useRouter } from '@/src/i18n/routing';
 import { TokenContext } from '@/utils/TokenProvider';
 import { logError } from '@/utils/errorHandler';
-import { RESULT_ORDER, testRunCaseStatus } from '@/config/selection';
+import { RESULT_ORDER, isTooLong, testRunCaseStatus } from '@/config/selection';
 import { RunMessages, RunType } from '@/types/run';
 import { CaseType } from '@/types/case';
 import { TestRunCaseStatusMessages } from '@/types/status';
@@ -98,7 +98,8 @@ export default function RerunDialog({
   };
 
   return (
-    <Modal isOpen onOpenChange={(open) => !open && onClose()}>
+    // picking a person in the list over the dialog can count as a click beside it
+    <Modal isOpen isDismissable={false} onOpenChange={(open) => !open && onClose()}>
       <ModalContent>
         <ModalHeader className="flex flex-col gap-1">
           {messages.createRerun}
@@ -108,8 +109,8 @@ export default function RerunDialog({
           <Input
             label={messages.title}
             value={name}
-            isInvalid={!name.trim()}
-            errorMessage={!name.trim() ? messages.pleaseEnter : undefined}
+            isInvalid={!name.trim() || isTooLong(name.trim())}
+            errorMessage={!name.trim() ? messages.pleaseEnter : messages.tooLong}
             onValueChange={setName}
             autoFocus
           />
@@ -152,7 +153,9 @@ export default function RerunDialog({
           <Button
             color="primary"
             isLoading={isSaving}
-            isDisabled={caseCount === 0 || !name.trim() || (assign === 'person' && personId === null)}
+            isDisabled={
+              caseCount === 0 || !name.trim() || isTooLong(name.trim()) || (assign === 'person' && personId === null)
+            }
             onPress={create}
           >
             {messages.createRerun}

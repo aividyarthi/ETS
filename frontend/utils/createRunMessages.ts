@@ -22,6 +22,7 @@ export async function getCreateRunMessages(): Promise<CreateRunMessages> {
     searchMembers: rt('search_members'),
     noCasesToAdd: rt('no_cases_to_add'),
     pleaseEnter: rt('please_enter'),
+    tooLong: (await getTranslations('ProjectDialog'))('too_long'),
     close: rt('close'),
     create: rt('create'),
   };

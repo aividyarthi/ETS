@@ -181,7 +181,8 @@ export default function TestCaseSelector({
             <Link
               href={`/projects/${projectId}/runs/${runId}?case=${testCase.id}`}
               locale={locale}
-              className={`${NextUiLinkClasses} block max-w-24 truncate`}
+              // a ticked row is greyer: the usual link blue is too faint on it in the light theme
+              className={`${NextUiLinkClasses} block max-w-24 truncate group-data-[selected=true]/tr:text-blue-700 dark:group-data-[selected=true]/tr:text-link`}
               onPointerDown={(e) => e.stopPropagation()}
             >
               {cellValue as string}

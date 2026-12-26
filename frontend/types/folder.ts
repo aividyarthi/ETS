@@ -24,6 +24,7 @@ export type FoldersMessages = {
   create: string;
   update: string;
   pleaseEnter: string;
+  tooLong: string;
   delete: string;
   areYouSure: string;
   allTestCases: string;

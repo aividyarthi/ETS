@@ -30,6 +30,7 @@ export async function getHistoryMessages(): Promise<HistoryMessages> {
     person: t('person'),
     allPeople: t('all_people'),
     noMatches: t('no_matches'),
+    newestOnly: t.raw('newest_only'),
     actions: t.raw('actions'),
     values: {
       priority: priorities.map(({ uid }) => priority(uid)),

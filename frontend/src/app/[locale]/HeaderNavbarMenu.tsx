@@ -16,6 +16,7 @@ import DropdownAccount from './DropdownAccount';
 import DropdownLanguage from './DropdownLanguage';
 import { sectionLinks } from './sectionLinks';
 import SearchBox from '@/components/SearchBox';
+import { currentOf } from '@/components/SideNav';
 import { ThemeSwitch } from '@/components/ThemeSwitch';
 import { locales } from '@/config/selection';
 import { Link, usePathname, useRouter } from '@/src/i18n/routing';
@@ -64,6 +65,12 @@ export default function HeaderNavbarMenu({ messages, sections, locale }: Props) 
     ? sectionLinks(pathname, sections, { isAdmin: context.isAdmin(), isAuditor: context.isAuditor() })
     : [];
   const isCurrent = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+  const menuLinks = [...pageLinks.map(({ key, ...link }) => ({ uid: `section-${key}`, ...link })), ...links];
+  const menuHref = currentOf([...menuLinks.map(({ href }) => href), '/account', '/account/settings'], pathname);
+  // Users and Admin have the same address: the first one is marked
+  const menuUid = menuLinks.find(({ href }) => href === menuHref)?.uid;
+  const mark = (isMarked: boolean) =>
+    isMarked ? { 'aria-current': 'page' as const, className: 'bg-default-200/70 font-medium' } : {};
   const go = (href: string) => {
     if (mayLeave(href)) router.push(href, { locale: locale });
     setIsMenuOpen(false);
@@ -121,8 +128,14 @@ export default function HeaderNavbarMenu({ messages, sections, locale }: Props) 
               base: 'h-10 text-large',
             }}
           >
-            {[...pageLinks.map(({ key, ...link }) => ({ uid: `section-${key}`, ...link })), ...links].map((link) => (
-              <ListboxItem key={link.uid} title={link.label} startContent={link.icon} onPress={() => go(link.href)} />
+            {menuLinks.map((link) => (
+              <ListboxItem
+                key={link.uid}
+                title={link.label}
+                startContent={link.icon}
+                onPress={() => go(link.href)}
+                {...mark(link.uid === menuUid)}
+              />
             ))}
           </Listbox>
 
@@ -145,12 +158,14 @@ export default function HeaderNavbarMenu({ messages, sections, locale }: Props) 
                   />
                 }
                 onPress={() => go('/account')}
+                {...mark(menuHref === '/account')}
               />
               <ListboxItem
                 key="profile"
                 title={messages.profileSettings}
                 startContent={<Settings size={16} />}
                 onPress={() => go('/account/settings')}
+                {...mark(menuHref === '/account/settings')}
               />
               <ListboxItem
                 key="signout"

@@ -13,7 +13,7 @@ import {
   addToast,
 } from '@heroui/react';
 import { ProjectDialogMessages } from '@/types/project';
-import { PROJECT_TEXT_MAX } from '@/config/selection';
+import { isTooLong } from '@/config/selection';
 import { ProjectKeyError } from '@/utils/projectsControl';
 import { TokenContext } from '@/utils/TokenProvider';
 
@@ -47,12 +47,12 @@ export default function ProjectDialog({ isOpen, onCancel, onSubmit, projectDialo
       return;
     }
 
-    if (projectName.text.length > PROJECT_TEXT_MAX) {
+    if (isTooLong(projectName.text)) {
       setProjectName({ ...projectName, errorMessage: projectDialogMessages.tooLong });
       return;
     }
 
-    if (projectDetail.text.length > PROJECT_TEXT_MAX) {
+    if (isTooLong(projectDetail.text)) {
       setProjectDetail({ ...projectDetail, errorMessage: projectDialogMessages.tooLong });
       return;
     }

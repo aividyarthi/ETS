@@ -1,6 +1,7 @@
 'use client';
 import { useState, useEffect } from 'react';
 import { Button, Input, Textarea, Modal, ModalContent, ModalHeader, ModalBody, ModalFooter } from '@heroui/react';
+import { isTooLong } from '@/config/selection';
 import { RunType, RunsMessages } from '@/types/run';
 
 type Props = {
@@ -73,6 +74,8 @@ export default function RunDialog({ isOpen, editingRun, onCancel, onSubmit, mess
       return;
     }
 
+    if (isTooLong(runName.text) || isTooLong(runDescription.text)) return;
+
     onSubmit(runName.text, runDescription.text);
     clear();
   };
@@ -91,8 +94,8 @@ export default function RunDialog({ isOpen, editingRun, onCancel, onSubmit, mess
             type="text"
             label={messages.runName}
             value={runName.text}
-            isInvalid={runName.isInvalid}
-            errorMessage={runName.errorMessage}
+            isInvalid={runName.isInvalid || isTooLong(runName.text)}
+            errorMessage={isTooLong(runName.text) ? messages.tooLong : runName.errorMessage}
             onChange={(e) => {
               setRunName({
                 ...runName,
@@ -103,8 +106,8 @@ export default function RunDialog({ isOpen, editingRun, onCancel, onSubmit, mess
           <Textarea
             label={messages.runDescription}
             value={runDescription.text}
-            isInvalid={runDescription.isInvalid}
-            errorMessage={runDescription.errorMessage}
+            isInvalid={runDescription.isInvalid || isTooLong(runDescription.text)}
+            errorMessage={isTooLong(runDescription.text) ? messages.tooLong : runDescription.errorMessage}
             onChange={(e) => {
               setRunDescription({
                 ...runDescription,

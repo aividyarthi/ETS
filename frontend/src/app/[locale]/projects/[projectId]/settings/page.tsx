@@ -41,6 +41,7 @@ export default async function Page({ params }: { params: Promise<{ projectId: st
     tagName: t('tag_name'),
     addTag: t('add_tag'),
     noTagsAvailable: t('no_tags_available'),
+    editTag: t('edit_tag'),
     deleteTag: t('delete_tag'),
     areYouSureDeleteTag: t('are_you_sure_delete_tag'),
     tagCreated: t('tag_created'),

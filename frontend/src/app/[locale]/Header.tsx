@@ -19,6 +19,7 @@ export default function Header(params: { locale: LocaleCodeType }) {
     search: t('search'),
     searchHint: t('search_hint'),
     searchNothing: t('search_nothing'),
+    searchCount: t.raw('search_count'),
     searchFailed: t('search_failed'),
     searchCases: t('search_cases'),
     searchPlans: t('search_plans'),

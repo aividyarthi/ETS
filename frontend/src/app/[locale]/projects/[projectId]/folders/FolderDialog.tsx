@@ -1,6 +1,7 @@
 'use client';
 import { useState, useEffect } from 'react';
 import { Button, Input, Textarea, Modal, ModalContent, ModalHeader, ModalBody, ModalFooter } from '@heroui/react';
+import { isTooLong } from '@/config/selection';
 import { FolderType, FoldersMessages } from '@/types/folder';
 
 type Props = {
@@ -73,6 +74,8 @@ export default function FolderDialog({ isOpen, editingFolder, onCancel, onSubmit
       return;
     }
 
+    if (isTooLong(folderName.text) || isTooLong(folderDetail.text)) return;
+
     onSubmit(folderName.text, folderDetail.text);
     clear();
   };
@@ -91,8 +94,8 @@ export default function FolderDialog({ isOpen, editingFolder, onCancel, onSubmit
             type="text"
             label={messages.folderName}
             value={folderName.text}
-            isInvalid={folderName.isValid}
-            errorMessage={folderName.errorMessage}
+            isInvalid={folderName.isValid || isTooLong(folderName.text)}
+            errorMessage={isTooLong(folderName.text) ? messages.tooLong : folderName.errorMessage}
             onChange={(e) => {
               setFolderName({
                 ...folderName,
@@ -103,8 +106,8 @@ export default function FolderDialog({ isOpen, editingFolder, onCancel, onSubmit
           <Textarea
             label={messages.folderDetail}
             value={folderDetail.text}
-            isInvalid={folderDetail.isValid}
-            errorMessage={folderDetail.errorMessage}
+            isInvalid={folderDetail.isValid || isTooLong(folderDetail.text)}
+            errorMessage={isTooLong(folderDetail.text) ? messages.tooLong : folderDetail.errorMessage}
             onChange={(e) => {
               setFolderDetail({
                 ...folderDetail,

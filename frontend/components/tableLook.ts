@@ -1,3 +1,6 @@
+/** `classNames` of the tabs above a list: on a phone they go on in a second row, or the last ones are out of sight. */
+export const tabsLook = { tabList: 'flex-wrap', tab: 'w-auto' };
+
 /** `classNames` of the app's tables: a bordered card with a header bar and lines between rows. */
 export const tableLook = {
   wrapper: 'p-0 border border-divider shadow-none',

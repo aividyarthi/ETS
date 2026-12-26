@@ -10,6 +10,7 @@ import AccessUntilDialog from './AccessUntilDialog';
 import DeleteConfirmDialog from '@/components/DeleteConfirmDialog';
 import PageHeader from '@/components/PageHeader';
 import StatCard from '@/components/StatCard';
+import { tabsLook } from '@/components/tableLook';
 import { UserType, AdminMessages } from '@/types/user';
 import { TokenContext } from '@/utils/TokenProvider';
 import { Link, useRouter } from '@/src/i18n/routing';
@@ -324,6 +325,7 @@ export default function AdminPage({ messages, locale }: Props) {
           />
           <Tabs
             size="sm"
+            classNames={tabsLook}
             className="max-w-full sm:ms-auto"
             aria-label={messages.role}
             selectedKey={tab}

@@ -106,7 +106,7 @@ export function ProjectHome({
   useEffect(() => {
     if (!context.isSignedIn()) return;
     let isStale = false;
-    fetchProjectStats(context.token.access_token).then(
+    fetchProjectStats(context.token.access_token, Number(projectId)).then(
       (answer) => !isStale && setStats(answer.get(Number(projectId))),
       (error: unknown) => {
         if (isStale) return;

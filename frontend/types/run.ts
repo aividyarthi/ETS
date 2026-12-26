@@ -126,6 +126,7 @@ type CreateRunMessages = {
   searchMembers: string;
   noCasesToAdd: string;
   pleaseEnter: string;
+  tooLong: string;
   close: string;
   create: string;
 };
@@ -157,6 +158,7 @@ type RunsMessages = {
   create: string;
   update: string;
   pleaseEnter: string;
+  tooLong: string;
   noRunsFound: string;
   areYouSure: string;
   delete: string;
@@ -182,6 +184,7 @@ type RunMessages = {
   id: string;
   title: string;
   pleaseEnter: string;
+  tooLong: string;
   description: string;
   priority: string;
   status: string;

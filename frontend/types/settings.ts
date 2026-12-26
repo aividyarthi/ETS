@@ -22,6 +22,7 @@ export type SettingsMessages = {
   tagName: string;
   addTag: string;
   noTagsAvailable: string;
+  editTag: string;
   deleteTag: string;
   areYouSureDeleteTag: string;
   tagCreated: string;

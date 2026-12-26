@@ -1,5 +1,6 @@
 'use client';
-import { useState, useEffect, useContext } from 'react';
+import { useState, useEffect, useContext, useRef } from 'react';
+import dynamic from 'next/dynamic';
 import { useSearchParams } from 'next/navigation';
 import {
   Button,
@@ -69,7 +70,6 @@ import {
 } from '../runsControl';
 import { fetchFolders } from '../../folders/foldersControl';
 import RunProgressChart from './RunPregressDonutChart';
-import TestCaseSelector from './TestCaseSelector';
 import AssigneePicker from './AssigneePicker';
 import RunCaseStatus from './RunCaseStatus';
 import TestRunFilter from './TestRunFilter';
@@ -80,7 +80,7 @@ import ReopenDialog from './ReopenDialog';
 import ResizablePanes from '@/components/ResizablePane';
 import DeleteConfirmDialog from '@/components/DeleteConfirmDialog';
 import { Link, NextUiLinkClasses, useRouter } from '@/src/i18n/routing';
-import { RESULT_ORDER, RUN_STATE_CHOICES, testRunCaseStatus, testRunStatus } from '@/config/selection';
+import { RESULT_ORDER, RUN_STATE_CHOICES, isTooLong, testRunCaseStatus, testRunStatus } from '@/config/selection';
 import { RunType, RunStatusCountType, RunMessages, FrozenCaseType } from '@/types/run';
 import { LocaleCodeType } from '@/types/locale';
 import { CaseType, RunCaseType } from '@/types/case';
@@ -98,6 +98,9 @@ import type { HistoryMessages } from '@/types/audit';
 import type { CommentMessages } from '@/types/comment';
 import type { AttachmentMessages } from '@/types/attachment';
 import { buildFolderTree } from '@/utils/buildFolderTree';
+
+// not on the server: the table's tick column gets a random key, which the browser's would not match
+const TestCaseSelector = dynamic(() => import('./TestCaseSelector'), { ssr: false });
 
 const defaultTestRun = {
   id: 0,
@@ -147,6 +150,8 @@ export default function RunEditor({
   const [savedRun, setSavedRun] = useState<RunType>(defaultTestRun);
   // unsaved fields, kept apart so reloading the run (after every result) doesn't drop them
   const [edits, setEdits] = useState<Partial<RunType>>({});
+  const latestEdits = useRef(edits);
+  latestEdits.current = edits;
   const testRun: RunType = { ...savedRun, ...edits };
   const [treeData, setTreeData] = useState<TreeNodeData[]>([]);
   const [folderIds, setFolderIds] = useState<Set<string>>(new Set());
@@ -155,7 +160,6 @@ export default function RunEditor({
   const [selectedFolderId, setSelectedFolderId] = useState<string | null>(null);
   const [testCases, setTestCases] = useState<CaseType[]>([]);
   const [filteredTestCases, setFilteredTestCases] = useState<CaseType[]>([]);
-  const [isNameInvalid] = useState<boolean>(false);
   const [isUpdating, setIsUpdating] = useState<boolean>(false);
   const [isDirty, setIsDirty] = useState(false);
   const [searchFilter, setSearchFilter] = useState('');
@@ -490,19 +494,21 @@ export default function RunEditor({
   };
 
   const onSave = async () => {
+    if (isTooLong(testRun.name) || isTooLong(testRun.description ?? '')) return;
     setIsUpdating(true);
     try {
       await updateRun(tokenContext.token.access_token, testRun);
       await updateRunCases(tokenContext.token.access_token, Number(runId), testCases);
       await reloadCases();
-      setEdits({});
+      const isAllSaved = latestEdits.current === edits;
+      if (isAllSaved) setEdits({}); // typed meanwhile: keep it, still unsaved
 
       addToast({
         title: 'Success',
         color: 'success',
         description: messages.updatedTestRun,
       });
-      setIsDirty(false);
+      if (isAllSaved) setIsDirty(false);
     } catch (error) {
       logError('Error saving run:', error);
       if (await refusedByLock()) return;
@@ -816,9 +822,9 @@ export default function RunEditor({
                 variant="bordered"
                 label={messages.title}
                 value={testRun.name}
-                isInvalid={isNameInvalid}
+                isInvalid={isTooLong(testRun.name)}
                 isDisabled={!isReporter || locked}
-                errorMessage={isNameInvalid ? messages.pleaseEnter : ''}
+                errorMessage={messages.tooLong}
                 onChange={(e) => editRun({ name: e.target.value })}
                 className="mt-3"
               />
@@ -827,7 +833,9 @@ export default function RunEditor({
                 size="sm"
                 variant="bordered"
                 label={messages.description}
-                value={testRun.description}
+                value={testRun.description ?? ''}
+                isInvalid={isTooLong(testRun.description ?? '')}
+                errorMessage={messages.tooLong}
                 isDisabled={!isReporter || locked}
                 onValueChange={(changeValue) => editRun({ description: changeValue })}
                 className="mt-3"

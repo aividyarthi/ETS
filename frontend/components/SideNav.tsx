@@ -6,6 +6,10 @@ import { Link, usePathname } from '@/src/i18n/routing';
 
 export type NavItem = { key: string; label: string; href: string; icon: ReactNode };
 
+/** Of these addresses, the most exact one that holds the path. */
+export const currentOf = (hrefs: string[], pathname: string): string | undefined =>
+  hrefs.filter((href) => pathname === href || pathname.startsWith(`${href}/`)).sort((a, b) => b.length - a.length)[0];
+
 type Props = { items: NavItem[]; label: string; top?: ReactNode; toggleLabel: string };
 
 /** Links to the sections of a part of the app. On a narrow screen the header menu shows them instead. */
@@ -13,10 +17,10 @@ export default function SideNav({ items, label, top, toggleLabel }: Props) {
   const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(true);
 
-  const currentHref = items
-    .map(({ href }) => href)
-    .filter((href) => pathname === href || pathname.startsWith(`${href}/`))
-    .sort((a, b) => b.length - a.length)[0];
+  const currentHref = currentOf(
+    items.map(({ href }) => href),
+    pathname
+  );
 
   return (
     <div

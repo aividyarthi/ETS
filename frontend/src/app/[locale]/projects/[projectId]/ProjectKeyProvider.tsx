@@ -44,6 +44,9 @@ export default function ProjectKeyProvider({ projectId, projectsLabel, children 
 /** Settings calls this after an edit, so the next pages show the new key and name. */
 export const useSetProject = () => useContext(ProjectKeyContext).setProject;
 
+/** The name as it is now, also right after a rename; empty while loading. */
+export const useProjectName = () => useContext(ProjectKeyContext).project.name;
+
 /** Breadcrumbs of a page of the project: Projects / its name / the given page. */
 export function useCrumbs(...pages: { label: string; href?: string }[]) {
   return [...useContext(ProjectKeyContext).home, ...pages];

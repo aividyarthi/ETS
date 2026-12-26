@@ -1,5 +1,5 @@
 'use client';
-import { useState, useEffect, useContext, useCallback, ChangeEvent, DragEvent } from 'react';
+import { useState, useEffect, useContext, useCallback, useRef, ChangeEvent, DragEvent } from 'react';
 import { Input, Textarea, Select, SelectItem, Button, Chip, Tooltip, addToast, Badge, Tab, Tabs } from '@heroui/react';
 import { Save, Plus, Circle, ChevronUp, ChevronDown, X, Maximize2, Minimize2 } from 'lucide-react';
 import { useItemRef } from '../../../../ProjectKeyProvider';
@@ -18,7 +18,14 @@ import SectionCard from '@/components/SectionCard';
 import type { HistoryMessages } from '@/types/audit';
 import { fetchDownloadAttachment } from '@/utils/attachmentDownload';
 import { fetchCase, saveCaseFull } from '@/utils/caseControl';
-import { automationStatus as automationStatuses, priorities, testTypes, templates } from '@/config/selection';
+import { keepTyped, sentFields } from '@/utils/keepTyped';
+import {
+  automationStatus as automationStatuses,
+  isTooLong,
+  priorities,
+  testTypes,
+  templates,
+} from '@/config/selection';
 import { TokenContext } from '@/utils/TokenProvider';
 import { useFormGuard } from '@/utils/formGuard';
 import { expectedHints } from '@/utils/caseHints';
@@ -70,11 +77,14 @@ export default function CaseEditor({
   const tokenContext = useContext(TokenContext);
   const itemRef = useItemRef();
   const [testCase, setTestCase] = useState<CaseType>(defaultTestCase);
-  const [isTitleInvalid] = useState<boolean>(false);
   const [isUpdating, setIsUpdating] = useState<boolean>(false);
   const [idCounter, setIdCounter] = useState<number>(0);
   const [isDirty, setIsDirty] = useState(false);
   const [selectedTags, setSelectedTags] = useState<{ id: number; name: string }[]>([]);
+
+  // what is on the screen when the answer to a save arrives
+  const latest = useRef({ testCase, selectedTags });
+  latest.current = { testCase, selectedTags };
 
   const nav = useContext(CaseNavContext);
   const [people, setPeople] = useState<{ id: number; username: string; avatarPath: string | null }[]>([]);
@@ -155,9 +165,11 @@ export default function CaseEditor({
       return;
     }
     const deletedStepNo = deletedStep.caseSteps.stepNo;
-    deletedStep.editState = 'deleted';
 
-    const updatedSteps = testCase.Steps.map((step) => {
+    // a step the server never had is just dropped: asked to delete it, the save would fail
+    const kept = testCase.Steps.filter((step) => step !== deletedStep || step.editState !== 'new');
+    const updatedSteps = kept.map((step) => {
+      if (step === deletedStep) return { ...step, editState: 'deleted' as const };
       if (step.caseSteps.stepNo > deletedStepNo) {
         return {
           ...step,
@@ -216,15 +228,8 @@ export default function CaseEditor({
         };
         newAttachmentsWithJoinTable.push(attachment);
       });
-      const updatedAttachments = testCase.Attachments;
-      if (updatedAttachments) {
-        updatedAttachments.push(...newAttachments);
-
-        setTestCase({
-          ...testCase,
-          Attachments: updatedAttachments,
-        });
-      }
+      // `now`: text typed during the upload stays
+      setTestCase((now) => ({ ...now, Attachments: [...(now.Attachments ?? []), ...newAttachments] }));
     }
   };
 
@@ -236,14 +241,7 @@ export default function CaseEditor({
       addToast({ title: 'Error', color: 'danger', description: tokenContext.toastMessages.actionFailed });
       return;
     }
-    if (testCase.Attachments) {
-      const filteredAttachments = testCase.Attachments.filter((attachment) => attachment.id !== attachmentId);
-
-      setTestCase({
-        ...testCase,
-        Attachments: filteredAttachments,
-      });
-    }
+    setTestCase((now) => ({ ...now, Attachments: now.Attachments?.filter(({ id }) => id !== attachmentId) }));
   };
 
   const onStepUpdate = (stepId: number, changeStep: StepType) => {
@@ -318,7 +316,7 @@ export default function CaseEditor({
     loadPeople();
   }, [tokenContext, projectId, testCase.ownerUserId]);
 
-  // the case as the server has it (after a load or a save): steps start unchanged
+  // the case as the server has it: steps start unchanged
   const applyCase = (data: CaseType) => {
     const steps = data.Steps ?? [];
     steps.forEach((step: StepType) => {
@@ -345,33 +343,26 @@ export default function CaseEditor({
     loadCase();
   }, [loadCase]);
 
-  /** One call for fields, steps and tags; false when it was refused or failed. */
+  /** One call for fields, steps and tags; false when it was refused or failed, or more was typed meanwhile. */
   const save = async () => {
+    if (isTooLong(testCase.title)) return false;
     setIsUpdating(true);
     try {
-      const { title, state, priority, type, automationStatus, description, template } = testCase;
-      const { preConditions, expectedResults, ownerUserId } = testCase;
       const saved = await saveCaseFull(tokenContext.token.access_token, Number(caseId), {
-        fields: {
-          title,
-          state,
-          priority,
-          type,
-          automationStatus,
-          description,
-          template,
-          preConditions,
-          expectedResults,
-          ownerUserId,
-        },
+        fields: sentFields(testCase),
         steps: testCase.Steps ?? [],
         tagIds: selectedTags.map((tag) => tag.id),
         expectedUpdatedAt: testCase.updatedAt ?? '',
       });
-      applyCase(saved);
+      const { testCase: next, isTyped } = keepTyped(testCase, latest.current.testCase, saved);
+      const areTagsChanged = latest.current.selectedTags !== selectedTags;
+      setIdCounter(Math.max(0, ...(next.Steps ?? []).map((step) => step.id)));
+      setTestCase(next);
+      if (!areTagsChanged) setSelectedTags(saved.Tags ?? []);
+      setIsDirty(isTyped || areTagsChanged);
       addToast({ title: 'Success', color: 'success', description: messages.updatedTestCase });
       nav?.refreshTable();
-      return true;
+      return !isTyped && !areTagsChanged;
     } catch (error) {
       logError('Error updating test case', error);
       if (error instanceof Error && error.cause === 409) {
@@ -499,8 +490,8 @@ export default function CaseEditor({
                 variant="bordered"
                 label={messages.title}
                 value={testCase.title}
-                isInvalid={isTitleInvalid}
-                errorMessage={isTitleInvalid ? messages.pleaseEnterTitle : ''}
+                isInvalid={isTooLong(testCase.title)}
+                errorMessage={messages.tooLong}
                 onChange={(e) => {
                   edit({ title: e.target.value });
                 }}

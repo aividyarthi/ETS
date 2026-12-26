@@ -21,6 +21,7 @@ import { logError } from '@/utils/errorHandler';
 import { CaseSelection, CreateRunMessages } from '@/types/run';
 import { MemberType } from '@/types/user';
 import { LocaleCodeType } from '@/types/locale';
+import { isTooLong } from '@/config/selection';
 
 type Props = {
   projectId: string;
@@ -78,6 +79,7 @@ export default function CreateRunPanel({
       setNameInvalid(true);
       return;
     }
+    if (isTooLong(name.trim()) || isTooLong(description)) return;
     setIsSaving(true);
     try {
       const run = await createRunWithCases(context.token.access_token, projectId, {
@@ -102,7 +104,8 @@ export default function CreateRunPanel({
   };
 
   return (
-    <Drawer isOpen={open} onOpenChange={(isOpen) => !isOpen && close()} placement="right">
+    // picking a person in the list over the panel can count as a click beside it
+    <Drawer isOpen={open} isDismissable={false} onOpenChange={(isOpen) => !isOpen && close()} placement="right">
       <DrawerContent>
         <DrawerHeader className="flex flex-col gap-1">
           {messages.createTestRun}
@@ -115,15 +118,21 @@ export default function CreateRunPanel({
           <Input
             label={messages.runName}
             value={name}
-            isInvalid={nameInvalid}
-            errorMessage={nameInvalid ? messages.pleaseEnter : undefined}
+            isInvalid={nameInvalid || isTooLong(name.trim())}
+            errorMessage={nameInvalid ? messages.pleaseEnter : messages.tooLong}
             onValueChange={(v) => {
               setName(v);
               setNameInvalid(false);
             }}
             autoFocus
           />
-          <Textarea label={messages.runDescription} value={description} onValueChange={setDescription} />
+          <Textarea
+            label={messages.runDescription}
+            value={description}
+            isInvalid={isTooLong(description)}
+            errorMessage={messages.tooLong}
+            onValueChange={setDescription}
+          />
           <RadioGroup label={messages.assignTo} value={assign} onValueChange={(v) => setAssign(v as Assign)}>
             <Radio value="owner">{messages.caseOwners}</Radio>
             <Radio value="person">{messages.onePerson}</Radio>
