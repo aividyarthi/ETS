@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState, useContext } from 'react';
-import { Button, Chip, Input, Select, SelectItem, Tab, Tabs } from '@heroui/react';
+import { Button, Chip, Input, Select, SelectItem, SortDescriptor, Tab, Tabs } from '@heroui/react';
 import { Plus, Search } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { useCrumbs, useItemRef } from '../ProjectKeyProvider';
@@ -48,6 +48,8 @@ export default function RunsPage({ projectId, locale, messages, runStatusMessage
   const [text, setText] = useState('');
   const [tab, setTab] = useState('all');
   const [sort, setSort] = useState<RunSort>('newest');
+  // an order chosen on a column head wins until one is picked in the sort box
+  const [headSort, setHeadSort] = useState<SortDescriptor>();
   const countOf = (state: number) => runs.filter((run) => run.state === state).length;
   // closed (5) is retired: its tab shows only while such a run exists
   const states = [...RUN_STATE_CHOICES, 4, ...(countOf(5) ? [5] : [])];
@@ -194,8 +196,12 @@ export default function RunsPage({ projectId, locale, messages, runStatusMessage
           className="w-40"
           aria-label={messages.sortBy}
           disallowEmptySelection
-          selectedKeys={[sort]}
-          onSelectionChange={(keys) => setSort(Array.from(keys)[0] as RunSort)}
+          placeholder={messages.sortBy}
+          selectedKeys={headSort ? [] : [sort]}
+          onSelectionChange={(keys) => {
+            setSort(Array.from(keys)[0] as RunSort);
+            setHeadSort(undefined);
+          }}
         >
           <SelectItem key="newest">{messages.sortNewest}</SelectItem>
           <SelectItem key="oldest">{messages.sortOldest}</SelectItem>
@@ -204,10 +210,11 @@ export default function RunsPage({ projectId, locale, messages, runStatusMessage
       </div>
 
       <RunsTable
-        key={sort} // choosing an order here undoes one chosen on a column head
         projectId={projectId}
         isDisabled={!context.isProjectReporter(Number(projectId))}
         runs={shown}
+        sortDescriptor={headSort}
+        onSortChange={setHeadSort}
         runStatusMessages={runStatusMessages}
         onDeleteRun={onDeleteClick}
         messages={messages}

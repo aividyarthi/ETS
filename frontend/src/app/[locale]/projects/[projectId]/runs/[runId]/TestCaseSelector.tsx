@@ -149,7 +149,7 @@ export default function TestCaseSelector({
 
   useEffect(() => onOrderChange(sortedItems.map((c) => c.id)), [sortedItems, onOrderChange]);
 
-  const notIncludedCaseClass = 'text-default-400';
+  const notIncludedCaseClass = 'text-default-400 group-data-[selected=true]/tr:text-default-600';
 
   const isCaseIncluded = (testCase: CaseType) => {
     let isIncluded = false;
@@ -366,8 +366,15 @@ export default function TestCaseSelector({
               key={item.id}
               className={`${isCaseIncluded(item) ? '' : notIncludedCaseClass} ${view === 'run' ? 'cursor-pointer' : ''} ${item.id === openCaseId ? 'bg-primary/5 dark:bg-primary/15' : ''}`}
             >
-              {headerColumns.map((column) => (
-                <TableCell key={column.uid}>{renderCell(item, column.uid)}</TableCell>
+              {headerColumns.map((column, index) => (
+                <TableCell
+                  key={column.uid}
+                  className={
+                    index === 0 && item.id === openCaseId ? 'shadow-[inset_3px_0_0_hsl(var(--heroui-primary))]' : ''
+                  }
+                >
+                  {renderCell(item, column.uid)}
+                </TableCell>
               ))}
             </TableRow>
           ))}

@@ -27,6 +27,9 @@ type Props = {
   projectId: string;
   isDisabled: boolean;
   runs: RunType[];
+  /** Undefined: the order the runs came in. */
+  sortDescriptor?: SortDescriptor;
+  onSortChange: (sort: SortDescriptor) => void;
   onDeleteRun: (runId: number) => void;
   messages: RunsMessages;
   runStatusMessages: RunStatusMessages;
@@ -37,6 +40,8 @@ export default function RunsTable({
   projectId,
   isDisabled,
   runs,
+  sortDescriptor,
+  onSortChange,
   onDeleteRun,
   messages,
   runStatusMessages,
@@ -60,15 +65,14 @@ export default function RunsTable({
   ];
 
   const itemRef = useItemRef();
-  // nothing chosen: the order the runs came in
-  const [sortDescriptor, setSortDescriptor] = useState<SortDescriptor>();
 
   const sortedItems = useMemo(() => {
     if (!sortDescriptor) return runs;
     return [...runs].sort((a: RunType, b: RunType) => {
       const first = a[sortDescriptor.column as keyof RunType] as number;
       const second = b[sortDescriptor.column as keyof RunType] as number;
-      const cmp = first < second ? -1 : first > second ? 1 : 0;
+      const cmp =
+        sortDescriptor.column === 'name' ? a.name.localeCompare(b.name) : first < second ? -1 : first > second ? 1 : 0;
 
       return sortDescriptor.direction === 'descending' ? -cmp : cmp;
     });
@@ -86,7 +90,11 @@ export default function RunsTable({
             <Link href={`/projects/${projectId}/runs/${run.id}`} locale={locale} className={NextUiLinkClasses}>
               {cellValue as string}
             </Link>
-            {run.description && <div className="max-w-md truncate text-xs text-default-500">{run.description}</div>}
+            {run.description && (
+              <div title={run.description} className="max-w-48 truncate text-xs text-default-500 sm:max-w-md">
+                {run.description}
+              </div>
+            )}
           </div>
         );
       }
@@ -122,7 +130,7 @@ export default function RunsTable({
         aria-label="Runs table"
         classNames={tableLook}
         sortDescriptor={sortDescriptor}
-        onSortChange={setSortDescriptor}
+        onSortChange={onSortChange}
       >
         <TableHeader columns={headerColumns}>
           {(column) => (
