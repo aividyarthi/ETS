@@ -337,7 +337,7 @@ export default function CaseTable({
                   style={{ opacity: dragCount ? 0.5 : 1 }}
                 >
                   <td
-                    className={`${classes.td()} ${tdClassNames} ${row.id === activeCaseId ? 'shadow-[inset_3px_0_0_var(--color-primary)]' : ''}`}
+                    className={`${classes.td()} ${tdClassNames} ${row.id === activeCaseId ? 'shadow-[inset_3px_0_0_hsl(var(--heroui-primary))]' : ''}`}
                   >
                     <Checkbox
                       aria-label={`select ${row.id}`}
