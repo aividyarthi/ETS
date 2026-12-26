@@ -18,6 +18,7 @@ import { HttpError, guard } from '../http/errors.js';
 import { Tags as TagModel } from '../models/index.js';
 import type { Id } from '../http/types.js';
 import { inWrite } from '../services/context.js';
+import { tagStats, type TagStats } from '../services/stats.js';
 import * as service from '../services/tags.js';
 
 /** A row of the tags table. */
@@ -52,6 +53,13 @@ export class TagsController extends Controller {
       if (projectId === undefined) throw badRequest('projectId is required');
       return TagModel.findAll({ where: { projectId }, order: [['name', 'ASC']] });
     });
+  }
+
+  /** How many live cases carry each tag of the project. */
+  @Get('stats')
+  @Security('jwt', ['visible:projectId'])
+  public async tagStats(@Query() projectId: Id): Promise<TagStats[]> {
+    return guard(INTERNAL, () => tagStats(projectId));
   }
 
   @Get('{tagId}')

@@ -34,7 +34,7 @@ const labels = { priority: 'Priority', type: 'Type', automationStatus: 'Automati
 const conditionKeys = ['priority', 'type', 'automationStatus', 'ownerUserId', 'tagIds', 'folderIds'] as const;
 
 /** A run is open unless it is done (4) or closed (5). */
-const CLOSED_RUN_STATES = [4, 5];
+export const CLOSED_RUN_STATES = [4, 5];
 const FAILING = [2, 3, 5]; // failed, retest, blocked
 
 const bad = (error: string) => new HttpError(400, { error });

@@ -6,6 +6,7 @@ import { Member, Project, User } from '../models/index.js';
 import { memberRoles } from '../auth/settings.js';
 import { inWrite } from '../services/context.js';
 import * as service from '../services/members.js';
+import { lastSignIns, type LastSignIn } from '../services/stats.js';
 
 /** A row of the members table. */
 interface MemberRow {
@@ -66,6 +67,13 @@ export class MembersController extends Controller {
         ...owned.map((p) => ({ projectId: p.id, isOwner: true, isMember: true, role: 0 })),
       ];
     });
+  }
+
+  /** The newest sign-in of the project's owner and members; someone who never signed in is left out. */
+  @Get('last-sign-in')
+  @Security('jwt', ['manager:projectId'])
+  public async lastSignIns(@Query() projectId: Id): Promise<LastSignIn[]> {
+    return guard(INTERNAL, () => lastSignIns(projectId));
   }
 
   @Get()

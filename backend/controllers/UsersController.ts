@@ -13,6 +13,7 @@ import { SUPPORTED_LOCALES } from '../config/locale.js';
 import { sequelize } from '../db.js';
 import { recordSignIn } from '../services/audit.js';
 import { inWrite, systemContext } from '../services/context.js';
+import { lastSignIns, type LastSignIn } from '../services/stats.js';
 import * as service from '../services/users.js';
 
 /** The fields user search and lookup expose. */
@@ -199,6 +200,13 @@ export class UsersController extends Controller {
       await recordSignIn(req, 'auth.sign_in', user, user.email, { method: 'password' });
       return issueToken(user);
     });
+  }
+
+  /** Everyone's newest sign-in; someone who never signed in is left out. */
+  @Get('last-sign-in')
+  @Security('jwt', ['admin'])
+  public async lastSignIns(): Promise<LastSignIn[]> {
+    return guard(INTERNAL, () => lastSignIns());
   }
 
   @Get()

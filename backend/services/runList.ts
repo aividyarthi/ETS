@@ -45,18 +45,9 @@ export interface RunList {
 const count = (name: string, status: number) =>
   `COALESCE((s.counts->>'${name}')::int, live.counts[${status + 1}], 0) AS ${name}`;
 
-const LIST_SQL = `
-  SELECT r.number, o.number AS "rerunOf", r.name, r.description, r.state, p.title AS plan, r."createdAt", r."deletedAt",
-    s."signedAt", s."signedByLabel" AS "signedBy", s.hash,
-    (SELECT COUNT(*)::int FROM "runSignOffs" x WHERE x."runId" = r.id AND x."reopenedAt" IS NOT NULL) AS "timesReopened",
-    ${['untested', 'passed', 'failed', 'retest', 'skipped', 'blocked'].map(count).join(', ')},
-    (SELECT e."actorLabel" FROM "auditEvents" e
-     WHERE e."entityType" = 'run' AND e."entityId" = r.id AND e.action = 'run.create' ORDER BY e.id LIMIT 1) AS "createdBy",
-    (SELECT e."actorLabel" FROM "auditEvents" e
-     WHERE e."entityType" = 'run' AND e."entityId" = r.id AND e.action = 'run.delete' ORDER BY e.id DESC LIMIT 1) AS "deletedBy"
-  FROM runs r
-  LEFT JOIN plans p ON p.id = r."planId"
-  LEFT JOIN runs o ON o.id = r."rerunOfRunId"
+export const COUNT_COLUMNS = ['untested', 'passed', 'failed', 'retest', 'skipped', 'blocked'].map(count).join(', ');
+/** s: the sign-off in force, if any. live: the run's cases now. */
+export const COUNT_JOINS = `
   LEFT JOIN LATERAL (
     SELECT last.* FROM (
       SELECT "signedAt", "signedByLabel", hash, "reopenedAt", payload->'counts' AS counts
@@ -66,7 +57,22 @@ const LIST_SQL = `
   LEFT JOIN LATERAL (
     SELECT ARRAY[${[0, 1, 2, 3, 4, 5].map((status) => `COUNT(*) FILTER (WHERE status = ${status})::int`).join(', ')}] AS counts
     FROM "runCases" WHERE "runId" = r.id AND "deletedAt" IS NULL
-  ) live ON true
+  ) live ON true`;
+/** Null for a run made before the audit trail. */
+export const RUN_CREATED_BY = `(SELECT e."actorLabel" FROM "auditEvents" e
+     WHERE e."entityType" = 'run' AND e."entityId" = r.id AND e.action = 'run.create' ORDER BY e.id LIMIT 1)`;
+
+const LIST_SQL = `
+  SELECT r.number, o.number AS "rerunOf", r.name, r.description, r.state, p.title AS plan, r."createdAt", r."deletedAt",
+    s."signedAt", s."signedByLabel" AS "signedBy", s.hash,
+    (SELECT COUNT(*)::int FROM "runSignOffs" x WHERE x."runId" = r.id AND x."reopenedAt" IS NOT NULL) AS "timesReopened",
+    ${COUNT_COLUMNS},
+    ${RUN_CREATED_BY} AS "createdBy",
+    (SELECT e."actorLabel" FROM "auditEvents" e
+     WHERE e."entityType" = 'run' AND e."entityId" = r.id AND e.action = 'run.delete' ORDER BY e.id DESC LIMIT 1) AS "deletedBy"
+  FROM runs r
+  LEFT JOIN plans p ON p.id = r."planId"
+  LEFT JOIN runs o ON o.id = r."rerunOfRunId"${COUNT_JOINS}
   WHERE r."projectId" = :projectId
     AND r."createdAt" >= :from::date::timestamp AT TIME ZONE 'UTC'
     AND r."createdAt" < (:to::date + 1)::timestamp AT TIME ZONE 'UTC'
