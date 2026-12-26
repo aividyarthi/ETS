@@ -1,6 +1,8 @@
 'use client';
 import { useState, useEffect } from 'react';
 import { Table, TableBody, TableRow, TableHeader, TableCell, Chip, TableColumn } from '@heroui/react';
+import PageHeader from '@/components/PageHeader';
+import { tableLook } from '@/components/tableLook';
 import { LocaleCodeType } from '@/types/locale';
 import { HealthMessages } from '@/types/health';
 import Config from '@/config/config';
@@ -49,12 +51,10 @@ export default function HealthPage({ messages, locale }: Props) {
 
   return (
     <>
-      <div className="container mx-auto max-w-3xl pt-16 px-6 grow">
-        <div className="w-full p-3 flex items-center justify-between">
-          <h3 className="font-bold">{messages.health_check}</h3>
-        </div>
+      <div className="mx-auto w-full max-w-3xl grow px-6 pt-6 pb-10">
+        <PageHeader title={messages.health_check} />
 
-        <Table hideHeader aria-label="API server status">
+        <Table hideHeader aria-label="API server status" classNames={tableLook}>
           <TableHeader>
             <TableColumn>dummy</TableColumn>
             <TableColumn>dummy</TableColumn>

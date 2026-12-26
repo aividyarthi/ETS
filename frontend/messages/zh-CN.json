@@ -138,7 +138,6 @@
     "not_own_any_projects": "您没有任何项目。",
     "find_projects": "发现项目",
     "profile_settings": "个人设置",
-    "change_username": "修改用户名",
     "new_username": "新用户名",
     "update_username": "更新用户名",
     "username_updated": "用户名更新成功",
@@ -159,7 +158,8 @@
     "max_file_size_5mb": "最大文件大小：5MB",
     "only_images_allowed": "仅允许上传图片文件",
     "current_password_incorrect": "当前密码不正确",
-    "update_error": "更新失败"
+    "update_error": "更新失败",
+    "profile_information": "Profile Information"
   },
   "AssistantKeys": {
     "title": "AI assistant keys",
@@ -191,7 +191,9 @@
     "revoke_confirm": "The assistant that uses this key stops working at once. This can't be undone.",
     "revoked": "Key revoked",
     "close": "Close",
-    "action_failed": "The action failed"
+    "action_failed": "The action failed",
+    "active": "Active",
+    "status": "Status"
   },
   "Health": {
     "health_check": "健康检查",
@@ -247,7 +249,13 @@
     "change_end_date": "Change end date",
     "end_date_changed": "End date changed",
     "invalid_access_until": "Choose a date, today or later",
-    "save": "Save"
+    "save": "Save",
+    "administrators": "Administrators",
+    "users": "Users",
+    "auditors": "Auditors",
+    "all": "All",
+    "search_users": "Search by name or email",
+    "actions": "Actions"
   },
   "Projects": {
     "project_list": "项目列表",
@@ -934,6 +942,16 @@
     "verify_chain": "Verify chain",
     "chain_intact": "Chain intact ({count} events)",
     "chain_broken": "Chain broken at event #{id}",
-    "action_failed": "The action failed"
+    "action_failed": "The action failed",
+    "view_changes": "View changes",
+    "before": "Before",
+    "after": "After",
+    "group_count": "{count} shown from one request",
+    "copy_request_id": "Copy request ID",
+    "copied": "Copied",
+    "copy_failed": "Your browser blocked copying. The ID is:",
+    "clear": "Clear",
+    "close": "Close",
+    "load_failed": "The audit log couldn't be loaded. Reload the page to try again."
   }
 }

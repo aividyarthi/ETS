@@ -217,7 +217,7 @@ export default function CaseTable({
               <DropdownItem key="duplicate">{messages.duplicate}</DropdownItem>
               <DropdownItem key="copy">{messages.copyTo}</DropdownItem>
               <DropdownItem key="move">{messages.moveTo}</DropdownItem>
-              <DropdownItem key="delete" className="text-danger">
+              <DropdownItem key="delete" className="text-danger-600">
                 {messages.deleteCase}
               </DropdownItem>
             </DropdownMenu>

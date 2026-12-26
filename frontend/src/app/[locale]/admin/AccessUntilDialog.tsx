@@ -28,7 +28,7 @@ export default function AccessUntilDialog({ accessUntil, onCancel, onSave, messa
       <ModalContent>
         <ModalHeader className="flex flex-col gap-1">{messages.changeEndDate}</ModalHeader>
         <ModalBody>
-          {errorMessage && <div className="text-danger">{errorMessage}</div>}
+          {errorMessage && <div className="text-danger-600">{errorMessage}</div>}
           <Input
             size="sm"
             type="date"

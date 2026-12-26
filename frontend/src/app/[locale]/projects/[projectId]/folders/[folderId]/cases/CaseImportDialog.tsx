@@ -243,7 +243,7 @@ export default function CaseImportDialog({
         </ModalBody>
         <ModalFooter className="items-center">
           {step === 'match' && (!hasTitle || hasOpenValues) && (
-            <span className="text-sm text-danger">{hasTitle ? text.choose_values : text.no_title}</span>
+            <span className="text-sm text-danger-600">{hasTitle ? text.choose_values : text.no_title}</span>
           )}
           {failedCsv && file && (
             <Button size="sm" variant="bordered" onPress={() => saveCsv(failedCsv, file.name)}>

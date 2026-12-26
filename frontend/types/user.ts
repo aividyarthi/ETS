@@ -121,6 +121,12 @@ export type AdminMessages = {
   actionFailed: string;
   passwordReset: string;
   auditLog: string;
+  administrators: string;
+  users: string;
+  auditors: string;
+  all: string;
+  searchUsers: string;
+  actions: string;
   accessUntil: string;
   until: string;
   accessEnded: string;

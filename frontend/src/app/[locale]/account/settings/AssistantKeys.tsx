@@ -1,10 +1,7 @@
 import { useContext, useEffect, useRef, useState } from 'react';
 import {
   Button,
-  Card,
-  CardBody,
-  CardFooter,
-  CardHeader,
+  Chip,
   Input,
   Modal,
   ModalBody,
@@ -24,6 +21,8 @@ import {
 import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
 import DeleteConfirmDialog from '@/components/DeleteConfirmDialog';
+import SectionCard from '@/components/SectionCard';
+import { tableLook } from '@/components/tableLook';
 import { TokenContext } from '@/utils/TokenProvider';
 import { connectCommand, createApiKey, fetchApiKeys, revokeApiKey, type ApiKeyType } from '@/utils/apiKeysControl';
 
@@ -36,7 +35,9 @@ export type AssistantKeysMessages = {
   key: string;
   lastUsed: string;
   expires: string;
+  active: string;
   expired: string;
+  status: string;
   never: string;
   noKeys: string;
   loadFailed: string;
@@ -107,57 +108,57 @@ export default function AssistantKeys({ messages }: Props) {
   };
 
   return (
-    <Card id="assistant-keys" className="mb-6 scroll-mt-20">
-      <CardHeader className="flex-col items-start">
-        <h2 className="text-large font-semibold">{messages.title}</h2>
-        <p className="text-sm text-default-500">{messages.description}</p>
-      </CardHeader>
-      <CardBody>
-        <Table removeWrapper aria-label={messages.title}>
-          <TableHeader>
-            <TableColumn>{messages.name}</TableColumn>
-            <TableColumn>{messages.key}</TableColumn>
-            <TableColumn>{messages.lastUsed}</TableColumn>
-            <TableColumn>{messages.expires}</TableColumn>
-            <TableColumn hideHeader>{messages.revoke}</TableColumn>
-          </TableHeader>
-          <TableBody
-            emptyContent={{ loading: ' ', ready: messages.noKeys, failed: messages.loadFailed }[status]}
-            items={keys}
-          >
-            {(key) => (
-              <TableRow key={key.id}>
-                <TableCell className="break-all">{key.name}</TableCell>
-                <TableCell className="font-mono text-xs whitespace-nowrap">{key.prefix}…</TableCell>
-                <TableCell>{key.lastUsedAt ? dayjs(key.lastUsedAt).fromNow() : messages.never}</TableCell>
-                <TableCell className="whitespace-nowrap">
-                  {dayjs(key.expiresAt).isBefore(dayjs()) ? (
-                    <span className="text-danger">{messages.expired}</span>
-                  ) : (
-                    dayjs(key.expiresAt).format('D MMM YYYY')
-                  )}
-                </TableCell>
-                <TableCell>
-                  <Button
-                    size="sm"
-                    variant="light"
-                    color="danger"
-                    aria-label={`${messages.revoke} ${key.name}`}
-                    onPress={() => setRevoking(key)}
-                  >
-                    {messages.revoke}
-                  </Button>
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
-      </CardBody>
-      <CardFooter className="flex justify-end">
-        <Button size="sm" color="primary" onPress={() => setIsCreating(true)}>
-          {messages.newKey}
-        </Button>
-      </CardFooter>
+    <SectionCard id="assistant-keys" title={messages.title} className="scroll-mt-20">
+      <p className="text-sm text-default-500">{messages.description}</p>
+      <Table aria-label={messages.title} classNames={tableLook}>
+        <TableHeader>
+          <TableColumn>{messages.name}</TableColumn>
+          <TableColumn>{messages.key}</TableColumn>
+          <TableColumn>{messages.lastUsed}</TableColumn>
+          <TableColumn>{messages.expires}</TableColumn>
+          <TableColumn>{messages.status}</TableColumn>
+          <TableColumn hideHeader>{messages.revoke}</TableColumn>
+        </TableHeader>
+        <TableBody
+          emptyContent={{ loading: ' ', ready: messages.noKeys, failed: messages.loadFailed }[status]}
+          items={keys}
+        >
+          {(key) => (
+            <TableRow key={key.id}>
+              <TableCell className="break-all">{key.name}</TableCell>
+              <TableCell className="font-mono text-xs whitespace-nowrap">{key.prefix}…</TableCell>
+              <TableCell>{key.lastUsedAt ? dayjs(key.lastUsedAt).fromNow() : messages.never}</TableCell>
+              <TableCell className="whitespace-nowrap">{dayjs(key.expiresAt).format('D MMM YYYY')}</TableCell>
+              <TableCell>
+                {dayjs(key.expiresAt).isBefore(dayjs()) ? (
+                  <Chip size="sm" variant="flat" color="danger" className="text-danger-700 dark:text-danger-600">
+                    {messages.expired}
+                  </Chip>
+                ) : (
+                  <Chip size="sm" variant="flat" color="success">
+                    {messages.active}
+                  </Chip>
+                )}
+              </TableCell>
+              <TableCell>
+                <Button
+                  size="sm"
+                  variant="light"
+                  color="danger"
+                  className="text-danger-600"
+                  aria-label={`${messages.revoke} ${key.name}`}
+                  onPress={() => setRevoking(key)}
+                >
+                  {messages.revoke}
+                </Button>
+              </TableCell>
+            </TableRow>
+          )}
+        </TableBody>
+      </Table>
+      <Button size="sm" className="self-end" color="primary" onPress={() => setIsCreating(true)}>
+        {messages.newKey}
+      </Button>
 
       {isCreating && (
         <NewKeyDialog
@@ -177,7 +178,7 @@ export default function AssistantKeys({ messages }: Props) {
         confirmText={messages.revokeConfirm}
         deleteText={messages.revoke}
       />
-    </Card>
+    </SectionCard>
   );
 }
 

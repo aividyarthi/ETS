@@ -1,7 +1,8 @@
 'use client';
 import { useState, useContext } from 'react';
-import { Button, Input, Card, CardHeader, CardBody } from '@heroui/react';
+import { Button, Card, CardHeader, CardBody } from '@heroui/react';
 import { isValidPassword } from '../validate';
+import PasswordInput from '@/components/PasswordInput';
 import { TokenContext } from '@/utils/TokenProvider';
 import { updatePassword } from '@/utils/usersControl';
 import { useRouter } from '@/src/i18n/routing';
@@ -14,6 +15,7 @@ type Messages = {
   currentPassword: string;
   newPassword: string;
   confirmNewPassword: string;
+  showPassword: string;
   submit: string;
   currentPasswordIncorrect: string;
   updateError: string;
@@ -61,16 +63,20 @@ export default function ChangePasswordPage({ messages, locale }: Props) {
   };
 
   return (
-    <Card className="w-[380px] md:w-[480px] mt-8">
+    <Card shadow="none" className="mx-6 mt-8 w-full max-w-[480px] border border-divider">
       <CardHeader className="px-4 pt-4 pb-0">
-        <h4 className="font-bold text-large">{messages.heading}</h4>
+        <h1 className="text-large font-bold">{messages.heading}</h1>
       </CardHeader>
       <CardBody className="px-4 pt-2 pb-4">
         <p className="text-default-600">{messages.intro}</p>
         <form onSubmit={(e) => e.preventDefault()}>
-          {errorMessage && <div className="my-3 text-danger">{errorMessage}</div>}
-          <Input
-            type="password"
+          {errorMessage && (
+            <div role="alert" className="my-3 text-danger-600 dark:text-danger-500">
+              {errorMessage}
+            </div>
+          )}
+          <PasswordInput
+            showLabel={messages.showPassword}
             label={messages.currentPassword}
             variant="bordered"
             autoComplete="current-password"
@@ -78,8 +84,8 @@ export default function ChangePasswordPage({ messages, locale }: Props) {
             value={currentPassword}
             onChange={(e) => setCurrentPassword(e.target.value)}
           />
-          <Input
-            type="password"
+          <PasswordInput
+            showLabel={messages.showPassword}
             label={messages.newPassword}
             variant="bordered"
             autoComplete="new-password"
@@ -87,8 +93,8 @@ export default function ChangePasswordPage({ messages, locale }: Props) {
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
           />
-          <Input
-            type="password"
+          <PasswordInput
+            showLabel={messages.showPassword}
             label={messages.confirmNewPassword}
             variant="bordered"
             autoComplete="new-password"

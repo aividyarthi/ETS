@@ -18,6 +18,7 @@ import { ChevronDown, MoreVertical } from 'lucide-react';
 import { isValidAccessUntil } from '../account/validate';
 import { UserType, AdminMessages } from '@/types/user';
 import { AUDITOR_ROLE, roles } from '@/config/selection';
+import { tableLook } from '@/components/tableLook';
 import UserAvatar from '@/components/UserAvatar';
 
 type Props = {
@@ -134,7 +135,7 @@ export default function UsersTable({
           !isMyself(myself, user) && (
             <Dropdown>
               <DropdownTrigger>
-                <Button isIconOnly size="sm" className="bg-transparent rounded-full">
+                <Button isIconOnly radius="full" size="sm" variant="light" aria-label={messages.actions}>
                   <MoreVertical size={16} />
                 </Button>
               </DropdownTrigger>
@@ -164,31 +165,12 @@ export default function UsersTable({
     }
   };
 
-  const classNames = useMemo(
-    () => ({
-      wrapper: ['max-w-3xl'],
-      th: ['bg-transparent', 'text-default-500', 'border-b', 'border-divider'],
-      td: [
-        // changing the rows border radius
-        // first
-        'first:group-data-[first=true]:before:rounded-none',
-        'last:group-data-[first=true]:before:rounded-none',
-        // middle
-        'group-data-[middle=true]:before:rounded-none',
-        // last
-        'first:group-data-[last=true]:before:rounded-none',
-        'last:group-data-[last=true]:before:rounded-none',
-      ],
-    }),
-    []
-  );
-
   return (
     <>
       <Table
         isCompact
         aria-label="Users table"
-        classNames={classNames}
+        classNames={tableLook}
         sortDescriptor={sortDescriptor}
         onSortChange={setSortDescriptor}
       >

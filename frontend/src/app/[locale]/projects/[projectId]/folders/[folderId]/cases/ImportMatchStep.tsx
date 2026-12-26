@@ -88,7 +88,7 @@ export default function ImportMatchStep({
             </div>
           ))}
           {valueCount > values.length && unmatchedValues(settings, columns, field) > 0 && (
-            <p className="text-danger">{messages.too_many_values.replace('{count}', String(valueCount))}</p>
+            <p className="text-danger-600">{messages.too_many_values.replace('{count}', String(valueCount))}</p>
           )}
         </div>
       );

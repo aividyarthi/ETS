@@ -954,6 +954,7 @@ export default function RunEditor({
                 <Button
                   size="sm"
                   color="danger"
+                  className="text-danger-600"
                   variant="bordered"
                   isDisabled={!isReporter}
                   startContent={<Trash2 size={16} />}

@@ -57,7 +57,18 @@ type AuditLogMessages = {
   entity: string;
   requestId: string;
   changes: string;
+  viewChanges: string;
+  before: string;
+  after: string;
+  /** contains {count} */
+  groupCount: string;
+  copyRequestId: string;
+  copied: string;
+  copyFailed: string;
+  clear: string;
+  close: string;
   noEvents: string;
+  loadFailed: string;
   exportCsv: string;
   verifyChain: string;
   /** contains {count} */

@@ -33,7 +33,7 @@ export default function FolderEditMenu({ folder, isDisabled, onEditClick, onDele
         <DropdownItem key="edit" onPress={() => onEditClick(folder)}>
           {messages.editFolder}
         </DropdownItem>
-        <DropdownItem key="delete" className="text-danger" color="danger" onPress={() => onDeleteClick(folder.id)}>
+        <DropdownItem key="delete" className="text-danger-600" color="danger" onPress={() => onDeleteClick(folder.id)}>
           {messages.deleteFolder}
         </DropdownItem>
       </DropdownMenu>

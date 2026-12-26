@@ -138,7 +138,6 @@
     "not_own_any_projects": "Vous ne possédez aucun projet.",
     "find_projects": "Rechercher des projets",
     "profile_settings": "Préférences du profil",
-    "change_username": "Changer le nom d'utilisateur",
     "new_username": "Nouveau nom d'utilisateur",
     "update_username": "Mettre à jour le nom d'utilisateur",
     "username_updated": "Nom d'utilisateur mis à jour",
@@ -159,7 +158,8 @@
     "max_file_size_5mb": "Taille maximale : 5 Mo",
     "only_images_allowed": "Seuls les fichiers image sont acceptés",
     "current_password_incorrect": "Le mot de passe actuel est incorrect",
-    "update_error": "La mise à jour a échoué"
+    "update_error": "La mise à jour a échoué",
+    "profile_information": "Profile Information"
   },
   "AssistantKeys": {
     "title": "AI assistant keys",
@@ -191,7 +191,9 @@
     "revoke_confirm": "The assistant that uses this key stops working at once. This can't be undone.",
     "revoked": "Key revoked",
     "close": "Close",
-    "action_failed": "The action failed"
+    "action_failed": "The action failed",
+    "active": "Active",
+    "status": "Status"
   },
   "Health": {
     "health_check": "État du service",
@@ -247,7 +249,13 @@
     "change_end_date": "Change end date",
     "end_date_changed": "End date changed",
     "invalid_access_until": "Choose a date, today or later",
-    "save": "Save"
+    "save": "Save",
+    "administrators": "Administrators",
+    "users": "Users",
+    "auditors": "Auditors",
+    "all": "All",
+    "search_users": "Search by name or email",
+    "actions": "Actions"
   },
   "Projects": {
     "project_list": "Liste des projets",
@@ -934,6 +942,16 @@
     "verify_chain": "Verify chain",
     "chain_intact": "Chain intact ({count} events)",
     "chain_broken": "Chain broken at event #{id}",
-    "action_failed": "The action failed"
+    "action_failed": "The action failed",
+    "view_changes": "View changes",
+    "before": "Before",
+    "after": "After",
+    "group_count": "{count} shown from one request",
+    "copy_request_id": "Copy request ID",
+    "copied": "Copied",
+    "copy_failed": "Your browser blocked copying. The ID is:",
+    "clear": "Clear",
+    "close": "Close",
+    "load_failed": "The audit log couldn't be loaded. Reload the page to try again."
   }
 }

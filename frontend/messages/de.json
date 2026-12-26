@@ -138,7 +138,6 @@
     "not_own_any_projects": "Du besitzt keine Projekte.",
     "find_projects": "Projekte finden",
     "profile_settings": "Profileinstellungen",
-    "change_username": "Benutzernamen ändern",
     "new_username": "Neuer Benutzername",
     "update_username": "Benutzernamen aktualisieren",
     "username_updated": "Benutzername erfolgreich geändert",
@@ -159,7 +158,8 @@
     "max_file_size_5mb": "Max. Dateigröße: 5MB",
     "only_images_allowed": "Nur Bilddateien erlaubt",
     "current_password_incorrect": "Aktuelles Passwort ist falsch",
-    "update_error": "Aktualisierung fehlgeschlagen"
+    "update_error": "Aktualisierung fehlgeschlagen",
+    "profile_information": "Profile Information"
   },
   "AssistantKeys": {
     "title": "AI assistant keys",
@@ -191,7 +191,9 @@
     "revoke_confirm": "The assistant that uses this key stops working at once. This can't be undone.",
     "revoked": "Key revoked",
     "close": "Close",
-    "action_failed": "The action failed"
+    "action_failed": "The action failed",
+    "active": "Active",
+    "status": "Status"
   },
   "Health": {
     "health_check": "Health Check",
@@ -247,7 +249,13 @@
     "change_end_date": "Change end date",
     "end_date_changed": "End date changed",
     "invalid_access_until": "Choose a date, today or later",
-    "save": "Save"
+    "save": "Save",
+    "administrators": "Administrators",
+    "users": "Users",
+    "auditors": "Auditors",
+    "all": "All",
+    "search_users": "Search by name or email",
+    "actions": "Actions"
   },
   "Projects": {
     "project_list": "Projektliste",
@@ -934,6 +942,16 @@
     "verify_chain": "Verify chain",
     "chain_intact": "Chain intact ({count} events)",
     "chain_broken": "Chain broken at event #{id}",
-    "action_failed": "The action failed"
+    "action_failed": "The action failed",
+    "view_changes": "View changes",
+    "before": "Before",
+    "after": "After",
+    "group_count": "{count} shown from one request",
+    "copy_request_id": "Copy request ID",
+    "copied": "Copied",
+    "copy_failed": "Your browser blocked copying. The ID is:",
+    "clear": "Clear",
+    "close": "Close",
+    "load_failed": "The audit log couldn't be loaded. Reload the page to try again."
   }
 }

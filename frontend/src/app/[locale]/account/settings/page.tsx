@@ -9,7 +9,9 @@ export default async function Page({ params }: PageType) {
   const t = await getTranslations('Auth');
   const messages = {
     profileSettings: t('profile_settings'),
-    changeUsername: t('change_username'),
+    profileInformation: t('profile_information'),
+    email: t('email'),
+    showPassword: t('show_password'),
     newUsername: t('new_username'),
     updateUsername: t('update_username'),
     usernameUpdated: t('username_updated'),
@@ -44,7 +46,9 @@ export default async function Page({ params }: PageType) {
     key: k('key'),
     lastUsed: k('last_used'),
     expires: k('expires'),
+    active: k('active'),
     expired: k('expired'),
+    status: k('status'),
     never: k('never'),
     noKeys: k('no_keys'),
     loadFailed: k('load_failed'),

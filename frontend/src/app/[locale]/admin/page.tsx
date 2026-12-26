@@ -57,6 +57,12 @@ export default async function Page({ params }: PageType) {
     actionFailed: t('action_failed'),
     passwordReset: t('password_reset'),
     auditLog: t('audit_log'),
+    administrators: t('administrators'),
+    users: t('users'),
+    auditors: t('auditors'),
+    all: t('all'),
+    searchUsers: t('search_users'),
+    actions: t('actions'),
     accessUntil: t('access_until'),
     // filled in on the client
     until: t.raw('until'),
@@ -67,9 +73,5 @@ export default async function Page({ params }: PageType) {
     save: t('save'),
   };
 
-  return (
-    <div className="w-full flex items-center justify-center">
-      <AdminPage messages={messages} locale={locale as LocaleCodeType} />
-    </div>
-  );
+  return <AdminPage messages={messages} locale={locale as LocaleCodeType} />;
 }

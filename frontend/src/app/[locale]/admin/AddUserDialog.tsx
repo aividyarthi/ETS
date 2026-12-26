@@ -87,7 +87,7 @@ export default function AddUserDialog({ isOpen, onCancel, onAdd, messages }: Pro
         <ModalHeader className="flex flex-col gap-1">{messages.addUser}</ModalHeader>
         <ModalBody>
           <form className="space-y-3" onSubmit={(e) => e.preventDefault()}>
-            {errorMessage && <div className="my-3 text-danger">{errorMessage}</div>}
+            {errorMessage && <div className="my-3 text-danger-600">{errorMessage}</div>}
             <Input
               size="sm"
               type="email"
