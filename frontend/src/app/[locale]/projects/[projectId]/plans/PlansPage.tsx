@@ -175,7 +175,7 @@ export default function PlansPage({ projectId, locale, messages }: Props) {
                   >
                     <DropdownItem key="edit">{messages.edit}</DropdownItem>
                     <DropdownItem key="duplicate">{messages.duplicate}</DropdownItem>
-                    <DropdownItem key="delete" className="text-danger">
+                    <DropdownItem key="delete" className="text-danger-600">
                       {messages.delete}
                     </DropdownItem>
                   </DropdownMenu>

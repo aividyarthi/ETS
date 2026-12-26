@@ -14,7 +14,7 @@ export function ImportFailures({ failures, messages }: { failures: FailedRows['f
             <td className="py-1 pr-3 whitespace-nowrap text-default-500">
               {messages.row.replace('{row}', rowsOf(rows))}
             </td>
-            <td className="py-1 w-full text-danger break-words">{error}</td>
+            <td className="py-1 w-full text-danger-600 break-words">{error}</td>
           </tr>
         ))}
       </tbody>

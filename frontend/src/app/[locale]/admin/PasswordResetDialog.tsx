@@ -49,7 +49,7 @@ export default function PasswordResetDialog({ isOpen, onCancel, onReset, message
         <ModalBody>
           <div className="space-y-3">
             <form>
-              {errorMessage && <div className="my-3 text-danger">{errorMessage}</div>}
+              {errorMessage && <div className="my-3 text-danger-600">{errorMessage}</div>}
               <Input
                 size="sm"
                 type="password"

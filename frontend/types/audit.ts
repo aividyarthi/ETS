@@ -68,6 +68,7 @@ type AuditLogMessages = {
   clear: string;
   close: string;
   noEvents: string;
+  loadFailed: string;
   exportCsv: string;
   verifyChain: string;
   /** contains {count} */

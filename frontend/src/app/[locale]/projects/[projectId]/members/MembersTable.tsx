@@ -99,6 +99,7 @@ export default function MembersTable({ members, isDisabled, onChangeRole, onDele
             size="sm"
             isDisabled={isDisabled}
             color="danger"
+            className="text-danger-600"
             variant="light"
             onPress={() => {
               if (member.User.id) {

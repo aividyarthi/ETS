@@ -81,6 +81,7 @@ export default function AdminPage({ messages, locale }: Props) {
   const router = useRouter();
   const tokenContext = useContext(TokenContext);
   const [users, setUsers] = useState<UserType[]>([]);
+  const [isLoaded, setIsLoaded] = useState(false);
   const [myself, setMyself] = useState<UserType | null>(null);
 
   // Quit confirm dialog
@@ -98,6 +99,7 @@ export default function AdminPage({ messages, locale }: Props) {
       try {
         const data = await fetchUsers(tokenContext.token.access_token);
         setUsers(data);
+        setIsLoaded(true);
 
         if (tokenContext.token.user) {
           setMyself(tokenContext.token.user);
@@ -197,11 +199,13 @@ export default function AdminPage({ messages, locale }: Props) {
 
   const [text, setText] = useState('');
   const [tab, setTab] = useState('all');
+  // no number until the list is there: 0 administrators would be false
+  const countOf = (test: (user: UserType) => boolean) => (isLoaded ? users.filter(test).length : '-');
   const roleCards = [
     { label: messages.administrators, icon: <Shield size={20} /> },
     { label: messages.users, icon: <User size={20} /> },
     { label: messages.auditors, icon: <ClipboardCheck size={20} /> },
-  ].map((card, role) => ({ ...card, count: users.filter((user) => user.role === role).length }));
+  ].map((card, role) => ({ ...card, count: countOf((user) => user.role === role) }));
 
   // Add user dialog state
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
@@ -264,6 +268,9 @@ export default function AdminPage({ messages, locale }: Props) {
     }
   };
 
+  // anyone else gets the empty page, as on the audit log; the server refuses them anyway
+  if (!tokenContext.isAdmin()) return null;
+
   return (
     <>
       <div className="mx-auto w-full max-w-6xl grow px-6 pt-6 pb-10">
@@ -287,7 +294,7 @@ export default function AdminPage({ messages, locale }: Props) {
         />
 
         <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <StatCard icon={<Users size={20} />} label={messages.all} value={users.length} />
+          <StatCard icon={<Users size={20} />} label={messages.all} value={countOf(() => true)} />
           {roleCards.map(({ label, icon, count }) => (
             <StatCard key={label} icon={icon} label={label} value={count} />
           ))}
@@ -313,7 +320,7 @@ export default function AdminPage({ messages, locale }: Props) {
             onSelectionChange={(key) => setTab(String(key))}
           >
             {[
-              <Tab key="all" title={`${messages.all} (${users.length})`} />,
+              <Tab key="all" title={`${messages.all} (${countOf(() => true)})`} />,
               ...roleCards.map(({ label, count }, role) => <Tab key={role} title={`${label} (${count})`} />),
             ]}
           </Tabs>
@@ -328,7 +335,12 @@ export default function AdminPage({ messages, locale }: Props) {
           onChangeEndDate={setEndDateTarget}
           messages={messages}
         />
-        <Button className="mt-4" color="danger" variant="bordered" onPress={() => setIsConfirmDialogOpen(true)}>
+        <Button
+          className="mt-4 text-danger-600"
+          color="danger"
+          variant="bordered"
+          onPress={() => setIsConfirmDialogOpen(true)}
+        >
           {messages.quitAdmin}
         </Button>
       </div>

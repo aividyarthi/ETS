@@ -4,10 +4,10 @@ import type { AuditEventType, AuditLogMessages } from '@/types/audit';
 
 type Props = { event: AuditEventType; onClose: () => void; messages: AuditLogMessages };
 
-/** Everything an event holds, never cut: a field that is on one side only shows as — on the other. */
+/** Everything an event holds, never cut. A side without the field gets no box: — means a recorded null. */
 export default function ChangesDialog({ event, onClose, messages }: Props) {
-  const before = event.before ?? {};
-  const after = event.after ?? {};
+  const before: Record<string, unknown> = event.before ?? {};
+  const after: Record<string, unknown> = event.after ?? {};
   const fields = Object.keys({ ...before, ...after });
 
   return (
@@ -18,6 +18,11 @@ export default function ChangesDialog({ event, onClose, messages }: Props) {
           <span className="text-sm font-normal text-default-500 wrap-anywhere">
             {event.action} · {event.actorLabel} · {new Date(event.occurredAt).toLocaleString()}
           </span>
+          {event.requestId && (
+            <span className="text-sm font-normal text-default-500 wrap-anywhere">
+              {messages.requestId}: {event.requestId}
+            </span>
+          )}
         </ModalHeader>
         <ModalBody>
           <dl className="space-y-4 text-sm">
@@ -26,14 +31,18 @@ export default function ChangesDialog({ event, onClose, messages }: Props) {
                 <dt className="mb-1 font-medium">{field}</dt>
                 <dd className="grid gap-2 sm:grid-cols-2">
                   {[
-                    { label: messages.before, value: before[field] },
-                    { label: messages.after, value: after[field] },
-                  ].map(({ label, value }) => (
-                    <div key={label} className="min-w-0 rounded-md border border-divider bg-content2 p-2">
-                      <div className="text-xs text-default-500">{label}</div>
-                      <div className="whitespace-pre-wrap wrap-anywhere">{showValue(value)}</div>
-                    </div>
-                  ))}
+                    { label: messages.before, side: before },
+                    { label: messages.after, side: after },
+                  ]
+                    .filter(({ side }) => field in side)
+                    .map(({ label, side }) => (
+                      <div key={label} className="min-w-0 rounded-md border border-divider bg-content2 p-2">
+                        <div className="text-xs text-default-500">{label}</div>
+                        <div className="whitespace-pre-wrap wrap-anywhere">
+                          {side[field] === '' ? '""' : showValue(side[field])}
+                        </div>
+                      </div>
+                    ))}
                 </dd>
               </div>
             ))}

@@ -138,7 +138,6 @@
     "not_own_any_projects": "Vous ne possédez aucun projet.",
     "find_projects": "Rechercher des projets",
     "profile_settings": "Préférences du profil",
-    "change_username": "Changer le nom d'utilisateur",
     "new_username": "Nouveau nom d'utilisateur",
     "update_username": "Mettre à jour le nom d'utilisateur",
     "username_updated": "Nom d'utilisateur mis à jour",
@@ -947,11 +946,12 @@
     "view_changes": "View changes",
     "before": "Before",
     "after": "After",
-    "group_count": "{count} in one request",
+    "group_count": "{count} shown from one request",
     "copy_request_id": "Copy request ID",
     "copied": "Copied",
-    "copy_failed": "Could not copy. Hover over the ID to read it in full.",
+    "copy_failed": "Your browser blocked copying. The ID is:",
     "clear": "Clear",
-    "close": "Close"
+    "close": "Close",
+    "load_failed": "The audit log couldn't be loaded. Reload the page to try again."
   }
 }

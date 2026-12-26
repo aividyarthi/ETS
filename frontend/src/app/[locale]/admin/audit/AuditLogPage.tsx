@@ -38,8 +38,13 @@ import type { UserType } from '@/types/user';
 
 type Props = { messages: AuditLogMessages };
 
+const NO_PAGE: AuditPage = { events: [], total: 0, page: 1, pageSize: 50 };
 const MAX_CHANGES = 200;
-const KIND_COLORS = { added: 'success', removed: 'danger', other: 'default' } as const;
+const KIND_LOOKS = {
+  added: { color: 'success' },
+  removed: { color: 'danger', className: 'text-danger-700 dark:text-danger-600' },
+  other: { color: 'default' },
+} as const;
 
 function changesText(event: AuditEventType) {
   // a failed sign-in has no actor: the typed email is only in its details
@@ -56,7 +61,8 @@ export default function AuditLogPage({ messages }: Props) {
   const [filters, setFilters] = useState<AuditFilters>({});
   const [action, setAction] = useState('');
   const [page, setPage] = useState(1);
-  const [data, setData] = useState<AuditPage>({ events: [], total: 0, page: 1, pageSize: 50 });
+  const [data, setData] = useState<AuditPage>(NO_PAGE);
+  const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
   const [projects, setProjects] = useState<{ id: number; name: string }[]>([]);
   const [users, setUsers] = useState<UserType[]>([]);
   const [verifyResult, setVerifyResult] = useState<{ ok: boolean; checked: number; firstBrokenId: string | null }>();
@@ -87,19 +93,30 @@ export default function AuditLogPage({ messages }: Props) {
 
   // the action box is applied after typing stops
   useEffect(() => {
+    if ((filters.action ?? '') === action) return;
     const timer = setTimeout(() => {
-      setFilters((f) => (f.action === action ? f : { ...f, action }));
+      setFilters((f) => ({ ...f, action }));
       setPage(1);
     }, 400);
     return () => clearTimeout(timer);
-  }, [action]);
+  }, [action, filters.action]);
 
   useEffect(() => {
     if (!canRead) return;
     let isStale = false; // an older answer can come back after a newer one
     fetchAuditLog(jwt, filters, page).then(
-      (answer) => !isStale && setData(answer),
-      (e: unknown) => !isStale && failed('Error fetching audit log', e)
+      (answer) => {
+        if (isStale) return;
+        setData(answer);
+        setStatus('ready');
+      },
+      (e: unknown) => {
+        if (isStale) return;
+        // never the rows of an older filter under a newer one
+        setData(NO_PAGE);
+        setStatus('failed');
+        failed('Error fetching audit log', e);
+      }
     );
     return () => {
       isStale = true;
@@ -139,7 +156,7 @@ export default function AuditLogPage({ messages }: Props) {
       await navigator.clipboard.writeText(requestId);
       addToast({ title: 'Success', color: 'success', description: messages.copied });
     } catch {
-      addToast({ title: 'Warning', color: 'warning', description: messages.copyFailed });
+      addToast({ title: 'Warning', color: 'warning', description: `${messages.copyFailed} ${requestId}` });
     }
   };
 
@@ -166,9 +183,11 @@ export default function AuditLogPage({ messages }: Props) {
       <PageHeader
         title={messages.auditLog}
         chip={
-          <Chip size="sm" variant="flat">
-            {data.total}
-          </Chip>
+          status === 'ready' && (
+            <Chip size="sm" variant="flat">
+              {data.total}
+            </Chip>
+          )
         }
         actions={
           <>
@@ -270,11 +289,14 @@ export default function AuditLogPage({ messages }: Props) {
           <TableColumn>{messages.requestId}</TableColumn>
           <TableColumn>{messages.changes}</TableColumn>
         </TableHeader>
-        <TableBody emptyContent={messages.noEvents} items={rows}>
+        <TableBody
+          emptyContent={{ loading: ' ', ready: messages.noEvents, failed: messages.loadFailed }[status]}
+          items={rows}
+        >
           {({ id, event, isOpen, isGrouped, groupSize }) => (
             <TableRow key={id}>
               <TableCell
-                className={`whitespace-nowrap ${isGrouped ? 'shadow-[inset_3px_0_0_hsl(var(--heroui-default-300))]' : ''}`}
+                className={`whitespace-nowrap ${isGrouped ? 'shadow-[inset_3px_0_0_hsl(var(--heroui-default-500))]' : ''}`}
               >
                 {new Date(event.occurredAt).toLocaleString()}
                 {groupSize > 0 && (
@@ -292,7 +314,7 @@ export default function AuditLogPage({ messages }: Props) {
               </TableCell>
               <TableCell>{event.actorLabel}</TableCell>
               <TableCell>
-                <Chip size="sm" variant="flat" color={KIND_COLORS[actionKind(event.action)]}>
+                <Chip size="sm" variant="flat" {...KIND_LOOKS[actionKind(event.action)]}>
                   {event.action}
                 </Chip>
               </TableCell>

@@ -36,6 +36,7 @@ export default function ResultButtons({ value, onChange, size, labels, moreLabel
       <ButtonGroup size={size} isDisabled={isDisabled}>
         <Button
           color="danger"
+          className={value === 2 ? '' : 'text-danger-700 dark:text-danger-600'}
           variant={value === 2 ? 'solid' : 'flat'}
           aria-pressed={value === 2}
           onPress={() => onChange(2)}

@@ -47,7 +47,7 @@ export default function ExportRunsDialog({ projectId, onClose, messages }: Props
           </div>
           <p className="text-sm text-default-500">{messages.exportListHint}</p>
           {hasFailed && (
-            <p className="text-sm text-danger" role="alert">
+            <p className="text-sm text-danger-600" role="alert">
               {messages.exportListFailed}
             </p>
           )}

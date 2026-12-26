@@ -348,6 +348,7 @@ export default function ProfileSettingsPage({ messages, keysMessages, locale: de
                       <Button
                         size="sm"
                         color="danger"
+                        className="text-danger-600"
                         variant="light"
                         onPress={handleAvatarRemove}
                         isLoading={isUploadingAvatar}

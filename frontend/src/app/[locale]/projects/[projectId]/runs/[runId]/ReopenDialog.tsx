@@ -42,7 +42,7 @@ export default function ReopenDialog({ run, onClose, onReopened, messages }: Pro
         <ModalBody>
           <Textarea label={messages.reopenReason} isRequired value={reason} onValueChange={setReason} autoFocus />
           {error && (
-            <p className="text-sm text-danger" role="alert" data-testid="reopen-error">
+            <p className="text-sm text-danger-600" role="alert" data-testid="reopen-error">
               {error}
             </p>
           )}

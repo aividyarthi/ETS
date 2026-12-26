@@ -376,7 +376,13 @@ export default function CaseEditor({
           description: messages.caseConflict,
           timeout: 15000,
           endContent: (
-            <Button size="sm" variant="flat" color="danger" onPress={loadCase}>
+            <Button
+              size="sm"
+              variant="flat"
+              color="danger"
+              className="text-danger-700 dark:text-danger-600"
+              onPress={loadCase}
+            >
               {messages.reload}
             </Button>
           ),

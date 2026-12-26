@@ -83,7 +83,7 @@ export default function SignOffDialog({ run, onClose, onSignedOff, messages, tes
           )}
           <Textarea label={messages.commentOptional} value={comment} onValueChange={setComment} />
           {error && (
-            <p className="text-sm text-danger" role="alert" data-testid="sign-off-error">
+            <p className="text-sm text-danger-600" role="alert" data-testid="sign-off-error">
               {error}
             </p>
           )}

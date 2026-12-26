@@ -131,7 +131,7 @@ export default function AssistantKeys({ messages }: Props) {
               <TableCell className="whitespace-nowrap">{dayjs(key.expiresAt).format('D MMM YYYY')}</TableCell>
               <TableCell>
                 {dayjs(key.expiresAt).isBefore(dayjs()) ? (
-                  <Chip size="sm" variant="flat" color="danger">
+                  <Chip size="sm" variant="flat" color="danger" className="text-danger-700 dark:text-danger-600">
                     {messages.expired}
                   </Chip>
                 ) : (
@@ -145,6 +145,7 @@ export default function AssistantKeys({ messages }: Props) {
                   size="sm"
                   variant="light"
                   color="danger"
+                  className="text-danger-600"
                   aria-label={`${messages.revoke} ${key.name}`}
                   onPress={() => setRevoking(key)}
                 >

@@ -36,6 +36,7 @@ export default async function Page() {
     clear: t('clear'),
     close: t('close'),
     noEvents: t('no_events'),
+    loadFailed: t('load_failed'),
     exportCsv: t('export_csv'),
     verifyChain: t('verify_chain'),
     // filled in on the client
