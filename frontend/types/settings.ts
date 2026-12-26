@@ -1,6 +1,7 @@
 export type SettingsMessages = {
   projectManagement: string;
   projectName: string;
+  projectKey: string;
   projectDetail: string;
   projectOwner: string;
   editProject: string;

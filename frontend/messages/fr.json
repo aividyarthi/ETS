@@ -42,6 +42,10 @@
   "ProjectDialog": {
     "project": "Projet",
     "project_name": "Nom du projet",
+    "project_key": "Project Key",
+    "key_hint": "2-3 letters or digits, like HC, PBX or CRM",
+    "key_rule": "Project key must be 2-3 letters or digits, starting with a letter",
+    "key_locked": "The key can't be changed once the project has cases, plans or runs",
     "project_detail": "Description du projet",
     "public": "Public",
     "private": "Privé",
@@ -243,6 +247,7 @@
     "project_list": "Liste des projets",
     "new_project": "Nouveau projet",
     "id": "ID",
+    "key": "Key",
     "publicity": "Visibilité",
     "public": "Public",
     "private": "Privé",
@@ -751,6 +756,7 @@
   "Settings": {
     "project_management": "Gestion du projet",
     "project_name": "Nom du projet",
+    "project_key": "Project Key",
     "project_detail": "Description du projet",
     "project_owner": "Propriétaire du projet",
     "edit_project": "Modifier le projet",

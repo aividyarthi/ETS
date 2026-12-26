@@ -68,12 +68,23 @@ async function fetchMyProjects(jwt: string) {
   return data;
 }
 
+/** The server refused the key; the message says why, for the person. */
+export class ProjectKeyError extends Error {}
+
+async function saveError(response: Response) {
+  // the key is the only field the server checks with these answers
+  const reason =
+    response.status === 400 || response.status === 409 ? (await response.json().catch(() => null))?.error : null;
+  return typeof reason === 'string' ? new ProjectKeyError(reason) : new Error(`HTTP error! Status: ${response.status}`);
+}
+
 /**
  * Create project
  */
-async function createProject(jwt: string, name: string, detail: string, isPublic: boolean) {
+async function createProject(jwt: string, name: string, key: string, detail: string, isPublic: boolean) {
   const newProjectData = {
     name,
+    key,
     detail,
     isPublic,
   };
@@ -92,7 +103,7 @@ async function createProject(jwt: string, name: string, detail: string, isPublic
   try {
     const response = await fetch(url, fetchOptions);
     if (!response.ok) {
-      throw new Error(`HTTP error! Status: ${response.status}`);
+      throw await saveError(response);
     }
     const data = await response.json();
     return data;
@@ -105,9 +116,17 @@ async function createProject(jwt: string, name: string, detail: string, isPublic
 /**
  * Update project
  */
-async function updateProject(jwt: string, projectId: number, name: string, detail: string, isPublic: boolean) {
+async function updateProject(
+  jwt: string,
+  projectId: number,
+  name: string,
+  key: string,
+  detail: string,
+  isPublic: boolean
+) {
   const updatedProjectData = {
     name,
+    key,
     detail,
     isPublic,
   };
@@ -126,7 +145,7 @@ async function updateProject(jwt: string, projectId: number, name: string, detai
   try {
     const response = await fetch(url, fetchOptions);
     if (!response.ok) {
-      throw new Error(`HTTP error! Status: ${response.status}`);
+      throw await saveError(response);
     }
     const data = await response.json();
     return data;

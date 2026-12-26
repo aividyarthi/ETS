@@ -62,8 +62,8 @@ export default function ProjectsPage({ messages, projectDialogMessages, locale }
     setEditingProject(null);
   };
 
-  const onSubmit = async (name: string, detail: string, isPublic: boolean) => {
-    const newProject = await createProject(context.token.access_token, name, detail, isPublic);
+  const onSubmit = async (name: string, key: string, detail: string, isPublic: boolean) => {
+    const newProject = await createProject(context.token.access_token, name, key, detail, isPublic);
     setProjects([...projects, newProject]);
 
     // refresh project roles
