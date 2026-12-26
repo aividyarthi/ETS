@@ -31,7 +31,7 @@ export default function MembersTable({ candidates, onAddPress, messages }: Props
           return cellValue;
         case 'add':
           return (
-            <Button color="primary" variant="faded" size="sm" onPress={() => onAddPress(candidate)}>
+            <Button color="primary" size="sm" onPress={() => onAddPress(candidate)}>
               {messages.add}
             </Button>
           );

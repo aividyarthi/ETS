@@ -17,6 +17,7 @@ export default function ProjectSwitcher({ projectId, label }: { projectId: strin
   const router = useRouter();
   const pathname = usePathname();
   const section = samePageOf(pathname, projectId);
+  const [refusals, setRefusals] = useState(0);
   const [projects, setProjects] = useState<ProjectType[]>([]);
 
   // again for each section, so a project renamed or made meanwhile shows up
@@ -33,17 +34,24 @@ export default function ProjectSwitcher({ projectId, label }: { projectId: strin
 
   return (
     <Autocomplete
+      key={refusals} // a new box after "stay here", or it keeps the other project's name
       size="sm"
       variant="bordered"
       label={label}
       isClearable={false}
       isDisabled={projects.length === 0}
+      // the box holds the present name: select it, so typing searches; a click places its caret after the focus event
+      onFocus={(e) => {
+        const input = e.target as HTMLInputElement;
+        setTimeout(() => input.select());
+      }}
       defaultItems={projects}
       selectedKey={projects.some((p) => String(p.id) === projectId) ? projectId : null}
       onSelectionChange={(key) => {
         if (key === null || String(key) === projectId) return;
         const href = samePageOf(pathname, key);
         if (mayLeave(href)) router.push(href);
+        else setRefusals((n) => n + 1);
       }}
     >
       {(project) => (

@@ -139,7 +139,7 @@ export default function CaseTagsEditor({
             key="create-tag"
             textValue={inputValue.trim()}
             onPress={() => handleCreateTag(inputValue.trim())}
-            className="text-primary"
+            className="text-link"
           >
             {`${messages.createTag} "${inputValue.trim()}"`}
           </AutocompleteItem>

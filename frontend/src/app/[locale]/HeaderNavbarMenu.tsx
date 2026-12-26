@@ -70,7 +70,12 @@ export default function HeaderNavbarMenu({ messages, sections, locale }: Props) 
   const changeLocale = (nextLocale: string) => router.push(pathname, { locale: nextLocale });
 
   return (
-    <Navbar isMenuOpen={isMenuOpen} maxWidth="full" position="sticky" className="border-b bg-background">
+    <Navbar
+      isMenuOpen={isMenuOpen}
+      maxWidth="full"
+      position="sticky"
+      className="bg-background shadow-[0_1px_0_theme(colors.divider)]"
+    >
       <NavbarContent className="basis-1/5 sm:basis-full" justify="start">
         <NavbarBrand as="li" className="gap-3 max-w-fit">
           <Link className="flex justify-start items-center gap-1" href="/" locale={locale}>
