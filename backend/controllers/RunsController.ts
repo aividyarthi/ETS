@@ -28,6 +28,8 @@ import { inWrite } from '../services/context.js';
 import { tagInclude } from '../services/cases.js';
 import { buildPackage, loadEvidence, recordExport, streamPackage } from '../services/evidence.js';
 import { FORMULA } from '../services/importFile.js';
+import { itemRef } from '../services/numbers.js';
+import { projectKeyOf } from '../services/projects.js';
 import * as service from '../services/runs.js';
 import { loadRunList, runListXlsx } from '../services/runList.js';
 import { loadRunReport, runReportHtml, runReportXlsx } from '../services/runReport.js';
@@ -51,6 +53,8 @@ interface RunRow {
 }
 
 interface ExportedRunCase extends RunCaseRow {
+  /** HC-TC-7 */
+  ref: string;
   Case: CaseWithTags;
   testedBy: { id: number; username: string } | null;
   /** Step results, in step order. */
@@ -111,7 +115,9 @@ function toJUnit(runCases: ExportedRunCase[], folderOf: (rc: ExportedRunCase) =>
     });
     for (const rc of cases) {
       const testCase = suite.ele('testcase', { name: rc.Case.title, classname: folderName, time: '0' });
-      if (rc.Case.deletedAt) testCase.ele('properties').ele('property', { name: 'caseDeleted', value: 'yes' });
+      const properties = testCase.ele('properties');
+      properties.ele('property', { name: 'ref', value: rc.ref });
+      if (rc.Case.deletedAt) properties.ele('property', { name: 'caseDeleted', value: 'yes' });
       if (rc.status === 2) testCase.ele('failure', { message: 'Test failed' }).txt('Test case failed.');
       else if (rc.status === 4) testCase.ele('skipped', { message: 'skipped' });
       else if (rc.status === 5) testCase.ele('skipped', { message: 'blocked' });
@@ -136,11 +142,12 @@ const named = <T extends { status: number }>(row: T) => ({ ...row, statusName: t
 const toJsonRow = (rc: ExportedRunCase): JsonRunCase => {
   // the rows are models: plain objects first, or the spread copies their internals
   const row = (rc as unknown as RunCase).get({ plain: true }) as unknown as ExportedRunCase;
-  return { ...named(row), RunCaseSteps: row.RunCaseSteps.map(named) };
+  return { ...named(row), ref: rc.ref, RunCaseSteps: row.RunCaseSteps.map(named) };
 };
 
 const toCsvRow = (rc: ExportedRunCase) => ({
   id: rc.Case.id,
+  ref: rc.ref,
   title: rc.Case.title,
   state: testRunStatus[rc.Case.state] || rc.Case.state,
   priority: priorities[rc.Case.priority] || rc.Case.priority,
@@ -158,7 +165,7 @@ async function sendEvidence(req: express.Request, res: express.Response, run: Ru
   const pkg = buildPackage(evidence);
   await inWrite(req, (ctx) => recordExport(ctx, run.id, evidence.signOffs[0].id, pkg));
   res.setHeader('Content-Type', 'application/zip');
-  res.setHeader('Content-Disposition', contentDisposition(`run-${run.id}-${toSafeFileName(run.name)}-evidence.zip`));
+  res.setHeader('Content-Disposition', contentDisposition(`${evidence.report.runRef}-${toSafeFileName(run.name)}-evidence.zip`));
   try {
     await streamPackage(pkg, res);
   } catch (err) {
@@ -212,6 +219,8 @@ export class RunsController extends Controller {
         order: [['id', 'ASC'], [RunCaseStep, 'stepNo', 'ASC']],
       })) as unknown as ExportedRunCase[];
 
+      const key = await projectKeyOf(run.projectId);
+      for (const rc of runCases) rc.ref = itemRef(key, 'TC', rc.Case.number);
       const signed = await signOffs.latestSignOff(run.id, true);
       const frozen = new Map((signed?.payload as signOffs.SignOffPayload | undefined)?.cases.map((c) => [c.runCaseId, c]));
       applyFrozen(runCases, frozen);

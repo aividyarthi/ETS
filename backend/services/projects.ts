@@ -13,6 +13,12 @@ export interface ProjectFields {
   isPublic?: boolean | null;
 }
 
+/** The start of the IDs of the project's items; archived projects have one too. */
+export async function projectKeyOf(projectId: number, transaction?: Transaction): Promise<string> {
+  const found = { attributes: ['key'], paranoid: false, rejectOnEmpty: true as const, transaction };
+  return (await Project.findByPk(projectId, found)).key;
+}
+
 /** Public, owned and member projects; for an auditor its member projects, archived ones included. */
 export async function visibleProjects(user: User): Promise<Project[]> {
   if (isAuditor(user)) return Project.findAll({ where: { id: await auditorProjectIds(user) }, paranoid: false });

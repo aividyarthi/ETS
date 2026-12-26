@@ -7,7 +7,8 @@ import type { WriteContext } from './context.js';
 import { createFolder } from './folders.js';
 import { cleanText } from './importFile.js';
 import { DEFAULT_CHOICES, problems } from './importRows.js';
-import { assertNotArchived } from './projects.js';
+import { itemRef } from './numbers.js';
+import { assertNotArchived, projectKeyOf } from './projects.js';
 import { createTag, tagNamed } from './tags.js';
 
 /** On every case an assistant wrote or changed, until a person has reviewed it. */
@@ -70,7 +71,7 @@ export async function createDrafts(
   ctx: WriteContext,
   projectId: number,
   drafts: Draft[]
-): Promise<{ id: number; title: string; folder: string }[]> {
+): Promise<{ id: number; ref: string; title: string; folder: string }[]> {
   await assertNotArchived(ctx, projectId);
   // of two calls at once the second must see the first one's cases
   await lockForImport(ctx.transaction, projectId, []);
@@ -176,8 +177,10 @@ async function create(ctx: WriteContext, projectId: number, drafts: Draft[]) {
     });
   }
   const created = await importCases(ctx, rows, 'case.create');
+  const key = await projectKeyOf(projectId, transaction);
   return created.map((c, i) => ({
     id: c.id,
+    ref: itemRef(key, 'TC', c.number),
     title: c.title,
     folder: folders.get(cases[i].folder)?.path ?? cases[i].folder,
   }));

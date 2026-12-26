@@ -14,7 +14,8 @@ import {
   updatePlan,
   updatePlanCases,
 } from '../services/plans.js';
-import { assertNotArchived } from '../services/projects.js';
+import { itemRef } from '../services/numbers.js';
+import { assertNotArchived, projectKeyOf } from '../services/projects.js';
 import { briefRow } from './caseTools.js';
 import { caseNames } from './names.js';
 import { addTool, archivedRefusal, checkVisible, checkWritable, id, page, paging, type Caller } from './tool.js';
@@ -81,12 +82,13 @@ export function addPlanTools(server: McpServer, caller: Caller): void {
     },
     async ({ projectId, page: number }) => {
       await checkVisible(caller, projectId);
-      const plans = await listPlans(projectId);
+      const [plans, key] = await Promise.all([listPlans(projectId), projectKeyOf(projectId)]);
       const { counts, offset, limit } = paging(plans.length, number);
       return {
         ...counts,
-        plans: plans.slice(offset, offset + limit).map(({ id: planId, title, description, caseCount }) => ({
+        plans: plans.slice(offset, offset + limit).map(({ id: planId, number: planNumber, title, description, caseCount }) => ({
           id: planId,
+          ref: itemRef(key, 'TP', planNumber),
           title,
           description,
           caseCount,
@@ -105,8 +107,8 @@ export function addPlanTools(server: McpServer, caller: Caller): void {
       readOnly: true,
     },
     async ({ planId, page: number }) => {
-      const { projectId } = await visiblePlan(caller, planId);
-      const [plan, matched] = await Promise.all([getPlan(planId), planCases(planId)]);
+      const { projectId, number: planNumber } = await visiblePlan(caller, planId);
+      const [plan, matched, key] = await Promise.all([getPlan(planId), planCases(planId), projectKeyOf(projectId)]);
       const { paths, conditions } = await describer(
         projectId,
         plan.queries.map((q) => q.conditions)
@@ -114,6 +116,7 @@ export function addPlanTools(server: McpServer, caller: Caller): void {
       const { counts, offset, limit } = paging(matched.length, number);
       return {
         id: plan.id,
+        ref: itemRef(key, 'TP', planNumber),
         projectId,
         title: plan.title,
         description: plan.description,
@@ -126,13 +129,14 @@ export function addPlanTools(server: McpServer, caller: Caller): void {
           caseCount: matched.filter((c) => c.origins.includes(q.id)).length,
         })),
         ...counts,
-        cases: matched.slice(offset, offset + limit).map((c) => ({ ...briefRow(c), queryIds: c.origins })),
+        cases: matched.slice(offset, offset + limit).map((c) => ({ ...briefRow(c, key), queryIds: c.origins })),
       };
     }
   );
 
-  const saved = async ({ transaction }: WriteContext, { id: planId, title }: Plan) => ({
+  const saved = async ({ transaction }: WriteContext, { id: planId, projectId, number, title }: Plan) => ({
     id: planId,
+    ref: itemRef(await projectKeyOf(projectId, transaction), 'TP', number),
     title,
     caseCount: (await resolvePlan(planId, transaction)).length,
   });

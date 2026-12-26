@@ -24,6 +24,8 @@ import { inWrite } from '../services/context.js';
 import * as service from '../services/cases.js';
 import { tagInclude } from '../services/cases.js';
 import { FORMULA } from '../services/importFile.js';
+import { itemRef } from '../services/numbers.js';
+import { projectKeyOf } from '../services/projects.js';
 
 /** A row of the cases table. */
 interface CaseRow {
@@ -108,6 +110,8 @@ interface CaseDetail extends CaseWithTags {
 /** One case of a JSON export, labels in place of the numeric codes. */
 interface ExportedCase {
   id: number;
+  /** HC-TC-7 */
+  ref: string;
   folderId: number;
   folder: string;
   title: string;
@@ -176,7 +180,8 @@ export class CasesController extends Controller {
         raw: true,
       })) as unknown as RawExportRow[];
       if (rows.length === 0) throw new HttpError(404, 'No cases found');
-      const labelled = rows.map(withLabels);
+      const key = await projectKeyOf(folder.projectId);
+      const labelled = rows.map((row) => withLabels(row, key));
 
       if (type === 'json') return toJsonExport(labelled);
       if (type === 'csv') {
@@ -381,10 +386,11 @@ type RawExportRow = Omit<CaseRow, 'createdAt' | 'updatedAt' | 'importedAt'> & {
   'Steps.result': string | null;
 };
 type LabelledRow = Omit<RawExportRow, 'state' | 'priority' | 'type' | 'automationStatus' | 'template'> &
-  Pick<ExportedCase, 'state' | 'priority' | 'type' | 'automationStatus' | 'template'>;
+  Pick<ExportedCase, 'ref' | 'state' | 'priority' | 'type' | 'automationStatus' | 'template'>;
 
-const withLabels = (c: RawExportRow): LabelledRow => ({
+const withLabels = (c: RawExportRow, projectKey: string): LabelledRow => ({
   ...c,
+  ref: itemRef(projectKey, 'TC', c.number),
   state: testRunStatus[c.state] || c.state,
   priority: priorities[c.priority] || c.priority,
   type: testTypes[c.type] || c.type,
@@ -394,6 +400,7 @@ const withLabels = (c: RawExportRow): LabelledRow => ({
 
 const caseColumns = (c: LabelledRow) => ({
   id: c.id,
+  ref: c.ref,
   folderId: c.folderId,
   folder: c['Folder.name'],
   title: c.title,
