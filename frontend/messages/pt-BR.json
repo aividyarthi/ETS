@@ -292,7 +292,12 @@
     "progress": "Progresso",
     "test_classification": "Classificação de Teste",
     "by_type": "Por tipo de teste",
-    "by_priority": "Por prioridade de teste"
+    "by_priority": "Por prioridade de teste",
+    "new_run": "New Run",
+    "export_runs": "Export runs",
+    "members": "Members",
+    "settings": "Settings",
+    "nothing_yet": "Nothing to show yet"
   },
   "Folders": {
     "folder": "Pasta",
@@ -767,7 +772,12 @@
     "member_added": "Membro adicionado",
     "role_changed": "Função do membro alterada",
     "member_deleted": "Membro excluído",
-    "deactivated": "Desativado"
+    "deactivated": "Desativado",
+    "all": "All",
+    "managers": "Managers",
+    "developers": "Developers",
+    "reporters": "Reporters",
+    "search_members": "Search members"
   },
   "Settings": {
     "project_management": "Gerenciamento de Projetos",
@@ -775,7 +785,6 @@
     "project_key": "Project Key",
     "project_detail": "Detalhe do Projeto",
     "project_owner": "Dono do Projeto",
-    "edit_project": "Editar Projeto",
     "publicity": "Publicidade",
     "public": "Público",
     "private": "Privado",
@@ -798,7 +807,12 @@
     "tag_error_max_length": "O nome da tag não pode exceder 20 caracteres.",
     "tag_error_create": "Falha ao criar tag. Por favor, tente novamente.",
     "tag_error_update": "Falha ao atualizar tag. Por favor, tente novamente.",
-    "tag_error_delete": "Falha ao excluir tag. Por favor, tente novamente."
+    "tag_error_delete": "Falha ao excluir tag. Por favor, tente novamente.",
+    "save": "Save",
+    "cancel": "Cancel",
+    "project_details": "Project Details",
+    "project_saved": "Project saved",
+    "are_you_sure_leave": "Are you sure you want to leave the page?"
   },
   "History": {
     "title": "History",

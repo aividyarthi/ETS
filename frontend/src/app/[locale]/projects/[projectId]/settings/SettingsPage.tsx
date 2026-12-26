@@ -1,19 +1,21 @@
 'use client';
 import { useState, useEffect, useContext, useRef } from 'react';
-import { Button, Table, TableHeader, TableColumn, TableBody, TableRow, TableCell, addToast } from '@heroui/react';
-import { Archive, Pencil } from 'lucide-react';
-import { useSetProjectKey } from '../ProjectKeyProvider';
+import { Button, Card, CardBody, Input, Radio, RadioGroup, Textarea, addToast } from '@heroui/react';
+import { Archive } from 'lucide-react';
+import { useCrumbs, useSetProject } from '../ProjectKeyProvider';
 import ProjectTagsManager from './ProjectTagsManager';
 import { SettingsMessages } from '@/types/settings';
 import { TokenContext } from '@/utils/TokenProvider';
-import { archiveProject, fetchProject, updateProject } from '@/utils/projectsControl';
+import { ProjectKeyError, archiveProject, fetchProject, updateProject } from '@/utils/projectsControl';
 import { ProjectDialogMessages, ProjectType } from '@/types/project';
 import DeleteConfirmDialog from '@/components/DeleteConfirmDialog';
+import PageHeader from '@/components/PageHeader';
+import PublicityChip from '@/components/PublicityChip';
 import { useRouter } from '@/src/i18n/routing';
-import ProjectDialog from '@/components/ProjectDialog';
 import { UserType } from '@/types/user';
 import { findUser } from '@/utils/usersControl';
 import { logError } from '@/utils/errorHandler';
+import { useFormGuard } from '@/utils/formGuard';
 import UserAvatar from '@/components/UserAvatar';
 
 type Props = {
@@ -23,64 +25,76 @@ type Props = {
   locale: string;
 };
 
+const fieldsOf = (project: ProjectType | null) => ({
+  name: project?.name ?? '',
+  key: project?.key ?? '',
+  detail: project?.detail ?? '',
+  isPublic: project?.isPublic ?? false,
+});
+
 export default function SettingsPage({ projectId, messages, projectDialogMessages, locale }: Props) {
   const context = useContext(TokenContext);
+  const jwt = context.token.access_token;
   const router = useRouter();
-  const [project, setProject] = useState<ProjectType>({
-    id: 0,
-    key: '',
-    name: '',
-    detail: '',
-    isPublic: false,
-    userId: 0,
-    createdAt: '',
-    updatedAt: '',
-    deletedAt: null,
-    Folders: [],
-    Runs: [],
-  });
-  const [owner, setOwner] = useState<UserType>({
-    id: 0,
-    email: '',
-    password: '',
-    avatarPath: '',
-    role: -1,
-    username: '',
-    locale: null,
-  });
+  const [project, setProject] = useState<ProjectType | null>(null);
+  const [owner, setOwner] = useState<UserType | null>(null);
+  const [fields, setFields] = useState(fieldsOf(null));
+  const [errors, setErrors] = useState({ name: '', key: '' });
+  const canEdit = project !== null && context.isProjectOwner(Number(projectId));
 
+  // the token alone: the context is a new object now and then, and loading again would drop what is typed
   useEffect(() => {
     async function fetchDataEffect() {
-      if (!context.isSignedIn()) {
-        return;
-      }
-
+      if (!jwt) return;
       try {
-        const data = await fetchProject(context.token.access_token, Number(projectId));
+        const data: ProjectType = await fetchProject(jwt, Number(projectId));
         setProject(data);
-
-        if (data.userId) {
-          const ownerData = await findUser(context.token.access_token, data.userId);
-          setOwner(ownerData);
-        } else {
-          console.error('failed to get project owner id');
-        }
+        setFields(fieldsOf(data));
+        if (data.userId) setOwner(await findUser(jwt, data.userId));
       } catch (error: unknown) {
         logError('Error fetching project data:', error);
       }
     }
 
     fetchDataEffect();
-  }, [context, projectId]);
+  }, [jwt, projectId]);
 
-  // project dialog
-  const setProjectKey = useSetProjectKey();
-  const [isProjectDialogOpen, setIsProjectDialogOpen] = useState(false);
-  const onSubmit = async (name: string, key: string, detail: string, isPublic: boolean) => {
-    const updatedProject = await updateProject(context.token.access_token, project.id, name, key, detail, isPublic);
-    setProjectKey(updatedProject.key);
-    setProject({ ...project, ...updatedProject }); // the answer has no keyLocked
-    setIsProjectDialogOpen(false);
+  // from the present values: the radio buttons keep an old handler
+  const change = (part: Partial<typeof fields>) => setFields((now) => ({ ...now, ...part }));
+  const saved = fieldsOf(project);
+  const isDirty = (Object.keys(fields) as (keyof typeof fields)[]).some((name) => fields[name] !== saved[name]);
+  useFormGuard(isDirty, messages.areYouSureLeave);
+
+  const setProjectOfPages = useSetProject();
+  const isSaving = useRef(false);
+  const save = async () => {
+    if (!project || isSaving.current) return;
+    const wrong = {
+      name: fields.name ? '' : projectDialogMessages.pleaseEnter,
+      key: /^[A-Z][A-Z0-9]{1,2}$/.test(fields.key) ? '' : projectDialogMessages.keyRule,
+    };
+    setErrors(wrong);
+    if (wrong.name || wrong.key) return;
+
+    isSaving.current = true;
+    try {
+      const answer = await updateProject(jwt, project.id, fields.name, fields.key, fields.detail, fields.isPublic);
+      const updated = { ...project, ...answer }; // the answer has no keyLocked
+      setProject(updated);
+      setFields(fieldsOf(updated));
+      setProjectOfPages(updated);
+      addToast({ title: messages.projectSaved, color: 'success' });
+    } catch (error: unknown) {
+      if (error instanceof ProjectKeyError) setErrors({ name: '', key: error.message });
+      else addToast({ title: 'Error', color: 'danger', description: context.toastMessages.actionFailed });
+    } finally {
+      isSaving.current = false;
+    }
+  };
+
+  const cancel = () => {
+    setFields(saved);
+    setErrors({ name: '', key: '' });
   };
 
   // archive confirm dialog
@@ -91,7 +105,7 @@ export default function SettingsPage({ projectId, messages, projectDialogMessage
     if (isArchiving.current) return;
     isArchiving.current = true;
     try {
-      await archiveProject(context.token.access_token, Number(projectId));
+      await archiveProject(jwt, Number(projectId));
     } catch {
       isArchiving.current = false;
       addToast({ title: 'Error', color: 'danger', description: context.toastMessages.actionFailed });
@@ -102,83 +116,116 @@ export default function SettingsPage({ projectId, messages, projectDialogMessage
   };
 
   return (
-    <div className="container mx-auto max-w-3xl pt-6 px-6 grow">
-      <div className="w-full p-3 flex items-center justify-between">
-        <h3 className="font-bold">{messages.projectManagement}</h3>
-        <div>
-          <Button
-            startContent={<Archive size={16} />}
-            size="sm"
-            color="danger"
-            isDisabled={!context.isProjectOwner(Number(projectId))}
-            onPress={() => setIsArchiveDialogOpen(true)}
-          >
-            {messages.archiveProject}
-          </Button>
-          <Button
-            startContent={<Pencil size={16} />}
-            size="sm"
-            color="primary"
-            isDisabled={!context.isProjectOwner(Number(projectId))}
-            onPress={() => setIsProjectDialogOpen(true)}
-            className="ms-2"
-          >
-            {messages.editProject}
-          </Button>
-        </div>
-      </div>
-
-      <div className="w-full p-3">
-        <Table hideHeader aria-label="Example static collection table">
-          <TableHeader>
-            <TableColumn>dummy</TableColumn>
-            <TableColumn>dummy</TableColumn>
-          </TableHeader>
-          <TableBody>
-            <TableRow key="project-name">
-              <TableCell>{messages.projectName}</TableCell>
-              <TableCell>{project.name}</TableCell>
-            </TableRow>
-            <TableRow key="project-key">
-              <TableCell>{messages.projectKey}</TableCell>
-              <TableCell>{project.key}</TableCell>
-            </TableRow>
-            <TableRow key="project-detail">
-              <TableCell>{messages.projectDetail}</TableCell>
-              <TableCell>{project.detail}</TableCell>
-            </TableRow>
-            <TableRow key="project-owner">
-              <TableCell>{messages.projectOwner}</TableCell>
-              <TableCell>
-                <div className="flex gap-2 items-center">
-                  <UserAvatar size={24} username={owner.username} avatarPath={owner.avatarPath} />
-                  <p className="">{owner.username}</p>
-                </div>
-              </TableCell>
-            </TableRow>
-            <TableRow key="project-publicity">
-              <TableCell>{messages.publicity}</TableCell>
-              <TableCell>{project.isPublic ? messages.public : messages.private}</TableCell>
-            </TableRow>
-          </TableBody>
-        </Table>
-      </div>
-
-      <div className="w-full p-3 flex items-center justify-between">
-        <h3 className="font-bold">{messages.tagManagement}</h3>
-      </div>
-
-      <div className="w-full p-3">
-        <ProjectTagsManager projectId={projectId} messages={messages} />
-      </div>
-
-      <ProjectDialog
-        isOpen={isProjectDialogOpen}
-        editingProject={project}
-        onCancel={() => setIsProjectDialogOpen(false)}
-        onSubmit={onSubmit}
-        projectDialogMessages={projectDialogMessages}
+    <div className="mx-auto w-full max-w-4xl grow px-6 pt-6 pb-10">
+      <PageHeader
+        title={messages.projectManagement}
+        crumbs={useCrumbs({ label: messages.projectManagement })}
+        actions={
+          canEdit && (
+            <>
+              <Button size="sm" variant="flat" isDisabled={!isDirty} onPress={cancel}>
+                {messages.cancel}
+              </Button>
+              <Button size="sm" color="primary" isDisabled={!isDirty} onPress={save}>
+                {messages.save}
+              </Button>
+            </>
+          )
+        }
       />
+
+      <Card shadow="none" className="mb-6 border border-divider">
+        <CardBody className="gap-4 p-5">
+          <h2 className="font-semibold">{messages.projectDetails}</h2>
+          <Input
+            type="text"
+            label={messages.projectName}
+            value={fields.name}
+            isReadOnly={!canEdit}
+            isInvalid={Boolean(errors.name)}
+            errorMessage={errors.name}
+            onValueChange={(name) => {
+              change({ name });
+              setErrors((now) => ({ ...now, name: '' }));
+            }}
+          />
+          <Input
+            type="text"
+            label={messages.projectKey}
+            value={fields.key}
+            maxLength={3}
+            isReadOnly={!canEdit || project?.keyLocked}
+            description={
+              canEdit && (project?.keyLocked ? projectDialogMessages.keyLocked : projectDialogMessages.keyHint)
+            }
+            isInvalid={Boolean(errors.key)}
+            errorMessage={errors.key}
+            onValueChange={(key) => {
+              change({ key: key.trim().toUpperCase() });
+              setErrors((now) => ({ ...now, key: '' }));
+            }}
+          />
+          <Textarea
+            label={messages.projectDetail}
+            value={fields.detail}
+            isReadOnly={!canEdit}
+            onValueChange={(detail) => change({ detail })}
+          />
+          <div className="flex flex-col gap-2">
+            <span className="text-sm text-default-500">{messages.projectOwner}</span>
+            <div className="flex min-w-0 items-center gap-2 wrap-anywhere">
+              <UserAvatar size={24} username={owner?.username} avatarPath={owner?.avatarPath} />
+              {owner?.username}
+            </div>
+          </div>
+          {canEdit ? (
+            <RadioGroup
+              size="sm"
+              orientation="horizontal"
+              label={messages.publicity}
+              description={projectDialogMessages.ifYouMakePublic}
+              classNames={{ label: 'text-sm text-default-500', wrapper: 'gap-4' }}
+              value={fields.isPublic ? 'public' : 'private'}
+              onValueChange={(value) => change({ isPublic: value === 'public' })}
+            >
+              <Radio value="private">{messages.private}</Radio>
+              <Radio value="public">{messages.public}</Radio>
+            </RadioGroup>
+          ) : (
+            project && (
+              <div className="flex flex-col items-start gap-2">
+                <span className="text-sm text-default-500">{messages.publicity}</span>
+                <PublicityChip
+                  isPublic={project.isPublic}
+                  publicText={messages.public}
+                  privateText={messages.private}
+                />
+              </div>
+            )
+          )}
+        </CardBody>
+      </Card>
+
+      <ProjectTagsManager projectId={projectId} messages={messages} />
+
+      {canEdit && (
+        <Card shadow="none" className="mt-6 border border-danger/50 bg-danger/5">
+          <CardBody className="flex-row flex-wrap items-center justify-between gap-4 p-5">
+            <div className="min-w-0 basis-96 grow">
+              <h2 className="font-semibold">{messages.archiveProject}</h2>
+              <p className="text-sm text-default-500">{messages.archiveExplained}</p>
+            </div>
+            <Button
+              startContent={<Archive size={16} />}
+              size="sm"
+              color="danger"
+              onPress={() => setIsArchiveDialogOpen(true)}
+            >
+              {messages.archiveProject}
+            </Button>
+          </CardBody>
+        </Card>
+      )}
 
       <DeleteConfirmDialog
         isOpen={isArchiveDialogOpen}
@@ -186,7 +233,7 @@ export default function SettingsPage({ projectId, messages, projectDialogMessage
         onConfirm={onConfirm}
         closeText={messages.close}
         // a function: a "$&" in the name stays as it is
-        title={messages.archiveQuestion.replace('{name}', () => project.name)}
+        title={messages.archiveQuestion.replace('{name}', () => project?.name ?? '')}
         confirmText={messages.archiveExplained}
         deleteText={messages.archive}
       />

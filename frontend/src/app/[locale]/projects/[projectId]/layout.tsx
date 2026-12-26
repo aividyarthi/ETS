@@ -29,7 +29,9 @@ export default async function SidebarLayout({
         <Sidebar projectId={projectId} messages={messages} label={t('project')} switchLabel={h('switch_project')} />
         <div className="flex w-full min-w-0">
           <div className="grow min-w-0">
-            <ProjectKeyProvider projectId={projectId}>{children}</ProjectKeyProvider>
+            <ProjectKeyProvider projectId={projectId} projectsLabel={h('projects')}>
+              {children}
+            </ProjectKeyProvider>
           </div>
         </div>
       </div>

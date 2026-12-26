@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import dynamic from 'next/dynamic';
+import { chartColors } from './chartColors';
 import { priorities } from '@/config/selection';
 import { CasePriorityCountType } from '@/types/chart';
 import { PriorityMessages } from '@/types/priority';
@@ -31,21 +32,16 @@ export default function TestPriorityDonutChart({ priorityCounts, priorityMessage
 
         const labels = priorities.map((entry) => priorityMessages[entry.uid]);
         const colors = priorities.map((entry) => entry.chartColor);
-        const legend = {
-          labels: {
-            colors: priorities.map(() => {
-              if (theme === 'light') {
-                return 'black';
-              } else {
-                return 'white';
-              }
-            }),
-          },
-        };
+        const { text, card } = chartColors(theme);
 
         setChartData({
           series,
-          options: { labels, colors, legend },
+          options: {
+            labels,
+            colors,
+            legend: { labels: { colors: text } },
+            stroke: { colors: [card] },
+          },
         });
       }
     };

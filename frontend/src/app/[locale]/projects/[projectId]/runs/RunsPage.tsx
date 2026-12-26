@@ -2,6 +2,7 @@
 import { useEffect, useState, useContext } from 'react';
 import { Button } from '@heroui/react';
 import { Plus } from 'lucide-react';
+import { useSearchParams } from 'next/navigation';
 import RunsTable from './RunsTable';
 import RunDialog from './RunDialog';
 import ExportRunsDialog from './ExportRunsDialog';
@@ -49,6 +50,16 @@ export default function RunsPage({ projectId, locale, messages }: Props) {
   };
 
   const [isExportOpen, setIsExportOpen] = useState(false);
+
+  // the buttons on the project's home open a dialog here; the address is cleaned, so a reload does not open it again
+  const open = useSearchParams().get('open');
+  const canCreate = context.isProjectReporter(Number(projectId));
+  useEffect(() => {
+    if (open === 'export') setIsExportOpen(true);
+    else if (open === 'new' && canCreate) openDialogForCreate();
+    else return;
+    window.history.replaceState(null, '', window.location.pathname);
+  }, [open, canCreate]);
 
   // delete confirm dialog
   const [isDeleteConfirmDialogOpen, setIsDeleteConfirmDialogOpen] = useState(false);

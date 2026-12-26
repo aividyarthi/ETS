@@ -20,4 +20,9 @@ export type MembersMessages = {
   roleChanged: string;
   memberDeleted: string;
   deactivated: string;
+  all: string;
+  managers: string;
+  developers: string;
+  reporters: string;
+  searchMembers: string;
 };

@@ -18,7 +18,7 @@ export default function PageHeader({ title, subtitle, chip, crumbs, actions }: P
           {crumbs.map(({ label, href }, i) => (
             <Fragment key={i}>
               {i > 0 && <span aria-hidden="true">/</span>}
-              <span className="min-w-0 wrap-anywhere">
+              <span className="max-w-64 truncate" title={label}>
                 {href ? (
                   <Link href={href} className="hover:text-foreground hover:underline underline-offset-4">
                     {label}
@@ -32,13 +32,15 @@ export default function PageHeader({ title, subtitle, chip, crumbs, actions }: P
         </nav>
       )}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex min-w-0 flex-wrap items-center gap-3">
-          <h1 className="min-w-0 text-2xl font-bold wrap-anywhere">{title}</h1>
-          {chip}
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="min-w-0 text-2xl font-bold wrap-anywhere">{title}</h1>
+            {chip}
+          </div>
+          {subtitle && <p className="mt-1 text-sm text-default-500 wrap-anywhere">{subtitle}</p>}
         </div>
         {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
       </div>
-      {subtitle && <p className="text-sm text-default-500 wrap-anywhere">{subtitle}</p>}
     </div>
   );
 }
