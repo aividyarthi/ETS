@@ -53,7 +53,8 @@
     "close": "关闭",
     "create": "创建",
     "update": "更新",
-    "please_enter": "请输入项目名称"
+    "please_enter": "请输入项目名称",
+    "too_long": "Use at most 255 characters"
   },
   "Index": {
     "get_started": "开始使用",

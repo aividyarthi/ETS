@@ -3,6 +3,7 @@ import { Button, DropdownTrigger, Dropdown, DropdownMenu, DropdownItem } from '@
 import { ChevronDown, PenTool, ArrowRightFromLine, ArrowRightToLine, Settings } from 'lucide-react';
 import { useContext } from 'react';
 import { TokenContext } from '@/utils/TokenProvider';
+import { mayLeave } from '@/utils/formGuard';
 import { useRouter } from '@/src/i18n/routing';
 import { AccountDropDownMessages } from '@/types/user';
 import UserAvatar from '@/components/UserAvatar';
@@ -17,7 +18,13 @@ export default function DropdownAccount({ messages, locale, onItemPress }: Props
   const router = useRouter();
   const context = useContext(TokenContext);
 
+  const go = (href: string) => {
+    if (mayLeave(href)) router.push(href, { locale: locale });
+    onItemPress();
+  };
+
   const signOut = () => {
+    if (!mayLeave('/account/signin')) return;
     context.setToken({
       access_token: '',
       expires_at: 0,
@@ -34,19 +41,13 @@ export default function DropdownAccount({ messages, locale, onItemPress }: Props
       icon: (
         <UserAvatar size={16} username={context.token?.user?.username} avatarPath={context.token?.user?.avatarPath} />
       ),
-      onPress: () => {
-        router.push('/account', { locale: locale });
-        onItemPress();
-      },
+      onPress: () => go('/account'),
     },
     {
       uid: 'profile',
       title: messages.profileSettings,
       icon: <Settings size={16} />,
-      onPress: () => {
-        router.push('/account/settings', { locale: locale });
-        onItemPress();
-      },
+      onPress: () => go('/account/settings'),
     },
     {
       uid: 'signout',

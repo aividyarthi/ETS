@@ -22,6 +22,7 @@ export type ProjectDialogMessages = {
   projectKey: string;
   keyHint: string;
   keyRule: string;
+  tooLong: string;
   keyLocked: string;
   projectDetail: string;
   public: string;

@@ -13,6 +13,7 @@ import {
   addToast,
 } from '@heroui/react';
 import { ProjectDialogMessages } from '@/types/project';
+import { PROJECT_TEXT_MAX } from '@/config/selection';
 import { ProjectKeyError } from '@/utils/projectsControl';
 import { TokenContext } from '@/utils/TokenProvider';
 
@@ -29,13 +30,13 @@ export default function ProjectDialog({ isOpen, onCancel, onSubmit, projectDialo
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [projectName, setProjectName] = useState({ text: '', errorMessage: '' });
   const [projectKey, setProjectKey] = useState({ text: '', errorMessage: '' });
-  const [projectDetail, setProjectDetail] = useState('');
+  const [projectDetail, setProjectDetail] = useState({ text: '', errorMessage: '' });
   const [isProjectPublic, setIsProjectPublic] = useState(false);
 
   useEffect(() => {
     setProjectName({ text: '', errorMessage: '' });
     setProjectKey({ text: '', errorMessage: '' });
-    setProjectDetail('');
+    setProjectDetail({ text: '', errorMessage: '' });
     setIsProjectPublic(false);
     // isOpen: the dialog stays mounted, so a ticked Public would carry over to the next new project
   }, [isOpen]);
@@ -46,6 +47,16 @@ export default function ProjectDialog({ isOpen, onCancel, onSubmit, projectDialo
       return;
     }
 
+    if (projectName.text.length > PROJECT_TEXT_MAX) {
+      setProjectName({ ...projectName, errorMessage: projectDialogMessages.tooLong });
+      return;
+    }
+
+    if (projectDetail.text.length > PROJECT_TEXT_MAX) {
+      setProjectDetail({ ...projectDetail, errorMessage: projectDialogMessages.tooLong });
+      return;
+    }
+
     if (!/^[A-Z][A-Z0-9]{1,2}$/.test(projectKey.text)) {
       setProjectKey({ ...projectKey, errorMessage: projectDialogMessages.keyRule });
       return;
@@ -53,7 +64,7 @@ export default function ProjectDialog({ isOpen, onCancel, onSubmit, projectDialo
 
     setIsSubmitting(true);
     try {
-      await onSubmit(projectName.text, projectKey.text, projectDetail, isProjectPublic);
+      await onSubmit(projectName.text, projectKey.text, projectDetail.text, isProjectPublic);
     } catch (error: unknown) {
       if (error instanceof ProjectKeyError) setProjectKey({ ...projectKey, errorMessage: error.message });
       else addToast({ title: 'Error', color: 'danger', description: context.toastMessages.actionFailed });
@@ -92,8 +103,10 @@ export default function ProjectDialog({ isOpen, onCancel, onSubmit, projectDialo
           />
           <Textarea
             label={projectDialogMessages.projectDetail}
-            value={projectDetail}
-            onValueChange={setProjectDetail}
+            value={projectDetail.text}
+            isInvalid={Boolean(projectDetail.errorMessage)}
+            errorMessage={projectDetail.errorMessage}
+            onChange={(e) => setProjectDetail({ text: e.target.value, errorMessage: '' })}
           />
           <Checkbox isSelected={isProjectPublic} onValueChange={setIsProjectPublic}>
             {projectDialogMessages.public}

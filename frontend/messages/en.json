@@ -53,7 +53,8 @@
     "close": "Close",
     "create": "Create",
     "update": "Update",
-    "please_enter": "Please enter project name"
+    "please_enter": "Please enter project name",
+    "too_long": "Use at most 255 characters"
   },
   "Index": {
     "get_started": "Get Started",
