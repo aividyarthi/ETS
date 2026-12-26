@@ -319,7 +319,7 @@ export default function CaseTable({
                       >
                         {collapsed.has(group.key) ? <ChevronRight size={16} /> : <ChevronDown size={16} />}
                         {group.key}
-                        <span className="text-default-400 font-normal">({group.rows.length})</span>
+                        <span className="text-default-500 font-normal">({group.rows.length})</span>
                       </button>
                     </div>
                   </td>
@@ -330,13 +330,15 @@ export default function CaseTable({
                   key={row.id}
                   draggable={!isDisabled}
                   data-active={row.id === activeCaseId}
-                  className={`${classes.tr()} cursor-pointer hover:bg-default-100/50 data-[active=true]:bg-primary/15 data-[active=true]:shadow-[inset_3px_0_0_var(--color-primary)]`}
+                  className={`${classes.tr()} cursor-pointer hover:bg-default-100/50 data-[active=true]:bg-primary/5 dark:data-[active=true]:bg-primary/15`}
                   onDragStart={(e) => handleDragStart(e, row.id)}
                   onDrag={(e) => setMousePos({ x: e.clientX, y: e.clientY })}
                   onDragEnd={() => setDragCount(null)}
                   style={{ opacity: dragCount ? 0.5 : 1 }}
                 >
-                  <td className={`${classes.td()} ${tdClassNames}`}>
+                  <td
+                    className={`${classes.td()} ${tdClassNames} ${row.id === activeCaseId ? 'shadow-[inset_3px_0_0_var(--color-primary)]' : ''}`}
+                  >
                     <Checkbox
                       aria-label={`select ${row.id}`}
                       isSelected={selectedKeys.has(row.id)}

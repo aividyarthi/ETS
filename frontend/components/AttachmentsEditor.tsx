@@ -118,7 +118,7 @@ export default function AttachmentsEditor({
       ))}
 
       <div
-        className="flex items-center justify-center w-full max-w-96"
+        className="mt-3 flex items-center justify-center w-full max-w-96"
         onDrop={(event) => {
           if (isDisabled) {
             return;

@@ -1,5 +1,5 @@
 'use client';
-import { useState, useRef, useEffect, CSSProperties, ReactNode } from 'react';
+import { useState, useRef, useEffect, useLayoutEffect, CSSProperties, ReactNode } from 'react';
 
 type Props = {
   leftPane: ReactNode;
@@ -25,6 +25,23 @@ export default function ResizablePanes({
   const [leftWidth, setLeftWidth] = useState(defaultLeftWidth); // default 70%
   const [isDragging, setIsDragging] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+
+  // on a narrow screen the right pane takes the list's place: show its top, and go back to the same row after
+  const rightRef = useRef<HTMLDivElement>(null);
+  const listScroll = useRef(0);
+  useLayoutEffect(() => {
+    if (isRightHidden === undefined || !window.matchMedia('(max-width: 767px)').matches) return;
+    if (!isRightHidden) {
+      rightRef.current?.scrollIntoView();
+      return;
+    }
+    if (listScroll.current) window.scrollTo(0, listScroll.current);
+    const remember = () => {
+      listScroll.current = window.scrollY;
+    };
+    window.addEventListener('scroll', remember);
+    return () => window.removeEventListener('scroll', remember);
+  }, [isRightHidden]);
 
   const handleMouseDown = () => {
     setIsDragging(true);
@@ -89,7 +106,8 @@ export default function ResizablePanes({
           )}
 
           <div
-            className="flex-1 overflow-auto md:min-w-(--min-width)"
+            ref={rightRef}
+            className="flex-1 scroll-mt-16 overflow-auto md:min-w-(--min-width)"
             style={{ '--min-width': `${minRightWidth}%` } as CSSProperties}
           >
             {rightPane}

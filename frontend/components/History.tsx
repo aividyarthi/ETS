@@ -126,8 +126,11 @@ export default function History({ entityType, entityId, messages, refreshKey }: 
 
   const canFilter = events.length >= FILTERS_FROM;
   const term = text.trim().toLowerCase();
+  const people = Array.from(new Set(events.map((event) => event.actorLabel))).sort();
+  // a refresh can drop a person's last event
+  const chosen = people.includes(person) ? person : '';
   const matches = (event: AuditEventType) =>
-    (!person || event.actorLabel === person) &&
+    (!chosen || event.actorLabel === chosen) &&
     (!term ||
       [
         label(event.action, messages),
@@ -137,7 +140,6 @@ export default function History({ entityType, entityId, messages, refreshKey }: 
         ),
       ].some((part) => part.toLowerCase().includes(term)));
   const shown = canFilter ? events.filter(matches) : events;
-  const people = Array.from(new Set(events.map((event) => event.actorLabel))).sort();
 
   return (
     <div className="flex flex-col gap-4">
@@ -159,7 +161,7 @@ export default function History({ entityType, entityId, messages, refreshKey }: 
             className="max-w-52"
             aria-label={messages.person}
             items={[{ key: '', name: messages.allPeople }, ...people.map((name) => ({ key: name, name }))]}
-            selectedKeys={[person]}
+            selectedKeys={[chosen]}
             disallowEmptySelection
             onSelectionChange={(keys) => setPerson(String(Array.from(keys)[0]))}
           >

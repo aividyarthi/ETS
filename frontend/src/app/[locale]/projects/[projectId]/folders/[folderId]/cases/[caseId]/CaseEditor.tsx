@@ -392,8 +392,8 @@ export default function CaseEditor({
 
   return (
     <>
-      <div className="border-b w-full p-3 flex items-center justify-between">
-        <div className="flex items-center min-w-0">
+      <div className="border-b w-full p-3 flex items-center justify-between gap-2 max-md:flex-wrap">
+        <div className="flex items-center min-w-0 max-md:w-full">
           <Tooltip content={messages.close} placement="left">
             <Button isIconOnly size="sm" variant="light" aria-label={messages.close} onPress={close}>
               <X size={16} />
@@ -432,13 +432,14 @@ export default function CaseEditor({
             </Chip>
           )}
         </div>
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-1 max-md:ms-auto">
           {nav && (
             <Tooltip content={nav.isExpanded ? messages.collapse : messages.expand} placement="left">
               <Button
                 isIconOnly
                 size="sm"
                 variant="light"
+                className="max-md:hidden"
                 aria-label={nav.isExpanded ? messages.collapse : messages.expand}
                 onPress={() => nav.setExpanded(!nav.isExpanded)}
               >

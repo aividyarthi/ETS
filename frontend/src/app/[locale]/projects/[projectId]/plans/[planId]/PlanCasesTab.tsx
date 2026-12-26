@@ -158,7 +158,7 @@ export default function PlanCasesTab({ projectId, plan, onQueriesChange, locale,
               return (
                 <li key={q.id} className="flex items-center gap-2 text-sm">
                   <Icon size={14} className="text-default-500" />
-                  <span>{q.title}</span>
+                  <span className="min-w-0 wrap-anywhere">{q.title}</span>
                   <Button
                     isIconOnly
                     size="sm"
@@ -184,27 +184,29 @@ export default function PlanCasesTab({ projectId, plan, onQueriesChange, locale,
             })}
           </ul>
         </div>
-        <CaseTable
-          projectId={projectId}
-          rows={rows}
-          groupByFolder={settings.groupByFolder}
-          hiddenColumns={settings.hiddenColumns}
-          selectedKeys={selectedKeys}
-          onSelectionChange={setSelectedKeys}
-          activeCaseId={null}
-          onOpen={(caseId) => {
-            const row = rows.find((r) => r.id === caseId);
-            if (row) router.push(`/projects/${projectId}/folders/${row.folderId}/cases/${caseId}`, { locale });
-          }}
-          isDisabled={!canEdit}
-          searchTerm={search}
-          extraColumns={extraColumns}
-          messages={caseTable.caseMessages}
-          priorityMessages={caseTable.priorityMessages}
-          testTypeMessages={caseTable.testTypeMessages}
-          runCaseStatusMessages={caseTable.runCaseStatusMessages}
-          locale={locale}
-        />
+        <div className="overflow-x-auto">
+          <CaseTable
+            projectId={projectId}
+            rows={rows}
+            groupByFolder={settings.groupByFolder}
+            hiddenColumns={settings.hiddenColumns}
+            selectedKeys={selectedKeys}
+            onSelectionChange={setSelectedKeys}
+            activeCaseId={null}
+            onOpen={(caseId) => {
+              const row = rows.find((r) => r.id === caseId);
+              if (row) router.push(`/projects/${projectId}/folders/${row.folderId}/cases/${caseId}`, { locale });
+            }}
+            isDisabled={!canEdit}
+            searchTerm={search}
+            extraColumns={extraColumns}
+            messages={caseTable.caseMessages}
+            priorityMessages={caseTable.priorityMessages}
+            testTypeMessages={caseTable.testTypeMessages}
+            runCaseStatusMessages={caseTable.runCaseStatusMessages}
+            locale={locale}
+          />
+        </div>
       </div>
 
       {panel && (
