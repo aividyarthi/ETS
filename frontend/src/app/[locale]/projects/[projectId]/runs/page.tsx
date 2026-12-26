@@ -17,6 +17,9 @@ export default async function Page({ params }: { params: Promise<{ projectId: st
   const t = await getTranslations('Runs');
   const messages = {
     runList: t('run_list'),
+    progress: t('progress'),
+    passedOf: t.raw('passed_of'),
+    startedBy: t('started_by'),
     all: t('all'),
     status: t('status'),
     searchRuns: t('search_runs'),
@@ -61,12 +64,23 @@ export default async function Page({ params }: { params: Promise<{ projectId: st
     closed: rst('closed'),
   };
 
+  const rcst = await getTranslations('RunCaseStatus');
+  const testRunCaseStatusMessages = {
+    untested: rcst('untested'),
+    passed: rcst('passed'),
+    failed: rcst('failed'),
+    retest: rcst('retest'),
+    skipped: rcst('skipped'),
+    blocked: rcst('blocked'),
+  };
+
   return (
     <RunsPage
       projectId={projectId}
       locale={locale as LocaleCodeType}
       messages={messages}
       runStatusMessages={runStatusMessages}
+      testRunCaseStatusMessages={testRunCaseStatusMessages}
     />
   );
 }

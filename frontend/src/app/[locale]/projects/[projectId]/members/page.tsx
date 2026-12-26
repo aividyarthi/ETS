@@ -21,6 +21,7 @@ export default async function Page({ params }: { params: Promise<{ projectId: st
     email: t('email'),
     username: t('username'),
     role: t('role'),
+    lastSignIn: t('last_sign_in'),
     manager: t('manager'),
     developer: t('developer'),
     reporter: t('reporter'),

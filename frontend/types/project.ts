@@ -35,6 +35,15 @@ export type ProjectDialogMessages = {
 
 export type ProjectsMessages = {
   projectList: string;
+  projects: string;
+  folders: string;
+  testCases: string;
+  testRuns: string;
+  openRuns: string;
+  openCount: string;
+  passRate: string;
+  ofCases: string;
+  people: string;
   newProject: string;
   id: string;
   publicity: string;

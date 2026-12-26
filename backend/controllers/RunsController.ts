@@ -34,6 +34,7 @@ import * as service from '../services/runs.js';
 import { loadRunList, runListXlsx } from '../services/runList.js';
 import { loadRunReport, runReportHtml, runReportXlsx } from '../services/runReport.js';
 import * as signOffs from '../services/runSignOffs.js';
+import { runStats, type RunStats } from '../services/stats.js';
 import type { CaseWithTags } from './CasesController.js';
 import type { RunCaseRow } from './RunCasesController.js';
 
@@ -348,6 +349,13 @@ export class RunsController extends Controller {
   @Security('jwt', ['visible:projectId'])
   public async listRuns(@Query() projectId: Id): Promise<RunRow[]> {
     return guard(INTERNAL, () => Run.findAll({ where: { projectId } }));
+  }
+
+  /** Each live run's results by status number, counted as its report does, and who started it. */
+  @Get('stats')
+  @Security('jwt', ['visible:projectId'])
+  public async runStats(@Query() projectId: Id): Promise<RunStats[]> {
+    return guard(INTERNAL, () => runStats(projectId));
   }
 
   @Get('{runId}')

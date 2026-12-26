@@ -18,6 +18,7 @@ export type SettingsMessages = {
   archiveQuestion: string;
   archiveExplained: string;
   tagManagement: string;
+  tagCases: string;
   tagName: string;
   addTag: string;
   noTagsAvailable: string;

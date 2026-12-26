@@ -13,6 +13,9 @@ import { Link } from '@/src/i18n/routing';
 import { filterProjects, type ProjectSort } from '@/utils/filterProjects';
 import { fetchProjects, fetchArchivedProjects, createProject, restoreProject } from '@/utils/projectsControl';
 import { LocaleCodeType } from '@/types/locale';
+import { passRate } from '@/utils/passRate';
+import { fetchProjectStats } from '@/utils/statsControl';
+import type { ProjectStats } from '@/types/stats';
 import { logError } from '@/utils/errorHandler';
 
 const VIEW_KEY = 'emts-projects-view';
@@ -44,6 +47,26 @@ export default function ProjectsPage({ messages, projectDialogMessages, locale }
   useEffect(() => {
     load();
   }, [load]);
+
+  // undefined: not there yet or failed, and then no number shows
+  const [stats, setStats] = useState<Map<number, ProjectStats>>();
+  useEffect(() => {
+    if (!context.isSignedIn() || projects.length === 0) return;
+    let isStale = false;
+    fetchProjectStats(context.token.access_token).then(
+      (answer) => !isStale && setStats(answer),
+      (error: unknown) => {
+        if (isStale) return;
+        setStats(undefined);
+        logError('Error fetching project numbers', error);
+      }
+    );
+    return () => {
+      isStale = true;
+    };
+  }, [context, projects]);
+  const sum = (field: 'cases' | 'passedCases' | 'openRuns') =>
+    Array.from(stats?.values() ?? []).reduce((total, row) => total + row[field], 0);
 
   const onRestore = async (projectId: number) => {
     try {
@@ -90,28 +113,56 @@ export default function ProjectsPage({ messages, projectDialogMessages, locale }
 
   return (
     <div className="mx-auto w-full max-w-7xl grow px-6 pt-6 pb-10">
-      <Card shadow="none" className="mb-8 border border-divider">
-        <CardBody className="flex-row flex-wrap items-center gap-4 p-5">
-          <UserAvatar size={48} username={user?.username} avatarPath={user?.avatarPath} />
-          <div className="min-w-0 grow wrap-anywhere">
-            <p className="text-lg font-semibold">
-              {messages.welcome}
-              {user?.username && `, ${user.username}`}
-            </p>
-            <p className="text-sm text-default-500">{user?.email}</p>
-          </div>
-          <Button
-            as={Link}
-            href="/account/settings"
-            locale={locale}
-            variant="flat"
-            size="sm"
-            startContent={<Settings size={16} />}
-          >
-            {messages.profileSettings}
-          </Button>
-        </CardBody>
-      </Card>
+      <div className="mb-8 grid gap-4 lg:grid-cols-2">
+        <Card shadow="none" className="border border-divider">
+          <CardBody className="flex-row flex-wrap items-center gap-4 p-5">
+            <UserAvatar size={48} username={user?.username} avatarPath={user?.avatarPath} />
+            <div className="min-w-0 grow wrap-anywhere">
+              <p className="text-lg font-semibold">
+                {messages.welcome}
+                {user?.username && `, ${user.username}`}
+              </p>
+              <p className="text-sm text-default-500">{user?.email}</p>
+            </div>
+            <Button
+              as={Link}
+              href="/account/settings"
+              locale={locale}
+              variant="flat"
+              size="sm"
+              startContent={<Settings size={16} />}
+            >
+              {messages.profileSettings}
+            </Button>
+          </CardBody>
+        </Card>
+        {stats && (
+          <Card shadow="none" className="border border-divider">
+            <CardBody as="dl" className="grid grid-cols-2 content-center gap-4 p-5 text-center sm:grid-cols-4">
+              {[
+                { label: messages.projects, value: stats.size },
+                { label: messages.testCases, value: sum('cases') },
+                { label: messages.openRuns, value: sum('openRuns') },
+                {
+                  label: messages.passRate,
+                  value: passRate(sum('passedCases'), sum('cases')),
+                  title: messages.ofCases
+                    .replace('{passed}', String(sum('passedCases')))
+                    .replace('{total}', String(sum('cases'))),
+                },
+              ].map(({ label, value, title }) => (
+                <div key={label} className="flex flex-col">
+                  <dt className="text-sm text-default-500">
+                    {label}
+                    {title && <span className="block text-xs">{title}</span>}
+                  </dt>
+                  <dd className="order-first text-2xl font-semibold">{value}</dd>
+                </div>
+              ))}
+            </CardBody>
+          </Card>
+        )}
+      </div>
 
       <PageHeader
         title={messages.projectList}
@@ -202,7 +253,7 @@ export default function ProjectsPage({ messages, projectDialogMessages, locale }
       ) : isList ? (
         <ProjectsTable projects={shown} messages={messages} locale={locale} />
       ) : (
-        <ProjectCards projects={shown} messages={messages} locale={locale} />
+        <ProjectCards projects={shown} stats={stats} messages={messages} locale={locale} />
       )}
 
       <ProjectDialog

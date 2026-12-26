@@ -224,14 +224,17 @@ export function folderPath(
   return path;
 }
 
-/** Each case's status in the newest live run where it has a result other than untested. */
+/** SQL: each case's status in the newest live run where it has a result other than untested; `which` picks the run cases (rc). */
+export const lastResultSql = (which: string) =>
+  `SELECT DISTINCT ON (rc."caseId") rc."caseId", rc.status, r.id AS "runId", r.name AS "runName", r."createdAt" AS "runCreatedAt"
+     FROM "runCases" rc JOIN runs r ON r.id = rc."runId"
+     WHERE ${which} AND rc.status <> 0 AND rc."deletedAt" IS NULL AND r."deletedAt" IS NULL
+     ORDER BY rc."caseId", r."createdAt" DESC, r.id DESC`;
+
 async function lastResults(caseIds: number[]): Promise<Map<number, LastResult>> {
   if (caseIds.length === 0) return new Map();
   const rows = await sequelize.query<LastResult & { caseId: number }>(
-    `SELECT DISTINCT ON (rc."caseId") rc."caseId", rc.status, r.id AS "runId", r.name AS "runName", r."createdAt" AS "runCreatedAt"
-     FROM "runCases" rc JOIN runs r ON r.id = rc."runId"
-     WHERE rc."caseId" IN (:caseIds) AND rc.status <> 0 AND rc."deletedAt" IS NULL AND r."deletedAt" IS NULL
-     ORDER BY rc."caseId", r."createdAt" DESC, r.id DESC`,
+    lastResultSql('rc."caseId" IN (:caseIds)'),
     { replacements: { caseIds }, type: QueryTypes.SELECT }
   );
   return new Map(rows.map(({ caseId, ...last }) => [caseId, last]));

@@ -1,10 +1,12 @@
 import { useContext, useEffect, useState } from 'react';
-import { addToast, Button, Card, CardBody, Input, Popover, PopoverContent, PopoverTrigger } from '@heroui/react';
+import { addToast, Button, Card, CardBody, Chip, Input, Popover, PopoverContent, PopoverTrigger } from '@heroui/react';
 import { Check, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { SettingsMessages } from '@/types/settings';
 import { TagType } from '@/types/tag';
 import { TokenContext } from '@/utils/TokenProvider';
 import { createTag, deleteTag, fetchTags, updateTag } from '@/utils/tagsControls';
+import type { TagStats } from '@/types/stats';
+import { fetchTagStats } from '@/utils/statsControl';
 import { logError } from '@/utils/errorHandler';
 
 type ProjectTagsManagerProps = {
@@ -42,6 +44,14 @@ export default function ProjectTagsManager({ projectId, messages }: ProjectTagsM
 
     fetchDataEffect();
   }, [context, projectId]);
+
+  const [stats, setStats] = useState<Map<number, TagStats>>();
+  useEffect(() => {
+    if (!context.isSignedIn() || tags.length === 0) return;
+    fetchTagStats(context.token.access_token, Number(projectId)).then(setStats, (error: unknown) =>
+      logError('Error fetching tag numbers', error)
+    );
+  }, [context, projectId, tags.length]);
 
   const validateName = (name: string, messages: SettingsMessages) => {
     const trimmedName = name.trim();
@@ -230,6 +240,11 @@ export default function ProjectTagsManager({ projectId, messages }: ProjectTagsM
                 <>
                   <div className="flex min-w-0 items-center gap-3">
                     <span className="font-medium wrap-anywhere">{tag.name}</span>
+                    {stats?.has(tag.id) && (
+                      <Chip size="sm" variant="flat" className="shrink-0">
+                        {messages.tagCases.replace('{count}', String(stats.get(tag.id)?.cases))}
+                      </Chip>
+                    )}
                   </div>
                   <div className="flex gap-2 transition-opacity group-hover:opacity-100">
                     <Button

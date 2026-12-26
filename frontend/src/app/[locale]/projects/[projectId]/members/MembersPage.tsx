@@ -12,6 +12,8 @@ import { MembersMessages } from '@/types/member';
 import { TokenContext } from '@/utils/TokenProvider';
 import DeleteConfirmDialog from '@/components/DeleteConfirmDialog';
 import PageHeader from '@/components/PageHeader';
+import type { LastSignIn } from '@/types/stats';
+import { fetchLastSignIns } from '@/utils/statsControl';
 import { logError } from '@/utils/errorHandler';
 
 type Props = {
@@ -40,6 +42,22 @@ export default function MembersPage({ projectId, messages }: Props) {
 
     fetchDataEffect();
   }, [context, projectId]);
+
+  const canManage = context.isProjectManager(Number(projectId));
+  const [lastSignIns, setLastSignIns] = useState<Map<number, LastSignIn>>();
+  useEffect(() => {
+    if (!canManage) return;
+    let isStale = false;
+    // someone just added is not in the old answer, and would read as "never signed in"
+    setLastSignIns(undefined);
+    fetchLastSignIns(context.token.access_token, Number(projectId)).then(
+      (answer) => !isStale && setLastSignIns(answer),
+      (error: unknown) => logError('Error fetching last sign-ins', error)
+    );
+    return () => {
+      isStale = true;
+    };
+  }, [context, projectId, canManage, members.length]);
 
   const showActionFailed = (what: string, error: unknown) => {
     logError(what, error);
@@ -125,7 +143,6 @@ export default function MembersPage({ projectId, messages }: Props) {
   const [text, setText] = useState('');
   const [tab, setTab] = useState('all');
   const counts = roleCounts(members);
-  const canManage = context.isProjectManager(Number(projectId));
 
   return (
     <div className="mx-auto w-full max-w-5xl grow px-6 pt-6 pb-10">
@@ -174,6 +191,7 @@ export default function MembersPage({ projectId, messages }: Props) {
       <MembersTable
         members={filterMembers(members, text, tab === 'all' ? null : Number(tab))}
         isDisabled={!canManage}
+        lastSignIns={lastSignIns}
         onChangeRole={handleChangeRole}
         onDeleteMember={onDeleteClick}
         messages={messages}

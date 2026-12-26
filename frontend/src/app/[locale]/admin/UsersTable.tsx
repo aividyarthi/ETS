@@ -15,14 +15,18 @@ import {
   Chip,
 } from '@heroui/react';
 import { ChevronDown, MoreVertical } from 'lucide-react';
+import dayjs from 'dayjs';
 import { isValidAccessUntil } from '../account/validate';
 import { UserType, AdminMessages } from '@/types/user';
+import type { LastSignIn } from '@/types/stats';
 import { AUDITOR_ROLE, roles } from '@/config/selection';
 import { tableLook } from '@/components/tableLook';
 import UserAvatar from '@/components/UserAvatar';
 
 type Props = {
   users: UserType[];
+  /** Undefined while unknown: the cells are then empty, not "never". */
+  lastSignIns?: Map<number, LastSignIn>;
   myself: UserType | null;
   onChangeRole: (userEdit: UserType, role: number) => void;
   openResetDialog: (user: UserType) => void;
@@ -33,6 +37,7 @@ type Props = {
 
 export default function UsersTable({
   users,
+  lastSignIns,
   myself,
   onChangeRole,
   openResetDialog,
@@ -47,6 +52,7 @@ export default function UsersTable({
     { name: messages.username, uid: 'username', sortable: true },
     { name: messages.role, uid: 'role', sortable: true },
     { name: messages.status, uid: 'status', sortable: false },
+    { name: messages.lastSignIn, uid: 'lastSignIn', sortable: false },
     { name: '', uid: 'actions', sortable: false },
   ];
 
@@ -64,6 +70,9 @@ export default function UsersTable({
       return sortDescriptor.direction === 'descending' ? -cmp : cmp;
     });
   }, [sortDescriptor, users]);
+
+  // new objects: the table keeps the drawn row of an object it has seen
+  const rows = useMemo(() => sortedItems.map((user) => ({ ...user, lastSignIns })), [sortedItems, lastSignIns]);
 
   const isMyself = (myself: UserType | null, user: UserType) => {
     if (myself && myself.id === user.id) {
@@ -130,6 +139,12 @@ export default function UsersTable({
             {user.isActive !== false && user.accessUntil && messages.until.replace('{date}', user.accessUntil)}
           </div>
         );
+      case 'lastSignIn': {
+        const at = lastSignIns?.get(user.id as number)?.at;
+        return (
+          <span className="whitespace-nowrap">{at ? dayjs(at).format('YYYY/MM/DD HH:mm') : lastSignIns && '-'}</span>
+        );
+      }
       case 'actions':
         return (
           !isMyself(myself, user) && (
@@ -185,7 +200,7 @@ export default function UsersTable({
             </TableColumn>
           )}
         </TableHeader>
-        <TableBody emptyContent={messages.noUsersFound} items={sortedItems}>
+        <TableBody emptyContent={messages.noUsersFound} items={rows}>
           {(item) => (
             <TableRow key={item.id}>
               {(columnKey) => <TableCell>{renderCell(item, columnKey as string)}</TableCell>}

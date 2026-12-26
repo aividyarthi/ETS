@@ -8,6 +8,7 @@ import { Folder, Project, type User } from '../models/index.js';
 import { inWrite } from '../services/context.js';
 import * as service from '../services/projects.js';
 import type { ProjectFields } from '../services/projects.js';
+import { projectStats, type ProjectStats } from '../services/stats.js';
 import type { FolderRow } from './FoldersController.js';
 
 /** A row of the projects table. */
@@ -58,6 +59,13 @@ export class ProjectsController extends Controller {
       if (onlyUserProjects === 'true') return Project.findAll({ where: { userId } });
       return service.visibleProjects(user);
     });
+  }
+
+  /** The numbers beside the projects of the plain list: live cases, those whose last result is passed, runs and people. */
+  @Get('stats')
+  @Security('jwt')
+  public async projectStats(@Request() req: express.Request): Promise<ProjectStats[]> {
+    return guard(INTERNAL, () => projectStats(req.user as User));
   }
 
   @Get('{projectId}')

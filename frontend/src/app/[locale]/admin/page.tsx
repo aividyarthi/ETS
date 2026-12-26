@@ -42,6 +42,7 @@ export default async function Page({ params }: PageType) {
     addUser: t('add_user'),
     name: t('name'),
     status: t('status'),
+    lastSignIn: t('last_sign_in'),
     active: t('active'),
     deactivated: t('deactivated'),
     deactivate: t('deactivate'),

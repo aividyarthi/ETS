@@ -10,6 +10,8 @@ export type HomeMessages = {
   folders: string;
   testCases: string;
   testRuns: string;
+  passRate: string;
+  ofCases: string;
   progress: string;
   testClassification: string;
   byType: string;
@@ -40,6 +42,8 @@ export default async function Page({ params }: { params: Promise<{ projectId: st
     folders: t('Folders'),
     testCases: t('test_cases'),
     testRuns: t('test_runs'),
+    passRate: t('pass_rate'),
+    ofCases: t.raw('of_cases'),
     progress: t('progress'),
     testClassification: t('test_classification'),
     byType: t('by_type'),
