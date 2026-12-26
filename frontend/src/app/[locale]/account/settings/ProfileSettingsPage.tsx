@@ -1,13 +1,15 @@
 'use client';
 import { useState, useContext, useRef } from 'react';
-import { Button, Input, Card, CardHeader, CardBody, addToast, CardFooter, Select, SelectItem } from '@heroui/react';
-import { Globe } from 'lucide-react';
+import { Button, Input, addToast, Select, SelectItem } from '@heroui/react';
 import { isValidPassword } from '../validate';
 import AssistantKeys, { type AssistantKeysMessages } from './AssistantKeys';
 import { TokenContext } from '@/utils/TokenProvider';
 import { updateUsername, updatePassword, uploadAvatar, deleteAvatar, updateLocale } from '@/utils/usersControl';
 import { LocaleCodeType } from '@/types/locale';
 import { logError } from '@/utils/errorHandler';
+import PageHeader from '@/components/PageHeader';
+import PasswordInput from '@/components/PasswordInput';
+import SectionCard from '@/components/SectionCard';
 import UserAvatar from '@/components/UserAvatar';
 import { useRouter, usePathname } from '@/src/i18n/routing';
 import { locales } from '@/config/selection';
@@ -15,7 +17,9 @@ import { LocaleType } from '@/types/locale';
 
 type ProfileSettingsPageMessages = {
   profileSettings: string;
-  changeUsername: string;
+  profileInformation: string;
+  email: string;
+  showPassword: string;
   newUsername: string;
   updateUsername: string;
   usernameUpdated: string;
@@ -308,94 +312,118 @@ export default function ProfileSettingsPage({ messages, keysMessages, locale: de
   const isAuditor = context.isAuditor();
 
   return (
-    <div className="container mx-auto max-w-xl pt-6 px-6 grow">
-      <h1 className="text-2xl font-bold mb-6">{messages.profileSettings}</h1>
+    <div className="mx-auto w-full max-w-4xl grow px-6 pt-6 pb-10">
+      <PageHeader title={messages.profileSettings} />
 
-      {!isAuditor && (
-        <>
-          {/* Change Username */}
-          <Card id="profile" className="mb-6 scroll-mt-20">
-            <CardHeader>
-              <h2 className="text-large font-semibold">{messages.changeUsername}</h2>
-            </CardHeader>
-            <CardBody>
-              <form>
-                <div className="space-y-4">
-                  <Input
-                    size="sm"
-                    autoComplete="username"
-                    label={messages.newUsername}
-                    placeholder={context.token?.user?.username || ''}
-                    value={username}
-                    onChange={(e) => setUsername(e.target.value)}
+      <div className="flex flex-col gap-6">
+        {!isAuditor && (
+          <SectionCard id="profile" title={messages.profileInformation} className="scroll-mt-20">
+            <div className="grid gap-6 md:grid-cols-2">
+              <div className="flex flex-wrap items-center gap-4 rounded-lg border border-dashed border-default-300 p-4">
+                <UserAvatar
+                  size={96}
+                  username={context.token?.user?.username}
+                  avatarPath={context.token?.user?.avatarPath}
+                />
+                <div className="min-w-0">
+                  <h3 className="font-medium">{messages.changeAvatar}</h3>
+                  <p className="mb-3 text-sm text-default-500">{messages.maxFileSize5mb}</p>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/*"
+                    onChange={handleAvatarUpload}
+                    className="hidden"
                   />
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      size="sm"
+                      color="primary"
+                      onPress={() => fileInputRef.current?.click()}
+                      isLoading={isUploadingAvatar}
+                    >
+                      {messages.uploadAvatar}
+                    </Button>
+                    {context.token?.user?.avatarPath && (
+                      <Button
+                        size="sm"
+                        color="danger"
+                        variant="light"
+                        onPress={handleAvatarRemove}
+                        isLoading={isUploadingAvatar}
+                      >
+                        {messages.removeAvatar}
+                      </Button>
+                    )}
+                  </div>
                 </div>
+              </div>
+              <form className="flex flex-col gap-3" onSubmit={(e) => e.preventDefault()}>
+                <Input size="sm" isReadOnly label={messages.email} value={context.token?.user?.email ?? ''} />
+                <Input
+                  size="sm"
+                  autoComplete="username"
+                  label={messages.newUsername}
+                  placeholder={context.token?.user?.username || ''}
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                />
+                <Button
+                  className="self-end"
+                  color="primary"
+                  onPress={handleUsernameUpdate}
+                  isLoading={isUpdatingUsername}
+                  isDisabled={!username.trim()}
+                  size="sm"
+                >
+                  {messages.updateUsername}
+                </Button>
               </form>
-            </CardBody>
-            <CardFooter className="flex justify-end">
-              <Button
-                color="primary"
-                onPress={handleUsernameUpdate}
-                isLoading={isUpdatingUsername}
-                isDisabled={!username.trim()}
-                size="sm"
-              >
-                {messages.updateUsername}
-              </Button>
-            </CardFooter>
-          </Card>
-        </>
-      )}
-
-      {/* Change Password */}
-      <Card id="password" className="mb-6 scroll-mt-20">
-        <CardHeader>
-          <h2 className="text-large font-semibold">{messages.changePassword}</h2>
-        </CardHeader>
-        <CardBody>
-          <form>
-            {/* pt-4: Tailwind 3's space-y put this gap after the hidden field; Tailwind 4's doesn't */}
-            <div className="space-y-4 pt-4">
-              {/* hidden username field for accessibility */}
-              <input
-                type="text"
-                name="username"
-                autoComplete="username"
-                value={context.token?.user?.username || ''}
-                style={{ display: 'none' }}
-                tabIndex={-1}
-                readOnly
-              />
-              <Input
-                size="sm"
-                type="password"
-                autoComplete="current-password"
-                label={messages.currentPassword}
-                value={currentPassword}
-                onChange={(e) => setCurrentPassword(e.target.value)}
-              />
-              <Input
-                size="sm"
-                type="password"
-                autoComplete="new-password"
-                label={messages.newPassword}
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-              />
-              <Input
-                size="sm"
-                type="password"
-                autoComplete="new-password"
-                label={messages.confirmNewPassword}
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-              />
             </div>
+          </SectionCard>
+        )}
+
+        <SectionCard id="password" title={messages.changePassword} className="scroll-mt-20">
+          <form className="grid gap-3 md:grid-cols-2" onSubmit={(e) => e.preventDefault()}>
+            {/* hidden username field for accessibility */}
+            <input
+              type="text"
+              name="username"
+              autoComplete="username"
+              value={context.token?.user?.username || ''}
+              style={{ display: 'none' }}
+              tabIndex={-1}
+              readOnly
+            />
+            <PasswordInput
+              size="sm"
+              className="md:col-span-2 md:w-1/2 md:pe-1.5"
+              showLabel={messages.showPassword}
+              autoComplete="current-password"
+              label={messages.currentPassword}
+              value={currentPassword}
+              onChange={(e) => setCurrentPassword(e.target.value)}
+            />
+            <PasswordInput
+              size="sm"
+              showLabel={messages.showPassword}
+              autoComplete="new-password"
+              label={messages.newPassword}
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+            />
+            <PasswordInput
+              size="sm"
+              showLabel={messages.showPassword}
+              autoComplete="new-password"
+              label={messages.confirmNewPassword}
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+            />
           </form>
-        </CardBody>
-        <CardFooter className="flex justify-end">
           <Button
             size="sm"
+            className="self-end"
             color="primary"
             onPress={handlePasswordUpdate}
             isLoading={isUpdatingPassword}
@@ -403,40 +431,28 @@ export default function ProfileSettingsPage({ messages, keysMessages, locale: de
           >
             {messages.updatePassword}
           </Button>
-        </CardFooter>
-      </Card>
+        </SectionCard>
 
-      {!isAuditor && (
-        <>
-          {/* Change Locale */}
-          <Card id="language" className="mb-6 scroll-mt-20">
-            <CardHeader>
-              <Globe size={16} />
-              <h2 className="text-large font-semibold ml-2">{messages.changeLocale}</h2>
-            </CardHeader>
-            <CardBody>
-              <form>
-                <div className="space-y-4">
-                  <Select<LocaleType>
-                    fullWidth
-                    aria-label="change locale"
-                    selectedKeys={[locale]}
-                    disabledKeys={[locale]}
-                    onSelectionChange={(value) => {
-                      const selectedLocale = locales.find((locale) => locale.code === value.currentKey);
-                      if (!selectedLocale) return;
-                      setLocale(selectedLocale.code);
-                    }}
-                  >
-                    {locales.map((locale) => (
-                      <SelectItem key={locale.code}>{locale.name}</SelectItem>
-                    ))}
-                  </Select>
-                </div>
-              </form>
-            </CardBody>
-            <CardFooter className="flex justify-end">
+        {!isAuditor && (
+          <>
+            <SectionCard id="language" title={messages.changeLocale} className="scroll-mt-20">
+              <Select<LocaleType>
+                className="md:w-1/2"
+                aria-label="change locale"
+                selectedKeys={[locale]}
+                disabledKeys={[locale]}
+                onSelectionChange={(value) => {
+                  const selectedLocale = locales.find((locale) => locale.code === value.currentKey);
+                  if (!selectedLocale) return;
+                  setLocale(selectedLocale.code);
+                }}
+              >
+                {locales.map((locale) => (
+                  <SelectItem key={locale.code}>{locale.name}</SelectItem>
+                ))}
+              </Select>
               <Button
+                className="self-end"
                 color="primary"
                 onPress={handleLocaleUpdate}
                 isLoading={isUpdatingLocale}
@@ -445,63 +461,12 @@ export default function ProfileSettingsPage({ messages, keysMessages, locale: de
               >
                 {messages.updateLocale}
               </Button>
-            </CardFooter>
-          </Card>
+            </SectionCard>
 
-          {/* Change Avatar */}
-          <Card className="mb-6">
-            <CardHeader>
-              <h2 className="text-large font-semibold">{messages.changeAvatar}</h2>
-            </CardHeader>
-            <CardBody>
-              <form>
-                <div className="space-y-4">
-                  <div className="flex items-center gap-4">
-                    <UserAvatar
-                      size={96}
-                      username={context.token?.user?.username}
-                      avatarPath={context.token?.user?.avatarPath}
-                    />
-                    <div className="text-sm text-gray-500">{messages.maxFileSize5mb}</div>
-                  </div>
-                  <div className="flex gap-2">
-                    <input
-                      ref={fileInputRef}
-                      type="file"
-                      accept="image/*"
-                      onChange={handleAvatarUpload}
-                      className="hidden"
-                    />
-                  </div>
-                </div>
-              </form>
-            </CardBody>
-            <CardFooter className="flex justify-end">
-              {context.token?.user?.avatarPath && (
-                <Button
-                  size="sm"
-                  color="danger"
-                  className="me-2"
-                  onPress={handleAvatarRemove}
-                  isLoading={isUploadingAvatar}
-                >
-                  {messages.removeAvatar}
-                </Button>
-              )}
-              <Button
-                size="sm"
-                color="primary"
-                onPress={() => fileInputRef.current?.click()}
-                isLoading={isUploadingAvatar}
-              >
-                {messages.uploadAvatar}
-              </Button>
-            </CardFooter>
-          </Card>
-
-          <AssistantKeys messages={keysMessages} />
-        </>
-      )}
+            <AssistantKeys messages={keysMessages} />
+          </>
+        )}
+      </div>
     </div>
   );
 }

@@ -52,41 +52,43 @@ export default function AccountPage({ messages, locale }: Props) {
   return (
     <>
       {context.isSignedIn() && (
-        <div className="container mx-auto max-w-3xl pt-6 px-6 grow">
-          <div className="w-full p-3 flex items-center justify-between">
-            <Card className="w-full max-w-[600px]">
-              <CardHeader className="flex flex-wrap gap-3 justify-between">
-                <div className="flex min-w-0 gap-6">
-                  <UserAvatar
-                    size={48}
-                    username={context.token?.user?.username}
-                    avatarPath={context.token?.user?.avatarPath}
-                  />
-                  <div className="flex min-w-0 flex-col wrap-anywhere">
-                    <p className="text-xl font-bold">{context.token?.user?.username}</p>
-                    <p className="text-lg text-default-500">{context.token?.user?.email}</p>
-                  </div>
+        <div className="mx-auto w-full max-w-4xl grow px-6 pt-6 pb-10">
+          <Card shadow="none" className="mb-8 border border-divider">
+            <CardHeader className="flex flex-wrap justify-between gap-3 p-4">
+              <div className="flex min-w-0 items-center gap-4">
+                <UserAvatar
+                  size={48}
+                  username={context.token?.user?.username}
+                  avatarPath={context.token?.user?.avatarPath}
+                />
+                <div className="min-w-0 wrap-anywhere">
+                  <h1 className="text-xl font-bold">{context.token?.user?.username}</h1>
+                  <p className="text-default-500">{context.token?.user?.email}</p>
                 </div>
-                <Button
-                  as={Link}
-                  href="/account/settings"
-                  locale={locale}
-                  variant="flat"
-                  size="sm"
-                  startContent={<Settings size={16} />}
-                >
-                  {messages.profileSettings}
-                </Button>
-              </CardHeader>
-            </Card>
-          </div>
+              </div>
+              <Button
+                as={Link}
+                href="/account/settings"
+                locale={locale}
+                variant="flat"
+                size="sm"
+                startContent={<Settings size={16} />}
+              >
+                {messages.profileSettings}
+              </Button>
+            </CardHeader>
+          </Card>
 
-          <div className="w-full p-3">
-            <h3 className="font-bold mb-2">{messages.yourProjects}</h3>
+          <div>
+            <h2 className="mb-3 font-semibold">{messages.yourProjects}</h2>
             {myProjects.length > 0 ? (
               myProjects.map((myProject, myProjectsIndex) => {
                 return (
-                  <Card key={myProject.id} className={`w-full max-w-[600px] ${myProjectsIndex !== 0 ? 'mt-2' : ''}`}>
+                  <Card
+                    key={myProject.id}
+                    shadow="none"
+                    className={`border border-divider ${myProjectsIndex !== 0 ? 'mt-3' : ''}`}
+                  >
                     <CardHeader className="flex gap-6 pb-0">
                       <Link href={`/projects/${myProject.id}/home`} locale={locale} className={NextUiLinkClasses}>
                         {myProject.name}
@@ -97,8 +99,8 @@ export default function AccountPage({ messages, locale }: Props) {
                         </Chip>
                       )}
                     </CardHeader>
-                    <CardFooter className="justify-between pt-0">
-                      <p className="text-small text-default-500">{myProject.detail}</p>
+                    <CardFooter className="justify-between gap-3 pt-0">
+                      <p className="min-w-0 text-small text-default-500 wrap-anywhere">{myProject.detail}</p>
                       <PublicityChip
                         isPublic={myProject.isPublic}
                         publicText={messages.public}

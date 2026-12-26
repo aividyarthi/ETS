@@ -9,22 +9,22 @@ export default function MainTitle() {
     {
       title: t('oss_title'),
       detail: t('oss_detail'),
-      icon: <Scale size={24} color="#52e280" />,
+      icon: <Scale size={24} className="text-success" />,
     },
     {
       title: t('organize_title'),
       detail: t('organize_detail'),
-      icon: <Folder size={24} color="#52e280" />,
+      icon: <Folder size={24} className="text-success" />,
     },
     {
       title: t('usability_title'),
       detail: t('usability_detail'),
-      icon: <Check size={24} color="#52e280" />,
+      icon: <Check size={24} className="text-success" />,
     },
     {
       title: t('universal_title'),
       detail: t('universal_detail'),
-      icon: <Globe size={24} color="#52e280" />,
+      icon: <Globe size={24} className="text-success" />,
     },
   ];
 

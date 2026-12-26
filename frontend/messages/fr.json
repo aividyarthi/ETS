@@ -159,7 +159,8 @@
     "max_file_size_5mb": "Taille maximale : 5 Mo",
     "only_images_allowed": "Seuls les fichiers image sont acceptés",
     "current_password_incorrect": "Le mot de passe actuel est incorrect",
-    "update_error": "La mise à jour a échoué"
+    "update_error": "La mise à jour a échoué",
+    "profile_information": "Profile Information"
   },
   "AssistantKeys": {
     "title": "AI assistant keys",
@@ -191,7 +192,9 @@
     "revoke_confirm": "The assistant that uses this key stops working at once. This can't be undone.",
     "revoked": "Key revoked",
     "close": "Close",
-    "action_failed": "The action failed"
+    "action_failed": "The action failed",
+    "active": "Active",
+    "status": "Status"
   },
   "Health": {
     "health_check": "État du service",

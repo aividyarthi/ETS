@@ -12,6 +12,7 @@ export default async function Page({ params }: PageType) {
     currentPassword: t('current_password'),
     newPassword: t('new_password'),
     confirmNewPassword: t('confirm_new_password'),
+    showPassword: t('show_password'),
     submit: t('update_password'),
     currentPasswordIncorrect: t('current_password_incorrect'),
     updateError: t('update_error'),

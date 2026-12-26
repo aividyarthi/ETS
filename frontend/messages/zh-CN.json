@@ -159,7 +159,8 @@
     "max_file_size_5mb": "最大文件大小：5MB",
     "only_images_allowed": "仅允许上传图片文件",
     "current_password_incorrect": "当前密码不正确",
-    "update_error": "更新失败"
+    "update_error": "更新失败",
+    "profile_information": "Profile Information"
   },
   "AssistantKeys": {
     "title": "AI assistant keys",
@@ -191,7 +192,9 @@
     "revoke_confirm": "The assistant that uses this key stops working at once. This can't be undone.",
     "revoked": "Key revoked",
     "close": "Close",
-    "action_failed": "The action failed"
+    "action_failed": "The action failed",
+    "active": "Active",
+    "status": "Status"
   },
   "Health": {
     "health_check": "健康检查",
