@@ -198,7 +198,27 @@ const archiveProject = (jwt: string, projectId: number) =>
 const restoreProject = (jwt: string, projectId: number) =>
   send(jwt, 'POST', `/projects/${projectId}/restore`, 'Error restoring project:');
 
+/** The IDs of the projects the caller starred. */
+async function fetchStarred(jwt: string): Promise<number[]> {
+  const response = await fetch(`${apiServer}/projects/starred`, {
+    method: 'GET',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jwt}` },
+  });
+  if (!response.ok) throw new Error(`HTTP error! Status: ${response.status}`);
+  return response.json();
+}
+
+async function setStar(jwt: string, projectId: number, isStarred: boolean): Promise<void> {
+  const response = await fetch(`${apiServer}/projects/${projectId}/star`, {
+    method: isStarred ? 'PUT' : 'DELETE',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jwt}` },
+  });
+  if (!response.ok) throw new Error(`HTTP error! Status: ${response.status}`);
+}
+
 export {
+  fetchStarred,
+  setStar,
   fetchProject,
   fetchProjects,
   fetchMyProjects,

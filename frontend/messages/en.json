@@ -297,7 +297,9 @@
     "open_count": "{count} open",
     "pass_rate": "Pass rate",
     "of_cases": "{passed} of {total} cases",
-    "people": "People"
+    "people": "People",
+    "star": "Star",
+    "starred": "Starred"
   },
   "Project": {
     "project": "Project",

@@ -14,6 +14,7 @@ import dayjs from 'dayjs';
 import { Link, NextUiLinkClasses } from '@/src/i18n/routing';
 import { ProjectType, ProjectsMessages } from '@/types/project';
 import PublicityChip from '@/components/PublicityChip';
+import StarButton from '@/components/StarButton';
 import { tableLook } from '@/components/tableLook';
 import { LocaleCodeType } from '@/types/locale';
 
@@ -21,11 +22,14 @@ type Props = {
   projects: ProjectType[];
   messages: ProjectsMessages;
   locale: LocaleCodeType;
+  /** Undefined for an auditor and while unknown: there are then no stars. */
+  starred?: Set<number>;
+  onStar?: (projectId: number, isStarred: boolean) => void;
   /** Given for the archived projects: no links, when each was archived, and a Restore button. */
   onRestore?: (projectId: number) => void;
 };
 
-export default function ProjectsTable({ projects, messages, locale, onRestore }: Props) {
+export default function ProjectsTable({ projects, messages, locale, starred, onStar, onRestore }: Props) {
   const headerColumns = [
     { name: messages.id, uid: 'id', sortable: true },
     { name: messages.key, uid: 'key', sortable: true },
@@ -37,6 +41,7 @@ export default function ProjectsTable({ projects, messages, locale, onRestore }:
           { name: messages.restore, uid: 'actions', sortable: false },
         ]
       : [{ name: messages.lastUpdate, uid: 'updatedAt', sortable: true }]),
+    ...(starred ? [{ name: messages.starred, uid: 'star', sortable: false }] : []),
   ];
 
   const [sortDescriptor, setSortDescriptor] = useState<SortDescriptor>({
@@ -53,6 +58,12 @@ export default function ProjectsTable({ projects, messages, locale, onRestore }:
       return sortDescriptor.direction === 'descending' ? -cmp : cmp;
     });
   }, [sortDescriptor, projects]);
+
+  // new objects: the table keeps the drawn row of an object it has seen
+  const rows = useMemo(
+    () => sortedItems.map((project) => ({ ...project, isStarred: starred?.has(project.id) })),
+    [sortedItems, starred]
+  );
 
   const truncateText = (text: string, maxLength: number) => {
     return text.length > maxLength ? text.slice(0, maxLength) + '...' : text;
@@ -99,6 +110,14 @@ export default function ProjectsTable({ projects, messages, locale, onRestore }:
         case 'updatedAt':
         case 'deletedAt':
           return <span className="whitespace-nowrap">{dayjs(cellValue as number).format('YYYY/MM/DD HH:mm')}</span>;
+        case 'star':
+          return (
+            <StarButton
+              label={`${messages.star}: ${project.name}`}
+              isStarred={!!starred?.has(project.id)}
+              onChange={(isStarred) => onStar?.(project.id, isStarred)}
+            />
+          );
         case 'actions':
           return (
             <Button size="sm" variant="flat" onPress={() => onRestore?.(project.id)}>
@@ -109,12 +128,14 @@ export default function ProjectsTable({ projects, messages, locale, onRestore }:
           return cellValue as string;
       }
     },
-    [locale, messages.archived, messages.private, messages.public, messages.restore, onRestore]
+    [locale, messages, onRestore, onStar, starred]
   );
 
   return (
     <>
       <Table
+        // the number of columns can't change in a drawn table
+        key={String(!!starred)}
         isCompact
         aria-label={onRestore ? messages.archived : 'Projects table'}
         classNames={tableLook}
@@ -132,7 +153,7 @@ export default function ProjectsTable({ projects, messages, locale, onRestore }:
             </TableColumn>
           )}
         </TableHeader>
-        <TableBody emptyContent={messages.noProjectsFound} items={sortedItems}>
+        <TableBody emptyContent={messages.noProjectsFound} items={rows}>
           {(item) => (
             <TableRow key={item.id}>
               {(columnKey) => <TableCell>{renderCell(item, columnKey as string)}</TableCell>}

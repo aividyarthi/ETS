@@ -11,7 +11,14 @@ import ProjectDialog from '@/components/ProjectDialog';
 import UserAvatar from '@/components/UserAvatar';
 import { Link } from '@/src/i18n/routing';
 import { filterProjects, type ProjectSort } from '@/utils/filterProjects';
-import { fetchProjects, fetchArchivedProjects, createProject, restoreProject } from '@/utils/projectsControl';
+import {
+  fetchProjects,
+  fetchArchivedProjects,
+  fetchStarred,
+  createProject,
+  restoreProject,
+  setStar,
+} from '@/utils/projectsControl';
 import { LocaleCodeType } from '@/types/locale';
 import { passRate } from '@/utils/passRate';
 import { fetchProjectStats } from '@/utils/statsControl';
@@ -68,6 +75,37 @@ export default function ProjectsPage({ messages, projectDialogMessages, locale }
   const sum = (field: 'cases' | 'passedCases' | 'openRuns') =>
     Array.from(stats?.values() ?? []).reduce((total, row) => total + row[field], 0);
 
+  // undefined: an auditor, not there yet or failed, and then there are no stars
+  const [starred, setStarred] = useState<Set<number>>();
+  useEffect(() => {
+    if (!context.isSignedIn() || context.isAuditor()) return;
+    let isStale = false;
+    fetchStarred(context.token.access_token).then(
+      (ids) => !isStale && setStarred(new Set(ids)),
+      (error: unknown) => logError('Error fetching starred projects', error)
+    );
+    return () => {
+      isStale = true;
+    };
+  }, [context]);
+  const showStar = (projectId: number, isStarred: boolean) =>
+    setStarred((old) => {
+      const next = new Set(old);
+      if (isStarred) next.add(projectId);
+      else next.delete(projectId);
+      return next;
+    });
+  const onStar = async (projectId: number, isStarred: boolean) => {
+    showStar(projectId, isStarred);
+    try {
+      await setStar(context.token.access_token, projectId, isStarred);
+    } catch (error: unknown) {
+      logError('Error changing a star', error);
+      showStar(projectId, !isStarred);
+      addToast({ title: 'Error', color: 'danger', description: context.toastMessages.actionFailed });
+    }
+  };
+
   const onRestore = async (projectId: number) => {
     try {
       await restoreProject(context.token.access_token, projectId);
@@ -80,7 +118,7 @@ export default function ProjectsPage({ messages, projectDialogMessages, locale }
   };
 
   const [text, setText] = useState('');
-  const [tab, setTab] = useState<'all' | 'private' | 'public' | 'archived'>('all');
+  const [tab, setTab] = useState<'all' | 'private' | 'public' | 'starred' | 'archived'>('all');
   const [sort, setSort] = useState<ProjectSort>('updated');
   const [isList, setIsList] = useState(false);
   // read after the first render, which must match the server's
@@ -94,7 +132,12 @@ export default function ProjectsPage({ messages, projectDialogMessages, locale }
   const shown =
     show === 'archived'
       ? filterProjects(archivedProjects, { text, show: 'all', sort })
-      : filterProjects(projects, { text, show, sort });
+      : show === 'starred'
+        ? filterProjects(
+            projects.filter((project) => starred?.has(project.id)),
+            { text, show: 'all', sort }
+          )
+        : filterProjects(projects, { text, show, sort });
   const user = context.token?.user;
 
   // project dialog
@@ -207,6 +250,7 @@ export default function ProjectsPage({ messages, projectDialogMessages, locale }
           <Tab key="all" title={messages.all} />
           <Tab key="private" title={messages.private} />
           <Tab key="public" title={messages.public} />
+          {starred && <Tab key="starred" title={messages.starred} />}
           {archivedProjects.length > 0 && <Tab key="archived" title={messages.archived} />}
         </Tabs>
         {show !== 'archived' && (
@@ -251,9 +295,16 @@ export default function ProjectsPage({ messages, projectDialogMessages, locale }
       {show === 'archived' ? (
         <ProjectsTable key="archived" projects={shown} messages={messages} locale={locale} onRestore={onRestore} />
       ) : isList ? (
-        <ProjectsTable projects={shown} messages={messages} locale={locale} />
+        <ProjectsTable projects={shown} starred={starred} onStar={onStar} messages={messages} locale={locale} />
       ) : (
-        <ProjectCards projects={shown} stats={stats} messages={messages} locale={locale} />
+        <ProjectCards
+          projects={shown}
+          stats={stats}
+          starred={starred}
+          onStar={onStar}
+          messages={messages}
+          locale={locale}
+        />
       )}
 
       <ProjectDialog
