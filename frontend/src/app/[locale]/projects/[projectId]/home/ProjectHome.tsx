@@ -59,6 +59,7 @@ export function ProjectHome({
   const { theme } = useTheme();
   const [project, setProject] = useState<ProjectType>({
     id: 0,
+    key: '',
     name: '',
     detail: '',
     isPublic: false,
@@ -121,6 +122,11 @@ export function ProjectHome({
   return (
     <div className="container mx-auto max-w-5xl pt-6 px-6 grow">
       <h1 className={title({ size: 'sm' })}>{project.name}</h1>
+      {project.key && (
+        <Chip variant="flat" className="ms-3">
+          {project.key}
+        </Chip>
+      )}
       <div className="mt-4">
         <Chip variant="flat" startContent={<Folder size={16} />} className="px-3">
           {folderNum} {messages.folders}

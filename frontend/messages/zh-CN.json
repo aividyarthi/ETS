@@ -42,6 +42,10 @@
   "ProjectDialog": {
     "project": "项目",
     "project_name": "项目名称",
+    "project_key": "Project Key",
+    "key_hint": "2-3 letters or digits, like HC, PBX or CRM",
+    "key_rule": "Project key must be 2-3 letters or digits, starting with a letter",
+    "key_locked": "The key can't be changed once the project has cases, plans or runs",
     "project_detail": "项目详情",
     "public": "公开",
     "private": "私有",
@@ -243,6 +247,7 @@
     "project_list": "项目列表",
     "new_project": "新建项目",
     "id": "ID",
+    "key": "Key",
     "publicity": "公开性",
     "public": "公开",
     "private": "私有",
@@ -751,6 +756,7 @@
   "Settings": {
     "project_management": "项目管理",
     "project_name": "项目名称",
+    "project_key": "Project Key",
     "project_detail": "项目详情",
     "project_owner": "项目所有者",
     "edit_project": "编辑项目",

@@ -20,6 +20,7 @@ export default async function Page({ params }: { params: Promise<{ projectId: st
   const messages: SettingsMessages = {
     projectManagement: t('project_management'),
     projectName: t('project_name'),
+    projectKey: t('project_key'),
     projectDetail: t('project_detail'),
     projectOwner: t('project_owner'),
     editProject: t('edit_project'),
@@ -52,6 +53,10 @@ export default async function Page({ params }: { params: Promise<{ projectId: st
   const projectDialogMessages: ProjectDialogMessages = {
     project: pt('project'),
     projectName: pt('project_name'),
+    projectKey: pt('project_key'),
+    keyHint: pt('key_hint'),
+    keyRule: pt('key_rule'),
+    keyLocked: pt('key_locked'),
     projectDetail: pt('project_detail'),
     public: pt('public'),
     private: pt('private'),

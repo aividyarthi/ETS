@@ -1,13 +1,14 @@
-import { Op, type Transaction } from 'sequelize';
+import { Op, UniqueConstraintError, type Transaction } from 'sequelize';
 import { auditorProjectIds, isAuditor } from '../auth/access.js';
 import { sequelize } from '../db.js';
 import { HttpError } from '../http/errors.js';
-import { Member, Project, type User } from '../models/index.js';
+import { Case, Folder, Member, Plan, Project, Run, type User } from '../models/index.js';
 import { record, recordChanges, snapshot } from './audit.js';
 import type { WriteContext } from './context.js';
 
 export interface ProjectFields {
   name?: string | null;
+  key?: string | null;
   detail?: string | null;
   isPublic?: boolean | null;
 }
@@ -24,12 +25,46 @@ export async function visibleProjects(user: User): Promise<Project[]> {
   });
 }
 
+function projectKey(value: unknown): string {
+  const key = typeof value === 'string' ? value.trim() : '';
+  // checked before the capitals: 'ß' would become 'SS'
+  if (!/^[a-z][a-z0-9]{1,2}$/i.test(key)) {
+    throw new HttpError(400, { error: 'Project key must be 2-3 letters or digits, starting with a letter' });
+  }
+  return key.toUpperCase();
+}
+
+/** The unique index decides, so two people can't take a key at the same moment. */
+async function keyIsFree<T>(key: string, write: Promise<T>): Promise<T> {
+  try {
+    return await write;
+  } catch (err) {
+    if (err instanceof UniqueConstraintError) throw new HttpError(409, { error: `${key} is already used` });
+    throw err;
+  }
+}
+
+/** The key is part of the IDs people quote, so it stays once the project had a case, plan or run, deleted or not. */
+export async function isKeyLocked(projectId: number, transaction?: Transaction): Promise<boolean> {
+  const any = { where: { projectId }, attributes: ['id'], paranoid: false, transaction };
+  const inProject = { model: Folder, where: { projectId }, attributes: [], paranoid: false };
+  return Boolean(
+    (await Plan.findOne(any)) ||
+      (await Run.findOne(any)) ||
+      (await Case.findOne({ include: [inProject], attributes: ['id'], paranoid: false, transaction }))
+  );
+}
+
 // name and isPublic are cast: legacy passes a missing or null value through to the DB (500), not a 400
 export async function createProject(ctx: WriteContext, userId: number, body: ProjectFields): Promise<Project> {
   const { name, detail, isPublic } = body;
-  const project = await Project.create(
-    { name: name as string, detail: detail ?? null, isPublic: isPublic as boolean, userId },
-    { transaction: ctx.transaction }
+  const key = projectKey(body.key);
+  const project = await keyIsFree(
+    key,
+    Project.create(
+      { name: name as string, key, detail: detail ?? null, isPublic: isPublic as boolean, userId },
+      { transaction: ctx.transaction }
+    )
   );
   const id = project.id;
   await record(ctx, {
@@ -47,8 +82,15 @@ export async function updateProject(ctx: WriteContext, projectId: number, body: 
   const project = await Project.findByPk(projectId, { transaction });
   if (!project) throw new HttpError(404, 'Project not found');
   const { name, detail, isPublic } = body;
+  const key = body.key === undefined ? project.key : projectKey(body.key);
+  if (key !== project.key && (await isKeyLocked(projectId, transaction))) {
+    throw new HttpError(409, { error: "The key can't be changed once the project has cases, plans or runs" });
+  }
   const before = snapshot(project);
-  await project.update({ name: name as string, detail, isPublic: isPublic as boolean }, { transaction });
+  await keyIsFree(
+    key,
+    project.update({ name: name as string, key, detail, isPublic: isPublic as boolean }, { transaction })
+  );
   const entry = { action: 'project.update', entityType: 'project', entityId: projectId, projectId };
   await recordChanges(ctx, entry, before, snapshot(project));
   return project;

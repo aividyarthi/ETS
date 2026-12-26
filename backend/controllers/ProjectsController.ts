@@ -13,6 +13,7 @@ import type { FolderRow } from './FoldersController.js';
 /** A row of the projects table. */
 interface ProjectRow {
   id: number;
+  key: string;
   name: string;
   detail: string | null;
   isPublic: boolean;
@@ -24,6 +25,8 @@ interface ProjectRow {
 
 interface ProjectWithFolders extends ProjectRow {
   Folders: FolderRow[];
+  /** The key can't change any more: the project has, or had, a case, plan or run. */
+  keyLocked: boolean;
 }
 
 type ProjectBody = ProjectFields;
@@ -64,7 +67,8 @@ export class ProjectsController extends Controller {
       // paranoid: false finds an archived project; the access check decided who may see it
       const project = await Project.findByPk(projectId, { include: [{ model: Folder }], paranoid: false });
       if (!project) throw new HttpError(404, 'Project not found');
-      return project as unknown as ProjectWithFolders;
+      const row = project.get({ plain: true }) as unknown as ProjectWithFolders;
+      return { ...row, keyLocked: await service.isKeyLocked(project.id) };
     });
   }
 

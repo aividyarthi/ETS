@@ -27,6 +27,7 @@ type Props = {
 export default function ProjectsTable({ projects, messages, locale, onRestore }: Props) {
   const headerColumns = [
     { name: messages.id, uid: 'id', sortable: true },
+    { name: messages.key, uid: 'key', sortable: true },
     { name: messages.publicity, uid: 'isPublic', sortable: true },
     { name: messages.name, uid: 'name', sortable: true },
     ...(onRestore

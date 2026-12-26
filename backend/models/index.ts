@@ -38,6 +38,8 @@ export class User extends Model<InferAttributes<User>, InferCreationAttributes<U
 
 export class Project extends Model<InferAttributes<Project>, InferCreationAttributes<Project>> {
   declare id: CreationOptional<number>;
+  /** 2-3 capitals and digits, unique, archived projects included. */
+  declare key: string;
   declare name: string;
   declare detail: string | null;
   declare isPublic: boolean;
@@ -331,7 +333,7 @@ init(User, 'User', 'users', {
   mustChangePassword: { type: BOOLEAN, allowNull: false, defaultValue: false },
   accessUntil: { type: DataTypes.DATEONLY, allowNull: true },
 }, { underscored: true });
-init(Project, 'Project', 'projects', { name: str(), detail: str(true), isPublic: { type: BOOLEAN, allowNull: false }, userId: int() }, paranoid);
+init(Project, 'Project', 'projects', { key: { type: STRING(3), allowNull: false }, name: str(), detail: str(true), isPublic: { type: BOOLEAN, allowNull: false }, userId: int() }, paranoid);
 init(Folder, 'Folder', 'folders', { name: str(), detail: str(true), parentFolderId: int(true), projectId: int() }, paranoid);
 init(Case, 'Case', 'cases', {
   title: str(), state: int(), priority: int(), type: int(), automationStatus: int(),

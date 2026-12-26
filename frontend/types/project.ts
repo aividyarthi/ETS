@@ -3,6 +3,8 @@ import { RunType } from './run';
 
 export type ProjectType = {
   id: number;
+  key: string;
+  keyLocked?: boolean; // only from fetchProject
   name: string;
   detail: string;
   isPublic: boolean;
@@ -17,6 +19,10 @@ export type ProjectType = {
 export type ProjectDialogMessages = {
   project: string;
   projectName: string;
+  projectKey: string;
+  keyHint: string;
+  keyRule: string;
+  keyLocked: string;
   projectDetail: string;
   public: string;
   private: string;
@@ -34,6 +40,7 @@ export type ProjectsMessages = {
   publicity: string;
   public: string;
   private: string;
+  key: string;
   name: string;
   detail: string;
   lastUpdate: string;

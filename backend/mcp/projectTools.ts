@@ -11,8 +11,9 @@ import { addTool, checkVisible, id, page, paging, type Caller } from './tool.js'
 
 const FOLDER_PAGE = 200;
 
-const brief = async ({ user }: Caller, { id: projectId, name, detail }: Project) => ({
+const brief = async ({ user }: Caller, { id: projectId, key, name, detail }: Project) => ({
   id: projectId,
+  key,
   name,
   detail,
   canWrite: await canEditProject(user, projectId),
@@ -78,13 +79,18 @@ export function addProjectTools(server: McpServer, caller: Caller): void {
         'Creates a project with you as its owner. It is private: a person can add members or make it public in the app. Repeating a call makes a second project, so look in list_projects first, also when an answer got lost. Anyone with a key can use it.',
       input: z.strictObject({
         name: z.string().trim().min(1).max(255).describe('at most 255 characters'),
+        key: z
+          .string()
+          .describe(
+            'short and unique, like HC or CRM: 2-3 letters or digits, starting with a letter. Ask the person if they gave none'
+          ),
         detail: z.string().max(255).default('').describe('at most 255 characters'),
       }),
       readOnly: false,
     },
-    async ({ name, detail }) => {
+    async ({ name, key, detail }) => {
       const project = await inWrite(caller.req, (ctx) =>
-        createProject(ctx, caller.user.id, { name, detail, isPublic: false })
+        createProject(ctx, caller.user.id, { name, key, detail, isPublic: false })
       );
       return brief(caller, project);
     }

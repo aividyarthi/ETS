@@ -27,6 +27,7 @@ export default function SettingsPage({ projectId, messages, projectDialogMessage
   const router = useRouter();
   const [project, setProject] = useState<ProjectType>({
     id: 0,
+    key: '',
     name: '',
     detail: '',
     isPublic: false,
@@ -73,9 +74,9 @@ export default function SettingsPage({ projectId, messages, projectDialogMessage
 
   // project dialog
   const [isProjectDialogOpen, setIsProjectDialogOpen] = useState(false);
-  const onSubmit = async (name: string, detail: string, isPublic: boolean) => {
-    const updatedProject = await updateProject(context.token.access_token, project.id, name, detail, isPublic);
-    setProject(updatedProject);
+  const onSubmit = async (name: string, key: string, detail: string, isPublic: boolean) => {
+    const updatedProject = await updateProject(context.token.access_token, project.id, name, key, detail, isPublic);
+    setProject({ ...project, ...updatedProject }); // the answer has no keyLocked
     setIsProjectDialogOpen(false);
   };
 
@@ -134,6 +135,10 @@ export default function SettingsPage({ projectId, messages, projectDialogMessage
             <TableRow key="project-name">
               <TableCell>{messages.projectName}</TableCell>
               <TableCell>{project.name}</TableCell>
+            </TableRow>
+            <TableRow key="project-key">
+              <TableCell>{messages.projectKey}</TableCell>
+              <TableCell>{project.key}</TableCell>
             </TableRow>
             <TableRow key="project-detail">
               <TableCell>{messages.projectDetail}</TableCell>

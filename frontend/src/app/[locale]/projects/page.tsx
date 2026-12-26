@@ -14,6 +14,7 @@ export default async function Page({ params }: PageType) {
     publicity: t('publicity'),
     public: t('public'),
     private: t('private'),
+    key: t('key'),
     name: t('name'),
     detail: t('detail'),
     lastUpdate: t('last_update'),
@@ -26,6 +27,10 @@ export default async function Page({ params }: PageType) {
   const projectDialogMessages: ProjectDialogMessages = {
     project: pt('project'),
     projectName: pt('project_name'),
+    projectKey: pt('project_key'),
+    keyHint: pt('key_hint'),
+    keyRule: pt('key_rule'),
+    keyLocked: pt('key_locked'),
     projectDetail: pt('project_detail'),
     public: pt('public'),
     private: pt('private'),

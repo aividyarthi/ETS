@@ -1,5 +1,5 @@
 'use client';
-import { useState, useEffect } from 'react';
+import { useContext, useState, useEffect } from 'react';
 import {
   Button,
   Input,
@@ -10,23 +10,31 @@ import {
   ModalHeader,
   ModalBody,
   ModalFooter,
+  addToast,
 } from '@heroui/react';
 import { ProjectType, ProjectDialogMessages } from '@/types/project';
+import { ProjectKeyError } from '@/utils/projectsControl';
+import { TokenContext } from '@/utils/TokenProvider';
 
 type Props = {
   isOpen: boolean;
   editingProject: ProjectType | null;
   onCancel: () => void;
-  onSubmit: (name: string, detail: string, isPublic: boolean) => void;
+  /** A rejection keeps the dialog as it is; a ProjectKeyError is shown at the key. */
+  onSubmit: (name: string, key: string, detail: string, isPublic: boolean) => Promise<void>;
   projectDialogMessages: ProjectDialogMessages;
 };
 
 export default function ProjectDialog({ isOpen, editingProject, onCancel, onSubmit, projectDialogMessages }: Props) {
+  const context = useContext(TokenContext);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [projectName, setProjectName] = useState({
     text: editingProject ? editingProject.name : '',
     isInvalid: false,
     errorMessage: '',
   });
+
+  const [projectKey, setProjectKey] = useState({ text: editingProject?.key ?? '', errorMessage: '' });
 
   const [projectDetail, setProjectDetail] = useState({
     text: editingProject ? editingProject.detail : '',
@@ -37,6 +45,7 @@ export default function ProjectDialog({ isOpen, editingProject, onCancel, onSubm
   const [isProjectPublic, setIsProjectPublic] = useState(editingProject ? editingProject.isPublic : false);
 
   useEffect(() => {
+    setProjectKey({ text: editingProject?.key ?? '', errorMessage: '' });
     if (editingProject) {
       setProjectName({
         ...projectName,
@@ -79,7 +88,7 @@ export default function ProjectDialog({ isOpen, editingProject, onCancel, onSubm
     });
   };
 
-  const validate = () => {
+  const validate = async () => {
     if (!projectName.text) {
       setProjectName({
         text: '',
@@ -90,8 +99,21 @@ export default function ProjectDialog({ isOpen, editingProject, onCancel, onSubm
       return;
     }
 
-    onSubmit(projectName.text, projectDetail.text, isProjectPublic);
-    clear();
+    if (!/^[A-Z][A-Z0-9]{1,2}$/.test(projectKey.text)) {
+      setProjectKey({ ...projectKey, errorMessage: projectDialogMessages.keyRule });
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      await onSubmit(projectName.text, projectKey.text, projectDetail.text, isProjectPublic);
+      clear();
+    } catch (error: unknown) {
+      if (error instanceof ProjectKeyError) setProjectKey({ ...projectKey, errorMessage: error.message });
+      else addToast({ title: 'Error', color: 'danger', description: context.toastMessages.actionFailed });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -117,6 +139,17 @@ export default function ProjectDialog({ isOpen, editingProject, onCancel, onSubm
               });
             }}
           />
+          <Input
+            type="text"
+            label={projectDialogMessages.projectKey}
+            value={projectKey.text}
+            maxLength={3}
+            isReadOnly={editingProject?.keyLocked}
+            description={editingProject?.keyLocked ? projectDialogMessages.keyLocked : projectDialogMessages.keyHint}
+            isInvalid={Boolean(projectKey.errorMessage)}
+            errorMessage={projectKey.errorMessage}
+            onChange={(e) => setProjectKey({ text: e.target.value.trim().toUpperCase(), errorMessage: '' })}
+          />
           <Textarea
             label={projectDialogMessages.projectDetail}
             value={projectDetail.text}
@@ -138,7 +171,7 @@ export default function ProjectDialog({ isOpen, editingProject, onCancel, onSubm
           <Button variant="light" onPress={onCancel}>
             {projectDialogMessages.close}
           </Button>
-          <Button color="primary" onPress={validate}>
+          <Button color="primary" isDisabled={isSubmitting} onPress={validate}>
             {editingProject ? projectDialogMessages.update : projectDialogMessages.create}
           </Button>
         </ModalFooter>
