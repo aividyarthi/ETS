@@ -10,8 +10,9 @@ export default async function SidebarLayout({
   children: React.ReactNode;
   params: Promise<{ locale: string; projectId: string }>;
 }) {
-  const { locale, projectId } = await params;
+  const { projectId } = await params;
   const t = await getTranslations('Project');
+  const h = await getTranslations('Header');
   const messages: ProjectMessages = {
     toggleSidebar: t('toggle_sidebar'),
     home: t('home'),
@@ -24,8 +25,8 @@ export default async function SidebarLayout({
 
   return (
     <>
-      <div className="flex border-t dark:border-neutral-700 min-h-[calc(100vh-64px)]">
-        <Sidebar messages={messages} locale={locale} />
+      <div className="flex min-h-[calc(100vh-64px)]">
+        <Sidebar projectId={projectId} messages={messages} label={t('project')} switchLabel={h('switch_project')} />
         <div className="flex w-full min-w-0">
           <div className="grow min-w-0">
             <ProjectKeyProvider projectId={projectId}>{children}</ProjectKeyProvider>

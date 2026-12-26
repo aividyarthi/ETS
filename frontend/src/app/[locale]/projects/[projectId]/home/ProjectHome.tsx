@@ -140,7 +140,7 @@ export function ProjectHome({
       </div>
 
       {project.detail && (
-        <Card className="mt-3 bg-neutral-100 dark:bg-neutral-700 dark:text-white" shadow="none">
+        <Card className="mt-3" shadow="none">
           <CardBody>{project.detail}</CardBody>
         </Card>
       )}
@@ -153,12 +153,12 @@ export function ProjectHome({
 
       <Divider className="my-12" />
       <h2 className={subtitle()}>{messages.testClassification}</h2>
-      <div className="flex pb-20">
-        <div style={{ width: '32rem', height: '18rem' }}>
+      <div className="flex flex-wrap lg:flex-nowrap pb-20">
+        <div className="max-w-full" style={{ width: '32rem', height: '18rem' }}>
           <h3>{messages.byType}</h3>
           <TestTypesChart typesCounts={typesCounts} testTypeMessages={testTypeMessages} theme={theme} />
         </div>
-        <div style={{ width: '30rem', height: '18rem' }}>
+        <div className="max-w-full" style={{ width: '30rem', height: '18rem' }}>
           <h3>{messages.byPriority}</h3>
           <TestPriorityChart priorityCounts={priorityCounts} priorityMessages={priorityMessages} theme={theme} />
         </div>

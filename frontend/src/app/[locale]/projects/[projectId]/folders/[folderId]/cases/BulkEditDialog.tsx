@@ -211,7 +211,7 @@ export default function BulkEditDialog({
               </thead>
               <tbody>
                 {preview.map((d) => (
-                  <tr key={d.caseId} className="border-t dark:border-neutral-700 align-top">
+                  <tr key={d.caseId} className="border-t align-top">
                     <td className="py-1 pr-3">{d.title}</td>
                     <td className="py-1">
                       {Object.entries(d.changes).map(([field, { from, to }]) => (

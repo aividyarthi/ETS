@@ -25,14 +25,14 @@ export default function TreeItem({
   className,
 }: TreeItemProps) {
   const baseClass = '';
-  const selectedClass = `${baseClass} bg-neutral-200 dark:bg-neutral-700 dark:hover:bg-neutral-600 hover:bg-neutral-300`;
+  const selectedClass = `${baseClass} bg-default-200 hover:bg-default-300`;
 
   return (
     <div className="mx-2">
       <div
         style={style}
         className={cn(
-          'w-full py-1 pr-2 flex items-center rounded-md cursor-pointer transition-colors hover:bg-neutral-100 dark:hover:bg-neutral-600',
+          'w-full py-1 pr-2 flex items-center rounded-md cursor-pointer transition-colors hover:bg-default-100',
           isSelected ? selectedClass : baseClass,
           className
         )}
@@ -41,7 +41,7 @@ export default function TreeItem({
         {toggleButton || <div className="ml-2" />}
         {icon}
         <span className="truncate ml-1.5">{label}</span>
-        {count !== undefined && <span className="ml-1.5 text-xs text-neutral-500">{count}</span>}
+        {count !== undefined && <span className="ml-1.5 text-xs text-default-500">{count}</span>}
         {actions && <div className="ml-auto flex items-center">{actions}</div>}
       </div>
     </div>

@@ -314,7 +314,7 @@ export default function ProfileSettingsPage({ messages, keysMessages, locale: de
       {!isAuditor && (
         <>
           {/* Change Username */}
-          <Card className="mb-6">
+          <Card id="profile" className="mb-6 scroll-mt-20">
             <CardHeader>
               <h2 className="text-large font-semibold">{messages.changeUsername}</h2>
             </CardHeader>
@@ -348,7 +348,7 @@ export default function ProfileSettingsPage({ messages, keysMessages, locale: de
       )}
 
       {/* Change Password */}
-      <Card className="mb-6">
+      <Card id="password" className="mb-6 scroll-mt-20">
         <CardHeader>
           <h2 className="text-large font-semibold">{messages.changePassword}</h2>
         </CardHeader>
@@ -409,7 +409,7 @@ export default function ProfileSettingsPage({ messages, keysMessages, locale: de
       {!isAuditor && (
         <>
           {/* Change Locale */}
-          <Card className="mb-6">
+          <Card id="language" className="mb-6 scroll-mt-20">
             <CardHeader>
               <Globe size={16} />
               <h2 className="text-large font-semibold ml-2">{messages.changeLocale}</h2>

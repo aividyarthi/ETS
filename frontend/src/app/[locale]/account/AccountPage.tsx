@@ -54,15 +54,15 @@ export default function AccountPage({ messages, locale }: Props) {
       {context.isSignedIn() && (
         <div className="container mx-auto max-w-3xl pt-6 px-6 grow">
           <div className="w-full p-3 flex items-center justify-between">
-            <Card className="w-[600px]">
-              <CardHeader className="flex gap-6 justify-between">
-                <div className="flex gap-6">
+            <Card className="w-full max-w-[600px]">
+              <CardHeader className="flex flex-wrap gap-3 justify-between">
+                <div className="flex min-w-0 gap-6">
                   <UserAvatar
                     size={48}
                     username={context.token?.user?.username}
                     avatarPath={context.token?.user?.avatarPath}
                   />
-                  <div className="flex flex-col">
+                  <div className="flex min-w-0 flex-col wrap-anywhere">
                     <p className="text-xl font-bold">{context.token?.user?.username}</p>
                     <p className="text-lg text-default-500">{context.token?.user?.email}</p>
                   </div>
@@ -86,7 +86,7 @@ export default function AccountPage({ messages, locale }: Props) {
             {myProjects.length > 0 ? (
               myProjects.map((myProject, myProjectsIndex) => {
                 return (
-                  <Card key={myProject.id} className={`w-[600px] ${myProjectsIndex !== 0 ? 'mt-2' : ''}`}>
+                  <Card key={myProject.id} className={`w-full max-w-[600px] ${myProjectsIndex !== 0 ? 'mt-2' : ''}`}>
                     <CardHeader className="flex gap-6 pb-0">
                       <Link href={`/projects/${myProject.id}/home`} locale={locale} className={NextUiLinkClasses}>
                         {myProject.name}

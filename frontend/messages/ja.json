@@ -91,7 +91,13 @@
     "signin": "サインイン",
     "signout": "サインアウト",
     "links": "リンク",
-    "languages": "言語"
+    "languages": "言語",
+    "users": "Users",
+    "profile": "Profile",
+    "password": "Password",
+    "language": "Language",
+    "assistant_keys": "Assistant keys",
+    "switch_project": "Switch project"
   },
   "Toast": {
     "need_signed_in": "サインインが必要です",

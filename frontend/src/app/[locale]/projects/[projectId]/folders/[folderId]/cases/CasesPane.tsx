@@ -318,7 +318,7 @@ export default function CasesPane({
 
   return (
     <>
-      <div className="border-b dark:border-neutral-700 w-full">
+      <div className="border-b w-full">
         <div className="flex flex-wrap items-center justify-between gap-2 p-3">
           <h3 className="font-bold">{messages.testCaseList}</h3>
           <div className="flex flex-wrap items-center gap-2">
@@ -513,7 +513,7 @@ export default function CasesPane({
         </div>
       </div>
 
-      <div className="flex items-center gap-2 px-3 py-2 border-b dark:border-neutral-700">
+      <div className="flex items-center gap-2 px-3 py-2 border-b">
         {isAll && (
           <FolderSelect
             label={messages.chooseFolder}

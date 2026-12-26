@@ -577,13 +577,13 @@ export default function RunEditor({
 
   const editor = (
     <>
-      <div className="border-b dark:border-neutral-700 w-full p-3 flex flex-wrap gap-2 items-center justify-between">
+      <div className="border-b w-full p-3 flex flex-wrap gap-2 items-center justify-between">
         <div className="flex items-center">
           <Tooltip content={messages.backToRuns}>
             <Button
               isIconOnly
               size="sm"
-              className="rounded-full bg-neutral-50 dark:bg-neutral-600"
+              className="rounded-full"
               onPress={() => router.push(`/projects/${projectId}/runs`, { locale: locale })}
             >
               <ArrowLeft size={16} />
@@ -1028,8 +1028,8 @@ export default function RunEditor({
             {messages.lockedHint}
           </p>
         )}
-        <div className="mt-3 flex rounded-small border-2 dark:border-neutral-700 mb-12">
-          <div className={`w-3/12 border-r dark:border-neutral-700 ${showTree ? '' : 'hidden'}`}>
+        <div className="mt-3 flex rounded-small border-2 mb-12">
+          <div className={`w-3/12 border-r ${showTree ? '' : 'hidden'}`}>
             <Tree
               data={treeWithDeleted}
               className="w-full"

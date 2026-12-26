@@ -3,8 +3,8 @@ import { heroui } from '@heroui/theme';
 // Greys with a little blue, so fields, chips and small text match the pages; dark runs the other way round.
 const lightGreys = {
   50: '#f8fafc',
-  100: '#f1f5f9',
-  200: '#e2e8f0',
+  100: '#e9eef5',
+  200: '#dde5ee',
   300: '#cbd5e1',
   400: '#94a3b8',
   500: '#5b6b82',

@@ -58,3 +58,10 @@ export type ProjectMessages = {
   members: string;
   settings: string;
 };
+
+export type AdminNavMessages = { users: string; auditLog: string };
+
+export type AccountNavMessages = { profile: string; password: string; language: string; assistantKeys: string };
+
+/** Names of the sidebar links of every part of the app. */
+export type SectionMessages = { project: ProjectMessages; admin: AdminNavMessages; account: AccountNavMessages };

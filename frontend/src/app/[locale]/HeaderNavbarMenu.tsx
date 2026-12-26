@@ -1,6 +1,5 @@
 'use client';
 import { useState, useContext } from 'react';
-import { usePathname } from 'next/navigation';
 import Image from 'next/image';
 import {
   Navbar,
@@ -9,19 +8,21 @@ import {
   NavbarMenuToggle,
   NavbarBrand,
   NavbarItem,
-  Link as NextUiLink,
   ListboxItem,
   Listbox,
 } from '@heroui/react';
-import { ArrowRightFromLine, ArrowRightToLine, File, Globe, MoveUpRight, PenTool, Settings } from 'lucide-react';
+import { ArrowRightFromLine, ArrowRightToLine, File, Globe, PenTool, ScrollText, Settings, Shield } from 'lucide-react';
 import DropdownAccount from './DropdownAccount';
 import DropdownLanguage from './DropdownLanguage';
+import { sectionLinks } from './sectionLinks';
 import { ThemeSwitch } from '@/components/ThemeSwitch';
 import { locales } from '@/config/selection';
-import { Link, useRouter } from '@/src/i18n/routing';
+import { Link, usePathname, useRouter } from '@/src/i18n/routing';
 import { TokenContext } from '@/utils/TokenProvider';
+import { mayLeave } from '@/utils/formGuard';
 import UserAvatar from '@/components/UserAvatar';
 import { LocaleCodeType } from '@/types/locale';
+import type { SectionMessages } from '@/types/project';
 import { BRAND } from '@/config/brand';
 
 type NabbarMenuMessages = {
@@ -39,78 +40,60 @@ type NabbarMenuMessages = {
 
 type Props = {
   messages: NabbarMenuMessages;
+  sections: SectionMessages;
   locale: LocaleCodeType;
 };
 
-export default function HeaderNavbarMenu({ messages, locale }: Props) {
+export default function HeaderNavbarMenu({ messages, sections, locale }: Props) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const context = useContext(TokenContext);
 
-  const commonLinks = [
-    {
-      uid: 'projects',
-      href: '/projects',
-      label: messages.projects,
-      isExternal: false,
-    },
-    ...(context.isAuditor()
-      ? [{ uid: 'auditLog', href: '/admin/audit', label: messages.auditLog, isExternal: false }]
-      : []),
+  const links = [
+    { uid: 'projects', href: '/projects', label: messages.projects, icon: <File size={16} /> },
+    ...(context.isAdmin()
+      ? [{ uid: 'admin', href: '/admin', label: messages.admin, icon: <Shield size={16} /> }]
+      : context.isAuditor()
+        ? [{ uid: 'auditLog', href: '/admin/audit', label: messages.auditLog, icon: <ScrollText size={16} /> }]
+        : []),
   ];
 
   const router = useRouter();
   const pathname = usePathname();
-  async function changeLocale(nextLocale: string) {
-    let newPathname;
-    if (pathname.length < 4) {
-      // when root path
-      router.push('/', { locale: nextLocale });
-    } else {
-      // when not root path, trim first "/en" from pathname = "/en/projects"
-      newPathname = pathname.slice(locale.length + 1);
-      router.push(newPathname, { locale: nextLocale });
-    }
-  }
+  const pageLinks = context.isSignedIn()
+    ? sectionLinks(pathname, sections, { isAdmin: context.isAdmin(), isAuditor: context.isAuditor() })
+    : [];
+  const isCurrent = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+  const go = (href: string) => {
+    if (mayLeave(href)) router.push(href, { locale: locale });
+    setIsMenuOpen(false);
+  };
+  const changeLocale = (nextLocale: string) => router.push(pathname, { locale: nextLocale });
 
   return (
-    <Navbar isMenuOpen={isMenuOpen} maxWidth="full" position="sticky" className="bg-inherit">
+    <Navbar isMenuOpen={isMenuOpen} maxWidth="full" position="sticky" className="border-b bg-background">
       <NavbarContent className="basis-1/5 sm:basis-full" justify="start">
         <NavbarBrand as="li" className="gap-3 max-w-fit">
           <Link className="flex justify-start items-center gap-1" href="/" locale={locale}>
             <Image src="/favicon/icon-192.png" width={32} height={32} alt="Logo" />
-            <p className="font-bold text-inherit ms-1">{BRAND.name}</p>
+            <p className="font-bold text-inherit ms-1 whitespace-nowrap">{BRAND.name}</p>
           </Link>
         </NavbarBrand>
-        {commonLinks.map((link) =>
-          link.isExternal ? (
-            <NavbarItem key={link.uid} className="hidden md:block">
-              <NextUiLink isExternal href={link.href} showAnchorIcon>
-                {link.label}
-              </NextUiLink>
-            </NavbarItem>
-          ) : (
-            <NavbarItem key={link.uid} className="hidden md:block">
-              <Link
-                className="data-[active=true]:text-primary data-[active=true]:font-medium"
-                href={link.href}
-                locale={locale}
-              >
-                {link.label}
-              </Link>
-            </NavbarItem>
-          )
-        )}
-        {context.isAdmin() && (
-          <NavbarItem key="admin" className="hidden md:block">
+        {links.map((link) => (
+          <NavbarItem key={link.uid} className="hidden md:flex h-full">
             <Link
-              className="data-[active=true]:text-primary data-[active=true]:font-medium"
-              href="/admin"
+              className={`flex h-full items-center border-b-2 px-2 text-sm ${
+                isCurrent(link.href)
+                  ? 'border-primary font-medium text-link'
+                  : 'border-transparent text-default-600 hover:text-foreground'
+              }`}
+              aria-current={isCurrent(link.href) ? 'true' : undefined}
+              href={link.href}
               locale={locale}
             >
-              {messages.admin}
+              {link.label}
             </Link>
           </NavbarItem>
-        )}
+        ))}
       </NavbarContent>
 
       <NavbarContent className="basis-1 pl-4" justify="end">
@@ -131,29 +114,9 @@ export default function HeaderNavbarMenu({ messages, locale }: Props) {
               base: 'h-10 text-large',
             }}
           >
-            {commonLinks.map((link) =>
-              link.isExternal ? (
-                <ListboxItem
-                  key={link.uid}
-                  title={link.label}
-                  startContent={<MoveUpRight size={12} />}
-                  onPress={() => {
-                    window.open(link.href, '_blank');
-                    setIsMenuOpen(false);
-                  }}
-                />
-              ) : (
-                <ListboxItem
-                  key={link.uid}
-                  title={link.label}
-                  startContent={<File size={12} />}
-                  onPress={() => {
-                    router.push(link.href, { locale: locale });
-                    setIsMenuOpen(false);
-                  }}
-                />
-              )
-            )}
+            {[...pageLinks.map(({ key, ...link }) => ({ uid: `section-${key}`, ...link })), ...links].map((link) => (
+              <ListboxItem key={link.uid} title={link.label} startContent={link.icon} onPress={() => go(link.href)} />
+            ))}
           </Listbox>
 
           <p className="font-bold">{messages.account}</p>

@@ -4,6 +4,7 @@ import { LocaleCodeType } from '@/types/locale';
 
 export default function Header(params: { locale: LocaleCodeType }) {
   const t = useTranslations('Header');
+  const p = useTranslations('Project');
   const messages = {
     projects: t('projects'),
     admin: t('admin'),
@@ -16,6 +17,24 @@ export default function Header(params: { locale: LocaleCodeType }) {
     links: t('links'),
     languages: t('languages'),
   };
+  const sections = {
+    project: {
+      toggleSidebar: p('toggle_sidebar'),
+      home: p('home'),
+      testCases: p('test_cases'),
+      testPlans: p('test_plans'),
+      testRuns: p('test_runs'),
+      members: p('members'),
+      settings: p('settings'),
+    },
+    admin: { users: t('users'), auditLog: t('audit_log') },
+    account: {
+      profile: t('profile'),
+      password: t('password'),
+      language: t('language'),
+      assistantKeys: t('assistant_keys'),
+    },
+  };
 
-  return <HeaderNavbarMenu messages={messages} locale={params.locale} />;
+  return <HeaderNavbarMenu messages={messages} sections={sections} locale={params.locale} />;
 }

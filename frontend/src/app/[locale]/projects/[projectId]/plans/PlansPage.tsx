@@ -102,12 +102,12 @@ export default function PlansPage({ projectId, locale, messages }: Props) {
 
   return (
     <div className="container mx-auto max-w-4xl pt-6 px-6 grow">
-      <div className="w-full p-3 flex items-center justify-between gap-3">
+      <div className="w-full p-3 flex flex-wrap items-center justify-between gap-3">
         <h3 className="font-bold">{messages.planList}</h3>
         <div className="flex items-center gap-2">
           <Input
             size="sm"
-            className="w-56"
+            className="w-40 sm:w-56"
             aria-label={messages.filterByTitle}
             placeholder={messages.filterByTitle}
             startContent={<Search size={14} />}
@@ -128,7 +128,7 @@ export default function PlansPage({ projectId, locale, messages }: Props) {
         </div>
       </div>
 
-      <Table isCompact aria-label="Plans table" removeWrapper>
+      <Table isCompact aria-label="Plans table" removeWrapper classNames={{ base: 'overflow-x-auto' }}>
         <TableHeader>
           <TableColumn key="id">{messages.id}</TableColumn>
           <TableColumn key="title">{messages.title}</TableColumn>

@@ -31,7 +31,7 @@ const PlanRow = memo(function PlanRow({
   messages,
 }: Omit<Shared, 'noChanges'> & { item: PlanItem; ticked: boolean }) {
   return (
-    <tr className="border-t dark:border-neutral-700 align-top">
+    <tr className="border-t align-top">
       <td className="py-1 w-10">
         <Checkbox
           aria-label={[item.key, item.title].filter(Boolean).join(' ')}

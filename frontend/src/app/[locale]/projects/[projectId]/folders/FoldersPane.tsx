@@ -145,7 +145,7 @@ export default function FoldersPane({ projectId, messages, locale }: Props) {
 
   return (
     <>
-      <div className="min-h-[calc(100vh-64px)] border-r dark:border-neutral-700">
+      <div className="min-h-[calc(100vh-64px)] border-r">
         <Button
           startContent={<Plus size={16} />}
           size="sm"
@@ -162,7 +162,7 @@ export default function FoldersPane({ projectId, messages, locale }: Props) {
             style={{}}
             isSelected={isAllSelected}
             onClick={() => router.push(`/projects/${projectId}/folders/all/cases`, { locale })}
-            icon={<Layers size={20} className="shrink-0 text-neutral-500" />}
+            icon={<Layers size={20} className="shrink-0 text-default-500" />}
             label={messages.allTestCases}
             count={projectTotal}
             className="h-[42px]"

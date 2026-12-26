@@ -91,7 +91,13 @@
     "signin": "Anmelden",
     "signout": "Abmelden",
     "links": "Links",
-    "languages": "Sprachen"
+    "languages": "Sprachen",
+    "users": "Users",
+    "profile": "Profile",
+    "password": "Password",
+    "language": "Language",
+    "assistant_keys": "Assistant keys",
+    "switch_project": "Switch project"
   },
   "Toast": {
     "need_signed_in": "Du musst dich anmelden",
