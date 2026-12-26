@@ -77,17 +77,19 @@ export default function ProjectsPage({ messages, projectDialogMessages, locale }
 
   // undefined: an auditor, not there yet or failed, and then there are no stars
   const [starred, setStarred] = useState<Set<number>>();
+  // Refreshing project roles changes the context but leaves the credentials alone.
+  const starAccessToken = context.isSignedIn() && !context.isAuditor() ? context.token.access_token : undefined;
   useEffect(() => {
-    if (!context.isSignedIn() || context.isAuditor()) return;
+    if (!starAccessToken) return;
     let isStale = false;
-    fetchStarred(context.token.access_token).then(
+    fetchStarred(starAccessToken).then(
       (ids) => !isStale && setStarred(new Set(ids)),
       (error: unknown) => logError('Error fetching starred projects', error)
     );
     return () => {
       isStale = true;
     };
-  }, [context]);
+  }, [starAccessToken]);
   const showStar = (projectId: number, isStarred: boolean) =>
     setStarred((old) => {
       const next = new Set(old);
