@@ -4,7 +4,7 @@ import { useContext, useEffect, useState } from 'react';
 import { Button, Input, Select, SelectItem, Spinner, addToast } from '@heroui/react';
 import { Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { TokenContext } from '@/utils/TokenProvider';
-import { changedFields, fetchHistory, showField, userIdsIn } from '@/utils/auditControl';
+import { changedFields, fetchHistory, showField, userIdsIn, actionKind } from '@/utils/auditControl';
 import { findUser } from '@/utils/usersControl';
 import { logError } from '@/utils/errorHandler';
 import type { AuditEventType, HistoryEntityType, HistoryMessages } from '@/types/audit';
@@ -18,14 +18,6 @@ const KINDS = {
   removed: { Icon: Trash2, look: 'bg-danger-600 text-white dark:bg-danger-300' },
   other: { Icon: Pencil, look: 'bg-default-200 text-foreground' },
 };
-const ADDED = ['create', 'add', 'clone', 'duplicate', 'import'];
-const REMOVED = ['delete', 'remove', 'revoke'];
-
-function kindOf(action: string): keyof typeof KINDS {
-  const verb = action.split('.')[1];
-  return ADDED.includes(verb) ? 'added' : REMOVED.includes(verb) ? 'removed' : 'other';
-}
-
 type Props = {
   entityType: HistoryEntityType;
   entityId?: number;
@@ -172,7 +164,7 @@ export default function History({ entityType, entityId, messages, refreshKey }: 
       {!shown.length && <div className="text-default-500">{messages.noMatches}</div>}
       <ul className="flex flex-col">
         {shown.map((event) => {
-          const kind = kindOf(event.action);
+          const kind = actionKind(event.action);
           const { Icon, look } = KINDS[kind];
           const fields = fieldsOf(event);
           return (

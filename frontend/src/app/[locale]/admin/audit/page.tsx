@@ -27,18 +27,23 @@ export default async function Page() {
     entity: t('entity'),
     requestId: t('request_id'),
     changes: t('changes'),
+    viewChanges: t('view_changes'),
+    before: t('before'),
+    after: t('after'),
+    copyRequestId: t('copy_request_id'),
+    copied: t('copied'),
+    copyFailed: t('copy_failed'),
+    clear: t('clear'),
+    close: t('close'),
     noEvents: t('no_events'),
     exportCsv: t('export_csv'),
     verifyChain: t('verify_chain'),
     // filled in on the client
+    groupCount: t.raw('group_count'),
     chainIntact: t.raw('chain_intact'),
     chainBroken: t.raw('chain_broken'),
     actionFailed: t('action_failed'),
   };
 
-  return (
-    <div className="w-full flex items-center justify-center">
-      <AuditLogPage messages={messages} />
-    </div>
-  );
+  return <AuditLogPage messages={messages} />;
 }

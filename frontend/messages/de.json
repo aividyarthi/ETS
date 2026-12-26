@@ -247,7 +247,13 @@
     "change_end_date": "Change end date",
     "end_date_changed": "End date changed",
     "invalid_access_until": "Choose a date, today or later",
-    "save": "Save"
+    "save": "Save",
+    "administrators": "Administrators",
+    "users": "Users",
+    "auditors": "Auditors",
+    "all": "All",
+    "search_users": "Search by name or email",
+    "actions": "Actions"
   },
   "Projects": {
     "project_list": "Projektliste",
@@ -934,6 +940,15 @@
     "verify_chain": "Verify chain",
     "chain_intact": "Chain intact ({count} events)",
     "chain_broken": "Chain broken at event #{id}",
-    "action_failed": "The action failed"
+    "action_failed": "The action failed",
+    "view_changes": "View changes",
+    "before": "Before",
+    "after": "After",
+    "group_count": "{count} in one request",
+    "copy_request_id": "Copy request ID",
+    "copied": "Copied",
+    "copy_failed": "Could not copy. Hover over the ID to read it in full.",
+    "clear": "Clear",
+    "close": "Close"
   }
 }

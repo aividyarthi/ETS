@@ -1,11 +1,15 @@
 'use client';
 import { useState, useEffect, useContext } from 'react';
-import { Button, addToast } from '@heroui/react';
+import { Button, Input, Tab, Tabs, addToast } from '@heroui/react';
+import { ClipboardCheck, History, Plus, Search, Shield, User, Users } from 'lucide-react';
+import { filterUsers } from './filterUsers';
 import UsersTable from './UsersTable';
 import PasswordResetDialog from './PasswordResetDialog';
 import AddUserDialog, { type NewUser } from './AddUserDialog';
 import AccessUntilDialog from './AccessUntilDialog';
 import DeleteConfirmDialog from '@/components/DeleteConfirmDialog';
+import PageHeader from '@/components/PageHeader';
+import StatCard from '@/components/StatCard';
 import { UserType, AdminMessages } from '@/types/user';
 import { TokenContext } from '@/utils/TokenProvider';
 import { Link, useRouter } from '@/src/i18n/routing';
@@ -191,6 +195,14 @@ export default function AdminPage({ messages, locale }: Props) {
     }
   };
 
+  const [text, setText] = useState('');
+  const [tab, setTab] = useState('all');
+  const roleCards = [
+    { label: messages.administrators, icon: <Shield size={20} /> },
+    { label: messages.users, icon: <User size={20} /> },
+    { label: messages.auditors, icon: <ClipboardCheck size={20} /> },
+  ].map((card, role) => ({ ...card, count: users.filter((user) => user.role === role).length }));
+
   // Add user dialog state
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
 
@@ -201,6 +213,9 @@ export default function AdminPage({ messages, locale }: Props) {
         const created = data.user;
         setUsers((prev) => [...prev, created]);
         setIsAddDialogOpen(false);
+        // or a filter could hide the new user, as if nothing had happened
+        setText('');
+        setTab('all');
         addToast({ title: 'Success', color: 'success', description: messages.userAdded });
         return undefined;
       }
@@ -251,21 +266,61 @@ export default function AdminPage({ messages, locale }: Props) {
 
   return (
     <>
-      <div className="container mx-auto max-w-3xl pt-16 px-6 grow">
-        <div className="w-full p-3 flex items-center justify-between">
-          <h3 className="font-bold">{messages.userManagement}</h3>
-          <div className="flex gap-2">
-            <Button as={Link} href="/admin/audit" size="sm" variant="bordered">
-              {messages.auditLog}
-            </Button>
-            <Button color="primary" size="sm" onPress={() => setIsAddDialogOpen(true)}>
-              {messages.addUser}
-            </Button>
-          </div>
+      <div className="mx-auto w-full max-w-6xl grow px-6 pt-6 pb-10">
+        <PageHeader
+          title={messages.userManagement}
+          actions={
+            <>
+              <Button as={Link} href="/admin/audit" size="sm" variant="bordered" startContent={<History size={16} />}>
+                {messages.auditLog}
+              </Button>
+              <Button
+                color="primary"
+                size="sm"
+                startContent={<Plus size={16} />}
+                onPress={() => setIsAddDialogOpen(true)}
+              >
+                {messages.addUser}
+              </Button>
+            </>
+          }
+        />
+
+        <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <StatCard icon={<Users size={20} />} label={messages.all} value={users.length} />
+          {roleCards.map(({ label, icon, count }) => (
+            <StatCard key={label} icon={icon} label={label} value={count} />
+          ))}
+        </div>
+
+        <div className="mb-4 flex flex-wrap items-center gap-3">
+          <Input
+            size="sm"
+            className="w-full sm:w-64"
+            aria-label={messages.searchUsers}
+            placeholder={messages.searchUsers}
+            startContent={<Search size={14} />}
+            value={text}
+            onValueChange={setText}
+            isClearable
+            onClear={() => setText('')}
+          />
+          <Tabs
+            size="sm"
+            className="max-w-full sm:ms-auto"
+            aria-label={messages.role}
+            selectedKey={tab}
+            onSelectionChange={(key) => setTab(String(key))}
+          >
+            {[
+              <Tab key="all" title={`${messages.all} (${users.length})`} />,
+              ...roleCards.map(({ label, count }, role) => <Tab key={role} title={`${label} (${count})`} />),
+            ]}
+          </Tabs>
         </div>
 
         <UsersTable
-          users={users}
+          users={filterUsers(users, text, tab === 'all' ? null : Number(tab))}
           myself={myself}
           onChangeRole={handleChangeRole}
           openResetDialog={openResetDialog}

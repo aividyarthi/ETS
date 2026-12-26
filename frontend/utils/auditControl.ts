@@ -49,6 +49,15 @@ async function verifyAuditChain(jwt: string): Promise<{ ok: boolean; checked: nu
   return (await getOk(jwt, '/audit/verify')).json();
 }
 
+const ADDED = ['create', 'add', 'clone', 'duplicate', 'import'];
+const REMOVED = ['delete', 'remove', 'revoke'];
+
+/** What an action such as `case.update` did, for its colour and icon. */
+function actionKind(action: string): 'added' | 'removed' | 'other' {
+  const verb = action.split('.')[1];
+  return ADDED.includes(verb) ? 'added' : REMOVED.includes(verb) ? 'removed' : 'other';
+}
+
 /** A value as History and the Audit Log show it: null as —, objects as JSON. */
 const showValue = (value: unknown) =>
   value === null || value === undefined ? '—' : typeof value === 'object' ? JSON.stringify(value) : String(value);
@@ -94,6 +103,7 @@ function changedFields({ before, after }: Pick<AuditEventType, 'before' | 'after
 }
 
 export {
+  actionKind,
   showValue,
   showField,
   userIdsIn,
