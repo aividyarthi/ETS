@@ -2,12 +2,15 @@ import type { CommentType } from './comment';
 
 type RunType = {
   id: number;
+  number: number;
   name: string;
   configurations: number;
   description: string;
   state: number;
   projectId: number;
   planId: number | null;
+  /** The number of that plan (GET /runs/{id}). */
+  planNumber?: number | null;
   rerunOfRunId?: number | null;
   /** The active sign-off (GET /runs/{id}); null when the run is not done. */
   signOff?: RunSignOffType | null;

@@ -2,6 +2,7 @@
 import { useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { Button, Checkbox, Chip, Tab, Tabs, Tooltip, addToast } from '@heroui/react';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { useItemRef } from '../../ProjectKeyProvider';
 import { ensureStep, fetchRunCaseSteps, setRunCaseResults, setStepResult } from '../runsControl';
 import AssigneePicker from './AssigneePicker';
 import ResultButtons from './ResultButtons';
@@ -86,6 +87,7 @@ export default function RunCasePanel({
   historyMessages,
 }: Props) {
   const context = useContext(TokenContext);
+  const itemRef = useItemRef();
   const jwt = context.token.access_token;
   const isReporter = context.isProjectReporter(Number(projectId));
   const isManager = context.isProjectManager(Number(projectId));
@@ -215,7 +217,7 @@ export default function RunCasePanel({
               locale={locale}
               className={`${NextUiLinkClasses} font-bold`}
             >
-              #{caseId} {shownCase.title}
+              {itemRef('TC', shownCase.number)} {shownCase.title}
             </Link>
           )}
           {frozenCase && locked && (

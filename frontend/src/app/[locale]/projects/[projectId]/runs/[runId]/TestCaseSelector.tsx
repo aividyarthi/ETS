@@ -16,6 +16,7 @@ import {
   Chip,
 } from '@heroui/react';
 import { MoreVertical, CopyPlus, CopyMinus, MessageCircle } from 'lucide-react';
+import { useItemRef } from '../../ProjectKeyProvider';
 import RunCaseStatus from './RunCaseStatus';
 import AssigneePicker from './AssigneePicker';
 import { Link, NextUiLinkClasses } from '@/src/i18n/routing';
@@ -78,7 +79,7 @@ export default function TestCaseSelector({
   priorityMessages,
 }: Props) {
   const headerColumns = [
-    { name: messages.id, uid: 'id', sortable: true },
+    { name: messages.id, uid: 'number', sortable: true },
     { name: messages.title, uid: 'title', sortable: true },
     { name: messages.priority, uid: 'priority', sortable: true },
     { name: messages.tags, uid: 'tags', sortable: false },
@@ -105,8 +106,9 @@ export default function TestCaseSelector({
     }
   }, [isDisabled]);
 
+  const itemRef = useItemRef();
   const [sortDescriptor, setSortDescriptor] = useState<SortDescriptor>({
-    column: 'id',
+    column: 'number',
     direction: 'ascending',
   });
 
@@ -131,10 +133,10 @@ export default function TestCaseSelector({
           first = a.RunCases && a.RunCases.length > 0 ? a.RunCases[0].assigneeUserId || -1 : -1;
           second = b.RunCases && b.RunCases.length > 0 ? b.RunCases[0].assigneeUserId || -1 : -1;
           break;
-        case 'id':
+        case 'number':
         default:
-          first = a.id;
-          second = b.id;
+          first = a.number;
+          second = b.number;
           break;
       }
 
@@ -166,6 +168,12 @@ export default function TestCaseSelector({
     const commentCount = testCase.RunCases && testCase.RunCases.length > 0 ? testCase.RunCases[0].commentCount || 0 : 0;
 
     switch (columnKey) {
+      case 'number':
+        return (
+          <span className={`whitespace-nowrap ${isIncluded ? '' : notIncludedCaseClass}`}>
+            {itemRef('TC', testCase.number)}
+          </span>
+        );
       case 'title':
         return (
           <div className={isIncluded ? '' : notIncludedCaseClass}>

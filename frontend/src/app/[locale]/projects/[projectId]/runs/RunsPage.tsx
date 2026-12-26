@@ -20,6 +20,7 @@ type Props = {
 
 const defaultRun = {
   id: 0,
+  number: 0,
   name: 'Untitled Run',
   configurations: 0,
   description: '',

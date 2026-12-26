@@ -9,6 +9,7 @@ import { record, recordChanges, snapshot } from './audit.js';
 import { caseTableRows } from './cases.js';
 import type { WriteContext } from './context.js';
 import { descendantFolderIds } from './folders.js';
+import { takeNumbers } from './numbers.js';
 import { isProjectPerson } from './people.js';
 
 export type { PlanConditions };
@@ -254,7 +255,7 @@ export async function createPlan(
   const rows = [];
   for (const q of body.queries ?? []) rows.push(await validateQuery(ctx, projectId, q));
   const plan = await Plan.create(
-    { projectId, title: title(body.title), description: body.description ?? null, createdByUserId: ctx.actor.id },
+    { projectId, number: await takeNumbers(ctx, projectId, 'TP'), title: title(body.title), description: body.description ?? null, createdByUserId: ctx.actor.id },
     { transaction: ctx.transaction }
   );
   await record(ctx, { ...planEntry('plan.create', plan), after: snapshot(plan) });
@@ -289,7 +290,7 @@ export async function duplicatePlan(ctx: WriteContext, planId: number): Promise<
   const queries = await PlanQuery.findAll({ where: { planId }, order: [['id', 'ASC']], transaction: ctx.transaction });
   const plan = await Plan.create(
     {
-      projectId: source.projectId, title: `${source.title} (copy)`, description: source.description,
+      projectId: source.projectId, number: await takeNumbers(ctx, source.projectId, 'TP'), title: `${source.title} (copy)`, description: source.description,
       createdByUserId: ctx.actor.id,
     },
     { transaction: ctx.transaction }
@@ -394,7 +395,7 @@ export async function listPlans(projectId: number) {
     ).map((r) => [r.planId, r])
   );
   return plans.map((p) => ({
-    id: p.id, title: p.title, description: p.description, caseCount: counts.get(p.id) ?? 0,
+    id: p.id, number: p.number, title: p.title, description: p.description, caseCount: counts.get(p.id) ?? 0,
     openRunCount: runStats.get(p.id)?.openRunCount ?? 0,
     lastRunAt: runStats.get(p.id)?.lastRunAt ?? null,
     createdAt: p.createdAt, updatedAt: p.updatedAt,
@@ -447,9 +448,9 @@ export async function planOverview(planId: number, gridRuns = 10) {
     runIds
   );
   // only the grid's runs: a plan run nightly by CI keeps every older run too
-  const statuses = await select<{ runId: number; caseId: number; status: number; title: string }>(
+  const statuses = await select<{ runId: number; caseId: number; status: number; title: string; number: number }>(
     // deleted cases included: a run's results stay evidence
-    `SELECT rc."runId", rc."caseId", rc.status, c.title
+    `SELECT rc."runId", rc."caseId", rc.status, c.title, c.number
      FROM "runCases" rc JOIN cases c ON c.id = rc."caseId"
      WHERE rc."runId" IN (:ids) AND rc."deletedAt" IS NULL`,
     gridIds
@@ -459,11 +460,11 @@ export async function planOverview(planId: number, gridRuns = 10) {
   for (const t of tallies) (counts.get(t.runId) as Record<number, number>)[t.status] = t.n;
 
   const column = new Map(gridIds.map((id, i) => [id, i]));
-  const rows = new Map<number, { caseId: number; title: string; failCount: number; cells: (number | null)[] }>();
+  const rows = new Map<number, { caseId: number; number: number; title: string; failCount: number; cells: (number | null)[] }>();
   for (const s of statuses) {
     const i = column.get(s.runId) as number;
     let row = rows.get(s.caseId);
-    if (!row) rows.set(s.caseId, (row = { caseId: s.caseId, title: s.title, failCount: 0, cells: gridIds.map(() => null) }));
+    if (!row) rows.set(s.caseId, (row = { caseId: s.caseId, number: s.number, title: s.title, failCount: 0, cells: gridIds.map(() => null) }));
     row.cells[i] = s.status;
     if (FAILING.includes(s.status)) row.failCount++;
   }

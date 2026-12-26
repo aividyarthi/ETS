@@ -14,6 +14,7 @@ import { automationStatus, priorities, templates, testTypes } from '../config/en
 import { Case, CaseStep, CaseTag, Folder, RunCase, Step, Tags, User } from '../models/index.js';
 import { record, recordChanges, snapshot } from './audit.js';
 import { descendantFolderIds } from './folders.js';
+import { takeNumbers } from './numbers.js';
 import { isProjectPerson } from './people.js';
 import { updateSteps, type StepChange } from './steps.js';
 import { updateCaseTags } from './tags.js';
@@ -40,7 +41,7 @@ export interface ImportedCase {
   folderId: number;
   fields: Omit<
     InferCreationAttributes<Case>,
-    'id' | 'folderId' | 'ownerUserId' | 'externalId' | 'importedAt' | 'createdAt' | 'updatedAt' | 'deletedAt'
+    'id' | 'number' | 'folderId' | 'ownerUserId' | 'externalId' | 'importedAt' | 'createdAt' | 'updatedAt' | 'deletedAt'
   > & { externalId?: string | null };
   steps: { step: string; result: string }[];
   tags?: Tags[];
@@ -84,7 +85,15 @@ export function searchWhere(search: string | undefined): WhereOptions<Case> {
   if (term.length < 1) return {};
   // % and _ are wildcards to Postgres, but not to the person searching
   const like = { [Op.iLike]: `%${term.replace(/[\\%_]/g, '\\$&')}%` };
-  return { [Op.or]: [{ title: like }, { description: like }, { externalId: like }] };
+  return { [Op.or]: [{ title: like }, { description: like }, { externalId: like }, ...refWhere(term)] };
+}
+
+/** The case with this ID (HC-TC-7). The letters and digits of the key are all that reaches the SQL. */
+function refWhere(term: string): WhereOptions<Case>[] {
+  const [, key, number] = /^([a-z][a-z0-9]{1,2})-TC-(\d{1,10})$/i.exec(term) ?? [];
+  if (!key || Number(number) > 2147483647) return [];
+  const folders = `(SELECT f.id FROM folders f JOIN projects p ON p.id = f."projectId" WHERE p.key = '${key.toUpperCase()}')`;
+  return [{ number: Number(number), folderId: { [Op.in]: sequelize.literal(folders) } }];
 }
 
 export const tagInclude = (): Includeable => ({
@@ -304,6 +313,7 @@ const withSteps = (ctx: WriteContext, where: WhereOptions<Case>) =>
   Case.findAll({
     where,
     include: [{ model: Step, through: { attributes: ['stepNo'] } }],
+    order: [['id', 'ASC']], // copies are numbered in this order
     transaction: ctx.transaction,
   }) as Promise<CaseWithSteps[]>;
 
@@ -322,12 +332,15 @@ export async function copyCases(
 ): Promise<void> {
   const { transaction } = ctx;
   const tagLinks = await CaseTag.findAll({ where: { caseId: sources.map((s) => s.id) }, transaction });
-  for (const source of sources) {
+  if (sources.length === 0) return;
+  const firstNumber = await takeNumbers(ctx, projectId, 'TC', sources.length);
+  for (const [i, source] of sources.entries()) {
     const { Steps, ...fields } = source.get({ plain: true }) as CaseWithSteps;
     const newCase = await Case.create(
       {
         ...fields,
         id: undefined,
+        number: firstNumber + i,
         externalId: undefined,
         importedAt: undefined,
         createdAt: undefined,
@@ -349,7 +362,7 @@ export async function copyCases(
       { transaction }
     );
     await CaseStep.bulkCreate(
-      newSteps.map((step, i) => ({ caseId: newCase.id, stepId: step.id, stepNo: Steps[i].CaseStep.stepNo })),
+      newSteps.map((step, n) => ({ caseId: newCase.id, stepId: step.id, stepNo: Steps[n].CaseStep.stepNo })),
       { transaction }
     );
   }
@@ -362,8 +375,10 @@ export async function createCase(ctx: WriteContext, folderId: number, fields: Ca
   const projectId = await folderProjectId(ctx, folderId);
   const ownerUserId = fields.ownerUserId === undefined ? ctx.actor.id : fields.ownerUserId;
   await checkOwner(ctx, projectId, ownerUserId);
+  if (projectId === null) throw new HttpError(404, 'Folder not found');
+  const number = await takeNumbers(ctx, projectId, 'TC');
   // cast: the controller has refused null/undefined required fields
-  const testcase = await Case.create({ ...pick(fields), ownerUserId, folderId } as InferCreationAttributes<Case>, {
+  const testcase = await Case.create({ ...pick(fields), number, ownerUserId, folderId } as InferCreationAttributes<Case>, {
     transaction: ctx.transaction,
   });
   await record(ctx, {
@@ -604,8 +619,10 @@ export async function importCases(
 ): Promise<Case[]> {
   if (rows.length === 0) return [];
   const { transaction } = ctx;
+  const projectId = (await folderProjectId(ctx, rows[0].folderId)) as number;
+  const firstNumber = await takeNumbers(ctx, projectId, 'TC', rows.length);
   const created = await Case.bulkCreate(
-    rows.map((r) => ({ ...r.fields, folderId: r.folderId, ownerUserId: ctx.actor.id })),
+    rows.map((r, i) => ({ ...r.fields, number: firstNumber + i, folderId: r.folderId, ownerUserId: ctx.actor.id })),
     { transaction }
   );
   const steps = rows.flatMap((row, i) => row.steps.map((s, n) => ({ ...s, caseId: created[i].id, stepNo: n + 1 })));
@@ -621,7 +638,6 @@ export async function importCases(
     rows.flatMap((row, i) => (row.tags ?? []).map((t) => ({ caseId: created[i].id, tagId: t.id }))),
     { transaction }
   );
-  const projectId = await folderProjectId(ctx, rows[0].folderId);
   for (const [i, row] of rows.entries()) {
     const tags = row.tags && { tags: row.tags.map(({ id, name }) => ({ id, name })).sort((a, b) => a.id - b.id) };
     const entry = { action, entityType: 'case', entityId: created[i].id, projectId };

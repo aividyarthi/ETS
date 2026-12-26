@@ -2,7 +2,8 @@
 import { useCallback, useContext, useEffect, useState } from 'react';
 import { Button, Tab, Tabs } from '@heroui/react';
 import { Play } from 'lucide-react';
-import { fetchPlan, fetchPlanOverview, formatPlanId } from '../plansControl';
+import { useItemRef } from '../../ProjectKeyProvider';
+import { fetchPlan, fetchPlanOverview } from '../plansControl';
 import CreateRunPanel from '../../runs/CreateRunPanel';
 import PlanCasesTab, { CaseTableMessageProps } from './PlanCasesTab';
 import PlanOverviewTab from './PlanOverviewTab';
@@ -38,6 +39,7 @@ export default function PlanPage({
   ...caseTable
 }: Props) {
   const context = useContext(TokenContext);
+  const itemRef = useItemRef();
   const [plan, setPlan] = useState<PlanDetailType | null>(null);
   const [notFound, setNotFound] = useState(false);
   const [runPanelOpen, setRunPanelOpen] = useState(false);
@@ -57,8 +59,8 @@ export default function PlanPage({
     load();
   }, [load]);
   useEffect(() => {
-    if (plan) document.title = `${formatPlanId(plan.id)} ${plan.title} | ${BRAND.name}`;
-  }, [plan]);
+    if (plan) document.title = `${itemRef('TP', plan.number)} ${plan.title} | ${BRAND.name}`.trim();
+  }, [plan, itemRef]);
 
   const openRunPanel = async () => {
     setRunPanelOpen(true);
@@ -87,7 +89,7 @@ export default function PlanPage({
     <div className="px-6 pt-4 grow min-w-0">
       <div className="flex items-center justify-between gap-3 pb-2">
         <div className="flex items-baseline gap-3">
-          <span className="text-default-500">{formatPlanId(plan.id)}</span>
+          <span className="text-default-500">{itemRef('TP', plan.number)}</span>
           <h3 className="font-bold text-lg" data-testid="plan-title">
             {plan.title}
           </h3>
@@ -131,7 +133,7 @@ export default function PlanPage({
         projectId={projectId}
         selection={{ kind: 'plan', planId: plan.id }}
         caseCount={caseCount}
-        scopeLabel={`${formatPlanId(plan.id)} · ${plan.title}`}
+        scopeLabel={`${itemRef('TP', plan.number)} · ${plan.title}`}
         open={runPanelOpen}
         onClose={() => setRunPanelOpen(false)}
         messages={createRunMessages}

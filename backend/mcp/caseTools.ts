@@ -2,10 +2,12 @@ import type { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import { canSeeProject } from '../auth/access.js';
 import { HttpError } from '../http/errors.js';
-import { Case, Folder, Step, Tags } from '../models/index.js';
+import { Case, Folder, Project, Step, Tags } from '../models/index.js';
 import { createDrafts, updateDraft } from '../services/caseDrafts.js';
 import { folderPath, listCaseTable, type CaseWithSteps } from '../services/cases.js';
 import { inWrite } from '../services/context.js';
+import { itemRef } from '../services/numbers.js';
+import { projectKeyOf } from '../services/projects.js';
 import { tagNamed } from '../services/tags.js';
 import { caseNames } from './names.js';
 import { addTool, archivedRefusal, checkVisible, checkWritable, id, page, paging, type Caller } from './tool.js';
@@ -13,13 +15,14 @@ import { addTool, archivedRefusal, checkVisible, checkWritable, id, page, paging
 /** Characters in one answer: well under the 25,000 tokens Claude Code takes. */
 const MAX_ANSWER = 60_000;
 
-type NamedCase = Pick<Case, 'id' | 'title' | 'priority' | 'type' | 'automationStatus' | 'externalId'> & {
+type NamedCase = Pick<Case, 'id' | 'number' | 'title' | 'priority' | 'type' | 'automationStatus' | 'externalId'> & {
   Tags?: { name: string }[];
 };
 
 /** What every answer tells about a case. */
-export const brief = (c: NamedCase, path: string[]) => ({
+export const brief = (c: NamedCase, path: string[], projectKey: string) => ({
   id: c.id,
+  ref: itemRef(projectKey, 'TC', c.number),
   ...(c.externalId && { key: c.externalId }),
   title: c.title,
   folder: path.join('/'),
@@ -30,7 +33,8 @@ export const brief = (c: NamedCase, path: string[]) => ({
 });
 
 /** The same for a row of the case table. */
-export const briefRow = (row: { folderPath: string[] }) => brief(row as unknown as NamedCase, row.folderPath);
+export const briefRow = (row: { folderPath: string[] }, projectKey: string) =>
+  brief(row as unknown as NamedCase, row.folderPath, projectKey);
 
 /** The id of the project's tag with this name, as text for a filter. */
 async function tagFilter(projectId: number, name: string | undefined): Promise<string | undefined> {
@@ -44,11 +48,11 @@ async function readCases(caller: Caller, caseIds: number[]) {
   const found = (await Case.findAll({
     where: { id: caseIds },
     include: [
-      { model: Folder, attributes: ['projectId'], required: true },
+      { model: Folder, attributes: ['projectId'], required: true, include: [{ model: Project, attributes: ['key'] }] },
       { model: Step, through: { attributes: ['stepNo'] } },
       { model: Tags, attributes: ['name'], through: { attributes: [] } },
     ],
-  })) as (CaseWithSteps & { Folder: Folder; Tags: Tags[] })[];
+  })) as (CaseWithSteps & { Folder: Folder & { Project: Project }; Tags: Tags[] })[];
   const visible = new Set<number>();
   for (const projectId of new Set(found.map((c) => c.Folder.projectId))) {
     if (await canSeeProject(caller.user, projectId)) visible.add(projectId);
@@ -71,7 +75,7 @@ async function readCases(caller: Caller, caseIds: number[]) {
   return inOrder.map((c) => {
     const steps = [...(c.Steps ?? [])].sort((a, b) => a.CaseStep.stepNo - b.CaseStep.stepNo);
     return {
-      ...brief(c, folderPath(foldersById, c.folderId)),
+      ...brief(c, folderPath(foldersById, c.folderId), c.Folder.Project.key),
       projectId: c.Folder.projectId,
       description: c.description,
       preConditions: c.preConditions,
@@ -138,7 +142,8 @@ export function addCaseTools(server: McpServer, caller: Caller): void {
         type: type?.toString(),
       };
       const { cases, total } = await listCaseTable(projectId, folderId ?? null, filters, paging(0, number));
-      return { ...paging(total, number).counts, cases: cases.map(briefRow) };
+      const key = await projectKeyOf(projectId);
+      return { ...paging(total, number).counts, cases: cases.map((c) => briefRow(c, key)) };
     }
   );
 

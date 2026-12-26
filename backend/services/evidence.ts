@@ -115,10 +115,10 @@ const toResult = (c: FrozenCase) => ({
   steps: c.steps.map((s) => ({ ...s, resultName: testRunCaseStatus[s.result] })),
 });
 
-function resultsCsv(cases: FrozenCase[]) {
-  const fields = ['caseId', 'folder', 'title', 'priority', 'type', 'result', 'testedBy', 'testedAt', 'assignee', 'attachments'];
+function resultsCsv({ payload: { cases }, caseRefs }: RunReport) {
+  const fields = ['ref', 'caseId', 'folder', 'title', 'priority', 'type', 'result', 'testedBy', 'testedAt', 'assignee', 'attachments'];
   const data = cases.map((c) => [
-    c.caseId, c.folderPath, c.title, priorities[c.priority], testTypes[c.type], testRunCaseStatus[c.result],
+    caseRefs.get(c.caseId), c.caseId, c.folderPath, c.title, priorities[c.priority], testTypes[c.type], testRunCaseStatus[c.result],
     c.testedBy?.label, c.testedAt, c.assignee?.label, c.attachments.map((a) => a.title).join(', '),
   ]);
   // the mark at the start makes Excel read UTF-8
@@ -155,7 +155,7 @@ export function buildPackage(evidence: Evidence): EvidencePackage {
   const attachments = signedFiles.map((a) => {
     const now = onDisk.get(a.id) ?? null;
     const status: ReportFile['status'] = !now ? 'missing' : !a.sha256 ? 'not_recorded' : a.sha256 === now.sha256 ? 'ok' : 'changed';
-    const name = `The file "${a.title}" (attachment ${a.id}, case ${a.caseId})`;
+    const name = `The file "${a.title}" (attachment ${a.id}, case ${report.caseRefs.get(a.caseId)})`;
     if (status === 'missing') problems.push(`${name} is missing from the server, so it is not in this package.`);
     if (status === 'changed') problems.push(`${name} is not the file that was signed off. It is included as it is now.`);
     const file = { path: attachmentPath(a.id, a.title), status };
@@ -168,7 +168,7 @@ export function buildPackage(evidence: Evidence): EvidencePackage {
 
   const files = [
     { path: 'report.html', content: Buffer.from(runReportHtml(report, { problems, files: reportFiles })) },
-    { path: 'results.csv', content: resultsCsv(payload.cases) },
+    { path: 'results.csv', content: resultsCsv(report) },
     { path: 'results.json', content: json(payload.cases.map(toResult)) },
     { path: 'sign-offs.json', content: json(signOffs) },
     {
@@ -184,7 +184,7 @@ export function buildPackage(evidence: Evidence): EvidencePackage {
   const manifest = json({
     formatVersion: 1,
     app: BRAND.name,
-    run: { id: payload.run.id, name: payload.run.name },
+    run: { id: payload.run.id, ref: report.runRef, name: payload.run.name },
     project: { id: evidence.projectId, name: report.projectName },
     signOff: { id: signOffs[0].id, hash: signOffs[0].hash },
     exportedAt: report.generatedAt,

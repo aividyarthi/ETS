@@ -2,15 +2,17 @@ import { QueryTypes, Transaction } from 'sequelize';
 import XLSX from 'xlsx';
 import { sequelize } from '../db.js';
 import { Project } from '../models/index.js';
+import { itemRef } from './numbers.js';
 import { sheet, stateLabel } from './runReport.js';
 
 interface ListedRun {
-  id: number;
+  number: number;
   name: string;
   description: string | null;
   state: number | null;
   plan: string | null;
-  rerunOfRunId: number | null;
+  /** The number of the run it is a rerun of. */
+  rerunOf: number | null;
   createdAt: Date;
   /** Null for a run made before the audit trail; the same for deletedBy. */
   createdBy: string | null;
@@ -30,6 +32,7 @@ interface ListedRun {
 }
 
 export interface RunList {
+  projectKey: string;
   projectName: string;
   from: string;
   to: string;
@@ -43,7 +46,7 @@ const count = (name: string, status: number) =>
   `COALESCE((s.counts->>'${name}')::int, live.counts[${status + 1}], 0) AS ${name}`;
 
 const LIST_SQL = `
-  SELECT r.id, r.name, r.description, r.state, p.title AS plan, r."rerunOfRunId", r."createdAt", r."deletedAt",
+  SELECT r.number, o.number AS "rerunOf", r.name, r.description, r.state, p.title AS plan, r."createdAt", r."deletedAt",
     s."signedAt", s."signedByLabel" AS "signedBy", s.hash,
     (SELECT COUNT(*)::int FROM "runSignOffs" x WHERE x."runId" = r.id AND x."reopenedAt" IS NOT NULL) AS "timesReopened",
     ${['untested', 'passed', 'failed', 'retest', 'skipped', 'blocked'].map(count).join(', ')},
@@ -53,6 +56,7 @@ const LIST_SQL = `
      WHERE e."entityType" = 'run' AND e."entityId" = r.id AND e.action = 'run.delete' ORDER BY e.id DESC LIMIT 1) AS "deletedBy"
   FROM runs r
   LEFT JOIN plans p ON p.id = r."planId"
+  LEFT JOIN runs o ON o.id = r."rerunOfRunId"
   LEFT JOIN LATERAL (
     SELECT last.* FROM (
       SELECT "signedAt", "signedByLabel", hash, "reopenedAt", payload->'counts' AS counts
@@ -73,26 +77,27 @@ export async function loadRunList(projectId: number, from: string, to: string, g
   // before the snapshot: a run made after this moment may be missing, never one from well before it
   const generatedAt = new Date();
   return sequelize.transaction({ isolationLevel: Transaction.ISOLATION_LEVELS.REPEATABLE_READ }, async (transaction) => {
-    const project = await Project.findByPk(projectId, { attributes: ['name'], paranoid: false, transaction });
+    const project = await Project.findByPk(projectId, { attributes: ['name', 'key'], rejectOnEmpty: true, paranoid: false, transaction });
     const runs = await sequelize.query<ListedRun>(LIST_SQL, {
       replacements: { projectId, from, to }, type: QueryTypes.SELECT, transaction,
     });
-    return { projectName: project?.name ?? '', from, to, generatedAt, generatedBy, runs };
+    return { projectKey: project.key, projectName: project.name, from, to, generatedAt, generatedBy, runs };
   });
 }
 
 export function runListXlsx({ runs, ...list }: RunList): Buffer {
+  const ref = (number: number) => itemRef(list.projectKey, 'TR', number);
   const book = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(book, sheet([
     ['Run ID', 'Name', 'Description', 'State', 'Plan', 'Rerun of run', 'Created (UTC)', 'Created by', 'Signed off (UTC)',
       'Signed off by', 'Fingerprint (SHA-256)', 'Times reopened', 'Cases', 'Passed', 'Failed', 'Blocked', 'Retest', 'Skipped',
       'Untested', 'Deleted (UTC)', 'Deleted by'],
     ...runs.map((r) => [
-      r.id, r.name, r.description, stateLabel(r.state), r.plan, r.rerunOfRunId, r.createdAt, r.createdBy ?? '-', r.signedAt,
+      ref(r.number), r.name, r.description, stateLabel(r.state), r.plan, r.rerunOf && ref(r.rerunOf), r.createdAt, r.createdBy ?? '-', r.signedAt,
       r.signedBy, r.hash, r.timesReopened, r.passed + r.failed + r.blocked + r.retest + r.skipped + r.untested, r.passed,
       r.failed, r.blocked, r.retest, r.skipped, r.untested, r.deletedAt, r.deletedAt && (r.deletedBy ?? '-'),
     ]),
-  ], [8, 36, 36, 14, 24, 12, 20, 26, 20, 26, 66, 14, 8, 8, 8, 8, 8, 8, 10, 20, 26]), 'Runs');
+  ], [12, 36, 36, 14, 24, 12, 20, 26, 20, 26, 66, 14, 8, 8, 8, 8, 8, 8, 10, 20, 26]), 'Runs');
   XLSX.utils.book_append_sheet(book, sheet([
     ['Project', list.projectName],
     ['From (UTC)', list.from],

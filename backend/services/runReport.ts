@@ -2,10 +2,15 @@ import type { Transaction } from 'sequelize';
 import XLSX from 'xlsx';
 import { BRAND } from '../config/brand.js';
 import { priorities, testRunCaseStatus, testRunStatus, testTypes } from '../config/enums.js';
-import { AuditEvent, Project, type Run, type RunSignOff } from '../models/index.js';
+import { AuditEvent, Case, Project, type Run, type RunSignOff } from '../models/index.js';
+import { itemRef } from './numbers.js';
 import { latestSignOff, livePayload, signOffHash, type FrozenCase, type SignOffPayload } from './runSignOffs.js';
 
 export interface RunReport {
+  /** HC-TR-7. Looked up, not signed: a sign-off covers the ids, and numbers never change. */
+  runRef: string;
+  /** HC-TC-7 by case id, deleted cases too. */
+  caseRefs: Map<number, string>;
   projectName: string;
   state: string;
   createdAt: Date;
@@ -40,13 +45,16 @@ export async function loadRunReport(
 ): Promise<RunReport> {
   const signed = from ? from.signed : await latestSignOff(run.id, true);
   const transaction = from?.transaction;
-  const [payload, project, created] = await Promise.all([
-    signed ? (signed.payload as SignOffPayload) : livePayload(run),
-    Project.findByPk(run.projectId, { attributes: ['name'], paranoid: false, transaction }),
+  const payload = signed ? (signed.payload as SignOffPayload) : await livePayload(run);
+  const [project, cases, created] = await Promise.all([
+    Project.findByPk(run.projectId, { attributes: ['name', 'key'], rejectOnEmpty: true, paranoid: false, transaction }),
+    Case.findAll({ where: { id: payload.cases.map((c) => c.caseId) }, attributes: ['id', 'number'], paranoid: false, transaction }),
     AuditEvent.findOne({ where: { entityType: 'run', entityId: run.id, action: 'run.create' }, attributes: ['actorLabel'], transaction }),
   ]);
   return {
-    projectName: project?.name ?? '',
+    runRef: itemRef(project.key, 'TR', run.number),
+    caseRefs: new Map(cases.map((c) => [c.id, itemRef(project.key, 'TC', c.number)])),
+    projectName: project.name,
     state: stateLabel(run.state),
     createdAt: run.createdAt,
     createdBy: created?.actorLabel ?? null,
@@ -96,12 +104,13 @@ export function sheet(rows: unknown[][], widths: number[], filter = true) {
 export function runReportXlsx(report: RunReport): Buffer {
   const { payload, signOff } = report;
   const cases = byFolder(payload.cases);
+  const ref = (c: FrozenCase) => report.caseRefs.get(c.caseId);
   const s = summary(report);
   const book = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(book, sheet([
     ['Project', report.projectName],
     ['Run', payload.run.name],
-    ['Run ID', payload.run.id],
+    ['Run ID', report.runRef],
     ['Description', payload.run.description],
     ['State', report.state],
     ['Run created (UTC)', report.createdAt],
@@ -127,18 +136,18 @@ export function runReportXlsx(report: RunReport): Buffer {
     ['Case ID', 'Folder', 'Title', 'Priority', 'Type', 'Result', 'Tested by', 'Tested at (UTC)', 'Assignee',
       'Description', 'Precondition', 'Expected result', 'Attachments'],
     ...cases.map((c) => [
-      c.caseId, c.folderPath, c.title, capital(priorities[c.priority]), typeLabel(c.type), resultLabel(c.result),
+      ref(c), c.folderPath, c.title, capital(priorities[c.priority]), typeLabel(c.type), resultLabel(c.result),
       c.testedBy?.label, day(c.testedAt), c.assignee?.label, c.description, c.preConditions, c.expectedResults,
       c.attachments.map((a) => a.title).join(', '),
     ]),
-  ], [8, 24, 44, 10, 14, 10, 26, 20, 26, 30, 30, 30, 24]), 'Results');
+  ], [12, 24, 44, 10, 14, 10, 26, 20, 26, 30, 30, 30, 24]), 'Results');
   XLSX.utils.book_append_sheet(book, sheet([
     ['Case ID', 'Case title', 'Step', 'Action', 'Expected result', 'Result', 'Tested by', 'Tested at (UTC)', 'Removed from case'],
     ...cases.flatMap((c) => c.steps.map((st) => [
-      c.caseId, c.title, st.stepNo, st.step, st.expected, resultLabel(st.result), st.testedBy?.label, day(st.testedAt),
+      ref(c), c.title, st.stepNo, st.step, st.expected, resultLabel(st.result), st.testedBy?.label, day(st.testedAt),
       st.removed ? 'yes' : '',
     ])),
-  ], [8, 44, 6, 44, 44, 10, 26, 20, 18]), 'Steps');
+  ], [12, 44, 6, 44, 44, 10, 26, 20, 18]), 'Steps');
   return XLSX.write(book, { type: 'buffer', bookType: 'xlsx', compression: true }) as Buffer;
 }
 
@@ -217,9 +226,9 @@ const howToCheck = ({ files }: ReportEvidence) => html`<h2 class="page">How to c
     [...files.values()].some((f) => f.status === 'not_recorded') &&
     html`<p>This run was signed off before file hashes were kept, so the package can’t show whether files marked “no hash was recorded at sign-off” changed since.</p>`}`;
 
-function caseHtml(c: FrozenCase, evidence?: ReportEvidence) {
+function caseHtml(c: FrozenCase, ref: string | undefined, evidence?: ReportEvidence) {
   return html`<section class="case">
-<div class="head"><span class="muted">${c.caseId}</span><h4>${c.title}</h4>${chip(c.result)}</div>
+<div class="head"><span class="muted">${ref}</span><h4>${c.title}</h4>${chip(c.result)}</div>
 <div class="muted">${c.testedBy ? html`Tested by ${c.testedBy.label}, ${time(c.testedAt)}` : 'Not tested'}${
     c.assignee && html` · Assigned to ${c.assignee.label}`} · Priority: ${capital(priorities[c.priority])} · Type: ${typeLabel(c.type)}</div>
 ${block('Description', c.description)}${block('Precondition', c.preConditions)}${block('Expected result', c.expectedResults)}
@@ -247,7 +256,7 @@ export function runReportHtml(report: RunReport, evidence?: ReportEvidence): str
 <h1>${payload.run.name}</h1>
 ${payload.run.description && html`<p class="text">${payload.run.description}</p>`}
 <dl><dt>Project</dt><dd>${report.projectName}</dd>
-<dt>Run ID</dt><dd>${payload.run.id}</dd>
+<dt>Run ID</dt><dd>${report.runRef}</dd>
 <dt>State</dt><dd>${report.state}</dd>
 <dt>Run created</dt><dd>${time(report.createdAt)} by ${report.createdBy ?? '-'}</dd>
 <dt>Report created</dt><dd>${time(report.generatedAt)} by ${report.generatedBy}</dd></dl>
@@ -265,9 +274,9 @@ ${s.rows.map((r) => html`<tr><td>${chip(r.result)}</td><td>${r.count}</td><td>${
 <h2>Not passed (${notPassed.length})</h2>
 ${notPassed.length
     ? html`<table><thead><tr><th>ID</th><th>Title</th><th>Result</th><th>Tested by</th><th>Tested at</th></tr></thead><tbody>
-${notPassed.map((c) => html`<tr><td>${c.caseId}</td><td>${c.title}</td><td>${chip(c.result)}</td><td>${c.testedBy?.label ?? '-'}</td><td>${time(c.testedAt)}</td></tr>`)}</tbody></table>`
+${notPassed.map((c) => html`<tr><td>${report.caseRefs.get(c.caseId)}</td><td>${c.title}</td><td>${chip(c.result)}</td><td>${c.testedBy?.label ?? '-'}</td><td>${time(c.testedAt)}</td></tr>`)}</tbody></table>`
     : html`<p>${s.total ? 'Every case passed.' : 'This run has no cases.'}</p>`}
 <h2 class="page">All results (${s.total})</h2>
-${folders.map((f) => html`<h3>${f || '(no folder)'}</h3>${cases.filter((c) => c.folderPath === f).map((c) => caseHtml(c, evidence))}`)}${evidence && howToCheck(evidence)}
+${folders.map((f) => html`<h3>${f || '(no folder)'}</h3>${cases.filter((c) => c.folderPath === f).map((c) => caseHtml(c, report.caseRefs.get(c.caseId), evidence))}`)}${evidence && howToCheck(evidence)}
 </main></body></html>`.text;
 }

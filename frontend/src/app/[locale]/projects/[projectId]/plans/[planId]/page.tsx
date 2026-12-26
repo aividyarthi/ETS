@@ -7,11 +7,11 @@ import { getCaseTableMessages } from '@/utils/caseTableMessages';
 import { getHistoryMessages } from '@/utils/historyMessages';
 import { getCreateRunMessages } from '@/utils/createRunMessages';
 
-export async function generateMetadata({ params }: { params: Promise<{ planId: string }> }) {
-  const { planId } = await params;
+export async function generateMetadata() {
+  const t = await getTranslations('Plans');
   return {
-    // the server has no sign-in to read the plan with: PlanPage adds its name
-    title: `TP-${planId} | ${BRAND.name}`,
+    // the server has no sign-in to read the plan with: PlanPage adds its ID and name
+    title: `${t('plan_list')} | ${BRAND.name}`,
     robots: { index: false, follow: false },
   };
 }

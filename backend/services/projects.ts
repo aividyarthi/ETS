@@ -13,6 +13,12 @@ export interface ProjectFields {
   isPublic?: boolean | null;
 }
 
+/** The start of the IDs of the project's items; archived projects have one too. */
+export async function projectKeyOf(projectId: number, transaction?: Transaction): Promise<string> {
+  const found = { attributes: ['key'], paranoid: false, rejectOnEmpty: true as const, transaction };
+  return (await Project.findByPk(projectId, found)).key;
+}
+
 /** Public, owned and member projects; for an auditor its member projects, archived ones included. */
 export async function visibleProjects(user: User): Promise<Project[]> {
   if (isAuditor(user)) return Project.findAll({ where: { id: await auditorProjectIds(user) }, paranoid: false });
@@ -83,8 +89,11 @@ export async function updateProject(ctx: WriteContext, projectId: number, body: 
   if (!project) throw new HttpError(404, 'Project not found');
   const { name, detail, isPublic } = body;
   const key = body.key === undefined ? project.key : projectKey(body.key);
-  if (key !== project.key && (await isKeyLocked(projectId, transaction))) {
-    throw new HttpError(409, { error: "The key can't be changed once the project has cases, plans or runs" });
+  if (key !== project.key) {
+    // waits for a first case, plan or run that is still being saved: taking its number holds this row
+    await project.reload({ transaction, lock: transaction.LOCK.UPDATE });
+    if (await isKeyLocked(projectId, transaction))
+      throw new HttpError(409, { error: "The key can't be changed once the project has cases, plans or runs" });
   }
   const before = snapshot(project);
   await keyIsFree(

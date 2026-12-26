@@ -52,6 +52,7 @@ import {
 } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { NodeApi, Tree } from 'react-arborist';
+import { useItemRef } from '../../ProjectKeyProvider';
 import {
   fetchRun,
   updateRun,
@@ -66,7 +67,6 @@ import {
   fetchSignOff,
 } from '../runsControl';
 import { fetchFolders } from '../../folders/foldersControl';
-import { formatPlanId } from '../../plans/plansControl';
 import RunProgressChart from './RunPregressDonutChart';
 import TestCaseSelector from './TestCaseSelector';
 import AssigneePicker from './AssigneePicker';
@@ -100,6 +100,7 @@ import { buildFolderTree } from '@/utils/buildFolderTree';
 
 const defaultTestRun = {
   id: 0,
+  number: 0,
   name: '',
   configurations: 0,
   description: '',
@@ -140,6 +141,7 @@ export default function RunEditor({
   locale,
 }: Props) {
   const tokenContext = useContext(TokenContext);
+  const itemRef = useItemRef();
   const { theme } = useTheme();
   const [savedRun, setSavedRun] = useState<RunType>(defaultTestRun);
   // unsaved fields, kept apart so reloading the run (after every result) doesn't drop them
@@ -189,8 +191,8 @@ export default function RunEditor({
   useFormGuard(isDirty, messages.areYouSureLeave, [`/projects/${projectId}/runs/${runId}\\?case=\\d+`]);
 
   const fetchRunAndStatusCount = async () => {
-    const { run, signOff, statusCounts } = await fetchRun(tokenContext.token.access_token, Number(runId));
-    setSavedRun({ ...run, signOff });
+    const { run, planNumber, signOff, statusCounts } = await fetchRun(tokenContext.token.access_token, Number(runId));
+    setSavedRun({ ...run, planNumber, signOff });
     if (run.state === 4) setEdits({}); // signed off, maybe by someone else: nothing can be saved any more
     setRunStatusCounts(statusCounts);
   };
@@ -587,15 +589,16 @@ export default function RunEditor({
               <ArrowLeft size={16} />
             </Button>
           </Tooltip>
+          <span className="text-default-500 ms-2 whitespace-nowrap">{itemRef('TR', testRun.number)}</span>
           <h3 className="font-bold ms-2">{testRun.name}</h3>
-          {testRun.planId && (
+          {testRun.planId && testRun.planNumber && (
             <Link
               href={`/projects/${projectId}/plans/${testRun.planId}`}
               locale={locale as LocaleCodeType}
               className={`${NextUiLinkClasses} ms-3 text-sm`}
               data-testid="run-from-plan"
             >
-              {messages.fromPlan} {formatPlanId(testRun.planId)}
+              {messages.fromPlan} {itemRef('TP', testRun.planNumber)}
             </Link>
           )}
           {testRun.rerunOfRunId && rerunOfName && (
