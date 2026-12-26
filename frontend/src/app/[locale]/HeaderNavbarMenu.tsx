@@ -103,7 +103,7 @@ export default function HeaderNavbarMenu({ messages, sections, locale }: Props) 
       </NavbarContent>
 
       <NavbarContent className="basis-1 pl-4" justify="end">
-        <SearchBox messages={messages} locale={locale} />
+        <SearchBox messages={messages} locale={locale} onLeave={() => setIsMenuOpen(false)} />
         <ThemeSwitch />
         <div className="hidden md:block">
           <DropdownAccount messages={messages} locale={locale} onItemPress={() => {}} />

@@ -18,13 +18,22 @@ const optionId = (index: number) => `search-result-${index}`;
 /** When the field appears; the dialog then leaves the focus where it is. */
 const focus = (field: HTMLInputElement | null) => field?.focus();
 
-type Props = { messages: SearchMessages; locale: LocaleCodeType };
+type Props = {
+  messages: SearchMessages;
+  locale: LocaleCodeType;
+  /** Called when a result opens. */
+  onLeave: () => void;
+};
+
+/** Only while signed in: what one person typed and found goes away with their session. */
+export default function SearchBox(props: Props) {
+  return useContext(TokenContext).isSignedIn() ? <SignedInSearch {...props} /> : null;
+}
 
 /** The search button of the header and its box; Ctrl+K or Cmd+K opens it from anywhere. */
-export default function SearchBox({ messages, locale }: Props) {
+function SignedInSearch({ messages, locale, onLeave }: Props) {
   const context = useContext(TokenContext);
   const router = useRouter();
-  const isSignedIn = context.isSignedIn();
   const [isOpen, setIsOpen] = useState(false);
   const [text, setText] = useState('');
   // the answer keeps its question: an answer to another text is never shown or opened
@@ -33,7 +42,6 @@ export default function SearchBox({ messages, locale }: Props) {
   const term = text.trim();
 
   useEffect(() => {
-    if (!isSignedIn) return;
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
       if (!(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey || event.key.toLowerCase() !== 'k')
         return;
@@ -41,9 +49,10 @@ export default function SearchBox({ messages, locale }: Props) {
       // an open dialog may hold unsaved input
       if (!document.querySelector('[aria-modal="true"]')) setIsOpen(true);
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isSignedIn]);
+    // true: before a field that keeps its keys to itself
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
+  }, []);
 
   const jwt = context.token?.access_token;
   useEffect(() => {
@@ -65,8 +74,6 @@ export default function SearchBox({ messages, locale }: Props) {
       clearTimeout(timer);
     };
   }, [isOpen, term, jwt]);
-
-  if (!isSignedIn) return null;
 
   const current = term.length >= MIN_LENGTH && answer?.term === term ? answer : undefined;
   const found = current?.found;
@@ -110,6 +117,7 @@ export default function SearchBox({ messages, locale }: Props) {
   const open = (href: string) => {
     if (!mayLeave(href)) return;
     close();
+    onLeave();
     router.push(href, { locale });
   };
   const choose = (index: number) => {

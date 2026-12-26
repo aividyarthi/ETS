@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useEffect, useState, useContext } from 'react';
+import { useCallback, useEffect, useRef, useState, useContext } from 'react';
 import { Button, Card, CardBody, Chip, Input, Select, SelectItem, Tab, Tabs, addToast } from '@heroui/react';
 import { LayoutGrid, List, Plus, Search, Settings } from 'lucide-react';
 import ProjectCards from './ProjectCards';
@@ -95,7 +95,11 @@ export default function ProjectsPage({ messages, projectDialogMessages, locale }
       else next.delete(projectId);
       return next;
     });
+  // one change at a time: two at once could be saved in the other order
+  const savingStars = useRef(new Set<number>());
   const onStar = async (projectId: number, isStarred: boolean) => {
+    if (savingStars.current.has(projectId)) return;
+    savingStars.current.add(projectId);
     showStar(projectId, isStarred);
     try {
       await setStar(context.token.access_token, projectId, isStarred);
@@ -103,6 +107,8 @@ export default function ProjectsPage({ messages, projectDialogMessages, locale }
       logError('Error changing a star', error);
       showStar(projectId, !isStarred);
       addToast({ title: 'Error', color: 'danger', description: context.toastMessages.actionFailed });
+    } finally {
+      savingStars.current.delete(projectId);
     }
   };
 
