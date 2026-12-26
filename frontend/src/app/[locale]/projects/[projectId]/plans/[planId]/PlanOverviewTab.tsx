@@ -53,7 +53,8 @@ export default function PlanOverviewTab({
 
   const { plan, caseCount, projectCaseCount, runs, failureGrid } = overview;
   const openRuns = runs.filter((r) => isOpen(r.state));
-  const percent = projectCaseCount ? Math.round((caseCount / projectCaseCount) * 100) : 0;
+  // rounded down, so 100% always means every case
+  const percent = projectCaseCount ? Math.floor((caseCount * 100) / projectCaseCount) : 0;
   const runLink = (run: { id: number; name: string }) => (
     <Link href={`/projects/${projectId}/runs/${run.id}`} locale={locale} className={NextUiLinkClasses}>
       {run.name}

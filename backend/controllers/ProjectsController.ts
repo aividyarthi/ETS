@@ -8,6 +8,7 @@ import { Folder, Project, type User } from '../models/index.js';
 import { inWrite } from '../services/context.js';
 import * as service from '../services/projects.js';
 import type { ProjectFields } from '../services/projects.js';
+import { setStar, starredProjects } from '../services/stars.js';
 import { projectStats, type ProjectStats } from '../services/stats.js';
 import type { FolderRow } from './FoldersController.js';
 
@@ -68,6 +69,13 @@ export class ProjectsController extends Controller {
     return guard(INTERNAL, () => projectStats(req.user as User));
   }
 
+  /** The IDs of the projects the caller starred, of those in their list. */
+  @Get('starred')
+  @Security('jwt')
+  public async starredProjects(@Request() req: express.Request): Promise<number[]> {
+    return guard(INTERNAL, () => starredProjects(req.user as User));
+  }
+
   @Get('{projectId}')
   @Security('jwt', ['visible:projectId'])
   public async getProject(@Path() projectId: Id): Promise<ProjectWithFolders> {
@@ -101,6 +109,19 @@ export class ProjectsController extends Controller {
   @Security('jwt', ['owner:projectId'])
   public async archiveProject(@Request() req: express.Request, @Path() projectId: Id): Promise<void> {
     return guard(INTERNAL, () => inWrite(req, (ctx) => service.archiveProject(ctx, projectId)));
+  }
+
+  /** Stars the project for the caller alone; nobody else sees it. */
+  @Put('{projectId}/star')
+  @Security('jwt', ['visible:projectId'])
+  public async starProject(@Request() req: express.Request, @Path() projectId: Id): Promise<void> {
+    return guard(INTERNAL, () => setStar((req.user as User).id, projectId, true));
+  }
+
+  @Delete('{projectId}/star')
+  @Security('jwt', ['visible:projectId'])
+  public async unstarProject(@Request() req: express.Request, @Path() projectId: Id): Promise<void> {
+    return guard(INTERNAL, () => setStar((req.user as User).id, projectId, false));
   }
 
   /** Brings an archived project back as it was. A live project is returned unchanged. */

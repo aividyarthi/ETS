@@ -97,7 +97,14 @@
     "password": "Password",
     "language": "Language",
     "assistant_keys": "Assistant keys",
-    "switch_project": "Switch project"
+    "switch_project": "Switch project",
+    "search": "Search",
+    "search_hint": "Type at least 2 characters of a name or an ID, such as HC-TC-7.",
+    "search_nothing": "Nothing found",
+    "search_failed": "The search didn't work. Please try again.",
+    "search_cases": "Test cases",
+    "search_plans": "Test plans",
+    "search_runs": "Test runs"
   },
   "Toast": {
     "need_signed_in": "Vous devez vous connecter",
@@ -290,7 +297,9 @@
     "open_count": "{count} open",
     "pass_rate": "Pass rate",
     "of_cases": "{passed} of {total} cases",
-    "people": "People"
+    "people": "People",
+    "star": "Star",
+    "starred": "Starred"
   },
   "Project": {
     "project": "Projet",

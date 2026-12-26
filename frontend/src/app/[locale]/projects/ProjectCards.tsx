@@ -4,6 +4,7 @@ import dayjs from 'dayjs';
 import { Link } from '@/src/i18n/routing';
 import { ProjectType, ProjectsMessages } from '@/types/project';
 import PublicityChip from '@/components/PublicityChip';
+import StarButton from '@/components/StarButton';
 import UserAvatar from '@/components/UserAvatar';
 import { passRate } from '@/utils/passRate';
 import { LocaleCodeType } from '@/types/locale';
@@ -13,6 +14,9 @@ type Props = {
   projects: ProjectType[];
   /** Undefined while there are none: the cards then show no numbers. */
   stats?: Map<number, ProjectStats>;
+  /** Undefined for an auditor and while unknown: there are then no stars. */
+  starred?: Set<number>;
+  onStar: (projectId: number, isStarred: boolean) => void;
   messages: ProjectsMessages;
   locale: LocaleCodeType;
 };
@@ -76,7 +80,7 @@ function Numbers({ stats, messages }: { stats: ProjectStats; messages: ProjectsM
   );
 }
 
-export default function ProjectCards({ projects, stats, messages, locale }: Props) {
+export default function ProjectCards({ projects, stats, starred, onStar, messages, locale }: Props) {
   if (projects.length === 0) return <p className="py-10 text-center text-default-500">{messages.noProjectsFound}</p>;
 
   const numbersOf = (id: number) => {
@@ -100,6 +104,13 @@ export default function ProjectCards({ projects, stats, messages, locale }: Prop
             >
               {project.name}
             </Link>
+            {starred && (
+              <StarButton
+                label={`${messages.star}: ${project.name}`}
+                isStarred={starred.has(project.id)}
+                onChange={(isStarred) => onStar(project.id, isStarred)}
+              />
+            )}
           </CardHeader>
           <CardBody className="gap-3">
             <p className="line-clamp-2 grow text-sm text-default-500 wrap-anywhere" title={project.detail ?? undefined}>

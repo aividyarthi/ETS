@@ -29,6 +29,8 @@ export default async function Page({ params }: PageType) {
     lastUpdate: t('last_update'),
     noProjectsFound: t('no_projects_found'),
     archived: t('archived'),
+    star: t('star'),
+    starred: t('starred'),
     restore: t('restore'),
     welcome: t('welcome'),
     searchProjects: t('search_projects'),

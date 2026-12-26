@@ -34,6 +34,8 @@ export type ProjectDialogMessages = {
 };
 
 export type ProjectsMessages = {
+  star: string;
+  starred: string;
   projectList: string;
   projects: string;
   folders: string;
