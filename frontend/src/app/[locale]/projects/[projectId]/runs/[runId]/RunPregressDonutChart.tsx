@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import dynamic from 'next/dynamic';
+import { chartColors } from '../../home/chartColors';
 import { testRunCaseStatus, RESULT_ORDER } from '@/config/selection';
 import { RunStatusCountType } from '@/types/run';
 import { TestRunCaseStatusMessages } from '@/types/status';
@@ -31,21 +32,11 @@ export default function RunProgressDounut({ statusCounts, testRunCaseStatusMessa
 
         const labels = RESULT_ORDER.map((i) => testRunCaseStatusMessages[testRunCaseStatus[i].uid]);
         const colors = RESULT_ORDER.map((i) => testRunCaseStatus[i].chartColor);
-        const legend = {
-          labels: {
-            colors: testRunCaseStatus.map(() => {
-              if (theme === 'light') {
-                return 'black';
-              } else {
-                return 'white';
-              }
-            }),
-          },
-        };
+        const { text, card } = chartColors(theme);
 
         setChartData({
           series,
-          options: { labels, colors, legend },
+          options: { labels, colors, legend: { labels: { colors: text } }, stroke: { colors: [card] } },
         });
       }
     };

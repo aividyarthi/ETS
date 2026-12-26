@@ -24,6 +24,7 @@ import { RESULT_ORDER, testRunCaseStatus } from '@/config/selection';
 import { CaseType } from '@/types/case';
 import { RunMessages } from '@/types/run';
 import { PriorityMessages } from '@/types/priority';
+import { tableLook } from '@/components/tableLook';
 import TestCasePriority from '@/components/TestCasePriority';
 import { TestTypeMessages } from '@/types/testType';
 import { TestRunCaseStatusMessages } from '@/types/status';
@@ -148,7 +149,7 @@ export default function TestCaseSelector({
 
   useEffect(() => onOrderChange(sortedItems.map((c) => c.id)), [sortedItems, onOrderChange]);
 
-  const notIncludedCaseClass = 'text-neutral-200 dark:text-neutral-600';
+  const notIncludedCaseClass = 'text-default-400 group-data-[selected=true]/tr:text-default-600';
 
   const isCaseIncluded = (testCase: CaseType) => {
     let isIncluded = false;
@@ -330,25 +331,6 @@ export default function TestCaseSelector({
     }
   };
 
-  const classNames = useMemo(
-    () => ({
-      wrapper: ['min-w-3xl'],
-      th: ['bg-transparent', 'text-default-500', 'border-b', 'border-divider'],
-      td: [
-        // changing the rows border radius
-        // first
-        'first:group-data-[first=true]:before:rounded-none',
-        'last:group-data-[first=true]:before:rounded-none',
-        // middle
-        'group-data-[middle=true]:before:rounded-none',
-        // last
-        'first:group-data-[last=true]:before:rounded-none',
-        'last:group-data-[last=true]:before:rounded-none',
-      ],
-    }),
-    []
-  );
-
   const handleSelectionChange = (keys: Selection) => {
     onSelectionChange(keys);
   };
@@ -359,7 +341,7 @@ export default function TestCaseSelector({
         isCompact
         removeWrapper
         aria-label="Tese cases table"
-        classNames={classNames}
+        classNames={{ th: tableLook.th, td: tableLook.td }}
         selectedKeys={selectedKeys}
         selectionMode="multiple"
         sortDescriptor={sortDescriptor}
@@ -382,10 +364,17 @@ export default function TestCaseSelector({
           {sortedItems.map((item) => (
             <TableRow
               key={item.id}
-              className={`${isCaseIncluded(item) ? '' : notIncludedCaseClass} ${view === 'run' ? 'cursor-pointer' : ''} ${item.id === openCaseId ? 'bg-primary-50' : ''}`}
+              className={`${isCaseIncluded(item) ? '' : notIncludedCaseClass} ${view === 'run' ? 'cursor-pointer' : ''} ${item.id === openCaseId ? 'bg-primary/5 dark:bg-primary/15' : ''}`}
             >
-              {headerColumns.map((column) => (
-                <TableCell key={column.uid}>{renderCell(item, column.uid)}</TableCell>
+              {headerColumns.map((column, index) => (
+                <TableCell
+                  key={column.uid}
+                  className={
+                    index === 0 && item.id === openCaseId ? 'shadow-[inset_3px_0_0_hsl(var(--heroui-primary))]' : ''
+                  }
+                >
+                  {renderCell(item, column.uid)}
+                </TableCell>
               ))}
             </TableRow>
           ))}

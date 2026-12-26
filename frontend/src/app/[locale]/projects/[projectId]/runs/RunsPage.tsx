@@ -1,14 +1,19 @@
 'use client';
 import { useEffect, useState, useContext } from 'react';
-import { Button } from '@heroui/react';
-import { Plus } from 'lucide-react';
+import { Button, Chip, Input, Select, SelectItem, SortDescriptor, Tab, Tabs } from '@heroui/react';
+import { Plus, Search } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
+import { useCrumbs, useItemRef } from '../ProjectKeyProvider';
 import RunsTable from './RunsTable';
 import RunDialog from './RunDialog';
 import ExportRunsDialog from './ExportRunsDialog';
 import { fetchRuns, createRun, updateRun, deleteRun } from './runsControl';
 import { RunType, RunsMessages } from '@/types/run';
+import { RunStatusMessages } from '@/types/status';
 import DeleteConfirmDialog from '@/components/DeleteConfirmDialog';
+import PageHeader from '@/components/PageHeader';
+import { RUN_STATE_CHOICES, testRunStatus } from '@/config/selection';
+import { filterRuns, type RunSort } from '@/utils/filterRuns';
 import { TokenContext } from '@/utils/TokenProvider';
 import { LocaleCodeType } from '@/types/locale';
 import { useRouter } from '@/src/i18n/routing';
@@ -18,6 +23,7 @@ type Props = {
   projectId: string;
   locale: LocaleCodeType;
   messages: RunsMessages;
+  runStatusMessages: RunStatusMessages;
 };
 
 const defaultRun = {
@@ -33,9 +39,24 @@ const defaultRun = {
   updatedAt: '',
 };
 
-export default function RunsPage({ projectId, locale, messages }: Props) {
+export default function RunsPage({ projectId, locale, messages, runStatusMessages }: Props) {
   const context = useContext(TokenContext);
   const [runs, setRuns] = useState<RunType[]>([]);
+
+  const itemRef = useItemRef();
+  const crumbs = useCrumbs({ label: messages.runList });
+  const [text, setText] = useState('');
+  const [tab, setTab] = useState('all');
+  const [sort, setSort] = useState<RunSort>('newest');
+  // an order chosen on a column head wins until one is picked in the sort box
+  const [headSort, setHeadSort] = useState<SortDescriptor>();
+  const countOf = (state: number) => runs.filter((run) => run.state === state).length;
+  // closed (5) is retired: its tab shows only while such a run exists
+  const states = [...RUN_STATE_CHOICES, 4, ...(countOf(5) ? [5] : [])];
+  const shownTab = states.some((state) => String(state) === tab) ? tab : 'all';
+  const shown = filterRuns(runs, { text, state: shownTab === 'all' ? null : Number(shownTab), sort }, (number) =>
+    itemRef('TR', number)
+  );
 
   // run dialog
   const [isRunDialogOpen, setIsRunDialogOpen] = useState(false);
@@ -96,6 +117,9 @@ export default function RunsPage({ projectId, locale, messages }: Props) {
     } else {
       const newRun = await createRun(context.token.access_token, Number(projectId), name, description);
       setRuns([...runs, newRun]);
+      // or a filter could hide it, as if nothing had happened
+      setText('');
+      setTab('all');
     }
     closeDialog();
   };
@@ -114,29 +138,84 @@ export default function RunsPage({ projectId, locale, messages }: Props) {
   };
 
   return (
-    <div className="container mx-auto max-w-3xl pt-6 px-6 grow">
-      <div className="w-full p-3 flex items-center justify-between">
-        <h3 className="font-bold">{messages.runList}</h3>
-        <div className="flex gap-2">
-          <Button size="sm" variant="bordered" onPress={() => setIsExportOpen(true)}>
-            {messages.exportList}
-          </Button>
-          <Button
-            startContent={<Plus size={16} />}
-            size="sm"
-            isDisabled={!context.isProjectReporter(Number(projectId))}
-            color="primary"
-            onPress={openDialogForCreate}
-          >
-            {messages.newRun}
-          </Button>
-        </div>
+    <div className="mx-auto w-full max-w-6xl grow px-6 pt-6 pb-10">
+      <PageHeader
+        title={messages.runList}
+        crumbs={crumbs}
+        chip={
+          <Chip size="sm" variant="flat">
+            {shown.length}
+          </Chip>
+        }
+        actions={
+          <>
+            <Button size="sm" variant="bordered" onPress={() => setIsExportOpen(true)}>
+              {messages.exportList}
+            </Button>
+            <Button
+              startContent={<Plus size={16} />}
+              size="sm"
+              isDisabled={!context.isProjectReporter(Number(projectId))}
+              color="primary"
+              onPress={openDialogForCreate}
+            >
+              {messages.newRun}
+            </Button>
+          </>
+        }
+      />
+
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <Input
+          size="sm"
+          className="w-full sm:w-64"
+          aria-label={messages.searchRuns}
+          placeholder={messages.searchRuns}
+          startContent={<Search size={14} />}
+          value={text}
+          onValueChange={setText}
+          isClearable
+          onClear={() => setText('')}
+        />
+        <Tabs
+          size="sm"
+          className="max-w-full lg:ms-auto"
+          aria-label={messages.status}
+          selectedKey={shownTab}
+          onSelectionChange={(key) => setTab(String(key))}
+        >
+          {[
+            <Tab key="all" title={`${messages.all} (${runs.length})`} />,
+            ...states.map((state) => (
+              <Tab key={state} title={`${runStatusMessages[testRunStatus[state].uid]} (${countOf(state)})`} />
+            )),
+          ]}
+        </Tabs>
+        <Select
+          size="sm"
+          className="w-40"
+          aria-label={messages.sortBy}
+          disallowEmptySelection
+          placeholder={messages.sortBy}
+          selectedKeys={headSort ? [] : [sort]}
+          onSelectionChange={(keys) => {
+            setSort(Array.from(keys)[0] as RunSort);
+            setHeadSort(undefined);
+          }}
+        >
+          <SelectItem key="newest">{messages.sortNewest}</SelectItem>
+          <SelectItem key="oldest">{messages.sortOldest}</SelectItem>
+          <SelectItem key="name">{messages.sortName}</SelectItem>
+        </Select>
       </div>
 
       <RunsTable
         projectId={projectId}
         isDisabled={!context.isProjectReporter(Number(projectId))}
-        runs={runs}
+        runs={shown}
+        sortDescriptor={headSort}
+        onSortChange={setHeadSort}
+        runStatusMessages={runStatusMessages}
         onDeleteRun={onDeleteClick}
         messages={messages}
         locale={locale}

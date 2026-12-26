@@ -1,24 +1,15 @@
 import { Circle, CircleCheck, CircleDashed, CircleX, CircleSlash2, CircleAlert } from 'lucide-react';
 
-/** Each run-case status's colour, by status code (untested, passed, failed, retest, skipped, blocked). */
-export const runCaseStatusColors = ['#d4d4d8', '#17c964', '#f31260', '#9353d3', '#a1a1aa', '#f5a524'];
-
-type Props = {
-  uid: string;
+const ICONS = {
+  untested: { Icon: Circle, look: 'text-default-400' },
+  passed: { Icon: CircleCheck, look: 'text-success-700' },
+  failed: { Icon: CircleX, look: 'text-danger-600' },
+  retest: { Icon: CircleDashed, look: 'text-secondary-600' },
+  skipped: { Icon: CircleSlash2, look: 'text-default-500' },
+  blocked: { Icon: CircleAlert, look: 'text-warning-700' },
 };
 
-export default function RunCaseStatus({ uid }: Props) {
-  if (uid === 'untested') {
-    return <Circle size={16} color={runCaseStatusColors[0]} />;
-  } else if (uid === 'passed') {
-    return <CircleCheck size={16} color={runCaseStatusColors[1]} />;
-  } else if (uid === 'retest') {
-    return <CircleDashed size={16} color={runCaseStatusColors[3]} />;
-  } else if (uid === 'failed') {
-    return <CircleX size={16} color={runCaseStatusColors[2]} />;
-  } else if (uid === 'skipped') {
-    return <CircleSlash2 size={16} color={runCaseStatusColors[4]} />;
-  } else if (uid === 'blocked') {
-    return <CircleAlert size={16} color={runCaseStatusColors[5]} />;
-  }
+export default function RunCaseStatus({ uid }: { uid: keyof typeof ICONS }) {
+  const { Icon, look } = ICONS[uid];
+  return <Icon size={16} className={`shrink-0 ${look}`} />;
 }

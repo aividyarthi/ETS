@@ -17,6 +17,13 @@ export default async function Page({ params }: { params: Promise<{ projectId: st
   const t = await getTranslations('Runs');
   const messages = {
     runList: t('run_list'),
+    all: t('all'),
+    status: t('status'),
+    searchRuns: t('search_runs'),
+    sortBy: t('sort_by'),
+    sortNewest: t('sort_newest'),
+    sortOldest: t('sort_oldest'),
+    sortName: t('sort_name'),
     run: t('run'),
     editRun: t('edit_run'),
     newRun: t('new_run'),
@@ -44,9 +51,22 @@ export default async function Page({ params }: { params: Promise<{ projectId: st
     download: t('download'),
   };
 
+  const rst = await getTranslations('RunStatus');
+  const runStatusMessages = {
+    new: rst('new'),
+    inProgress: rst('inProgress'),
+    underReview: rst('underReview'),
+    rejected: rst('rejected'),
+    done: rst('done'),
+    closed: rst('closed'),
+  };
+
   return (
-    <>
-      <RunsPage projectId={projectId} locale={locale as LocaleCodeType} messages={messages} />
-    </>
+    <RunsPage
+      projectId={projectId}
+      locale={locale as LocaleCodeType}
+      messages={messages}
+      runStatusMessages={runStatusMessages}
+    />
   );
 }

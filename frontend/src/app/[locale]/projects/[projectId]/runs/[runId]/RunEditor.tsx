@@ -8,7 +8,8 @@ import {
   Select,
   SelectItem,
   Tooltip,
-  Divider,
+  Card,
+  CardBody,
   Selection,
   DropdownTrigger,
   Dropdown,
@@ -578,7 +579,7 @@ export default function RunEditor({
   const editor = (
     <>
       <div className="border-b w-full p-3 flex flex-wrap gap-2 items-center justify-between">
-        <div className="flex items-center">
+        <div className="flex min-w-0 flex-wrap items-center gap-y-1">
           <Tooltip content={messages.backToRuns}>
             <Button
               isIconOnly
@@ -590,7 +591,7 @@ export default function RunEditor({
             </Button>
           </Tooltip>
           <span className="text-default-500 ms-2 whitespace-nowrap">{itemRef('TR', testRun.number)}</span>
-          <h3 className="font-bold ms-2">{testRun.name}</h3>
+          <h1 className="min-w-0 font-semibold ms-2 wrap-anywhere">{testRun.name}</h1>
           {testRun.planId && testRun.planNumber && (
             <Link
               href={`/projects/${projectId}/plans/${testRun.planId}`}
@@ -771,111 +772,114 @@ export default function RunEditor({
       </div>
 
       <div className="container mx-auto max-w-5xl pt-6 px-6 grow">
-        <div className="flex">
-          <div>
-            <div className="w-96 h-72">
-              <div className="flex items-center">
-                <h4 className="font-bold">{messages.progress}</h4>
-                <Tooltip content={messages.refresh}>
-                  <Button
-                    isIconOnly
-                    size="sm"
-                    className="rounded-full bg-transparent ms-1"
-                    onPress={fetchRunAndStatusCount}
-                  >
-                    <RotateCw size={16} />
-                  </Button>
-                </Tooltip>
-              </div>
-
-              <RunProgressChart
-                statusCounts={runStatusCounts}
-                testRunCaseStatusMessages={testRunCaseStatusMessages}
-                theme={theme}
-              />
-            </div>
-            <div className="flex flex-wrap gap-x-3 gap-y-1 text-sm w-96" data-testid="result-counts">
-              {RESULT_ORDER.map((status) => {
-                const uid = testRunCaseStatus[status].uid;
-                return (
-                  <span key={uid} className="flex items-center gap-1" data-testid={`result-count-${uid}`}>
-                    <RunCaseStatus uid={uid} />
-                    {testRunCaseStatusMessages[uid]}
-                    <span className="font-bold">{runStatusCounts.find((c) => c.status === status)?.count ?? 0}</span>
-                  </span>
-                );
-              })}
-            </div>
-          </div>
-          <div className="grow">
-            <Input
-              size="sm"
-              type="text"
-              variant="bordered"
-              label={messages.title}
-              value={testRun.name}
-              isInvalid={isNameInvalid}
-              isDisabled={!isReporter || locked}
-              errorMessage={isNameInvalid ? messages.pleaseEnter : ''}
-              onChange={(e) => editRun({ name: e.target.value })}
-              className="mt-3"
-            />
-
-            <Textarea
-              size="sm"
-              variant="bordered"
-              label={messages.description}
-              value={testRun.description}
-              isDisabled={!isReporter || locked}
-              onValueChange={(changeValue) => editRun({ description: changeValue })}
-              className="mt-3"
-            />
-
-            {locked ? (
-              <div className="mt-3 text-sm" data-testid="run-signed-off">
-                <div className="flex items-center gap-2">
-                  <Chip color="success" variant="flat" size="sm">
-                    {messages.signedOff}
-                  </Chip>
-                  {testRun.signOff && (
-                    <span>
-                      {messages.signedOffBy
-                        .replace('{name}', testRun.signOff.signedBy.label)
-                        .replace('{date}', new Date(testRun.signOff.signedAt).toLocaleString(locale))}
-                    </span>
-                  )}
+        <Card shadow="none" className="border border-divider">
+          <CardBody className="flex-row flex-wrap gap-x-6 gap-y-4 p-4">
+            <div className="w-full max-w-96">
+              <div className="h-72">
+                <div className="flex items-center">
+                  <h2 className="font-semibold">{messages.progress}</h2>
+                  <Tooltip content={messages.refresh}>
+                    <Button
+                      isIconOnly
+                      size="sm"
+                      className="rounded-full bg-transparent ms-1"
+                      onPress={fetchRunAndStatusCount}
+                    >
+                      <RotateCw size={16} />
+                    </Button>
+                  </Tooltip>
                 </div>
-                {testRun.signOff?.comment && (
-                  <p className="mt-1 whitespace-pre-wrap text-default-500">{testRun.signOff.comment}</p>
-                )}
+
+                <RunProgressChart
+                  statusCounts={runStatusCounts}
+                  testRunCaseStatusMessages={testRunCaseStatusMessages}
+                  theme={theme}
+                />
               </div>
-            ) : (
-              <Select
+              <div className="flex flex-wrap gap-x-3 gap-y-1 text-sm" data-testid="result-counts">
+                {RESULT_ORDER.map((status) => {
+                  const uid = testRunCaseStatus[status].uid;
+                  return (
+                    <span key={uid} className="flex items-center gap-1" data-testid={`result-count-${uid}`}>
+                      <RunCaseStatus uid={uid} />
+                      {testRunCaseStatusMessages[uid]}
+                      <span className="font-bold">{runStatusCounts.find((c) => c.status === status)?.count ?? 0}</span>
+                    </span>
+                  );
+                })}
+              </div>
+            </div>
+            <div className="min-w-64 grow">
+              <Input
+                size="sm"
+                type="text"
+                variant="bordered"
+                label={messages.title}
+                value={testRun.name}
+                isInvalid={isNameInvalid}
+                isDisabled={!isReporter || locked}
+                errorMessage={isNameInvalid ? messages.pleaseEnter : ''}
+                onChange={(e) => editRun({ name: e.target.value })}
+                className="mt-3"
+              />
+
+              <Textarea
                 size="sm"
                 variant="bordered"
-                isDisabled={!isReporter}
-                selectedKeys={[testRunStatus[testRun.state].uid]}
-                onSelectionChange={(newSelection) => {
-                  if (newSelection !== 'all' && newSelection.size !== 0) {
-                    const selectedUid = Array.from(newSelection)[0];
-                    const index = testRunStatus.findIndex((template) => template.uid === selectedUid);
-                    editRun({ state: index });
-                  }
-                }}
-                label={messages.status}
-                className="mt-3 max-w-xs"
-              >
-                {RUN_STATE_CHOICES.map((index) => (
-                  <SelectItem key={testRunStatus[index].uid}>{runStatusMessages[testRunStatus[index].uid]}</SelectItem>
-                ))}
-              </Select>
-            )}
-          </div>
-        </div>
+                label={messages.description}
+                value={testRun.description}
+                isDisabled={!isReporter || locked}
+                onValueChange={(changeValue) => editRun({ description: changeValue })}
+                className="mt-3"
+              />
 
-        <Divider className="my-6" />
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
+              {locked ? (
+                <div className="mt-3 text-sm" data-testid="run-signed-off">
+                  <div className="flex items-center gap-2">
+                    <Chip color="success" variant="flat" size="sm">
+                      {messages.signedOff}
+                    </Chip>
+                    {testRun.signOff && (
+                      <span>
+                        {messages.signedOffBy
+                          .replace('{name}', testRun.signOff.signedBy.label)
+                          .replace('{date}', new Date(testRun.signOff.signedAt).toLocaleString(locale))}
+                      </span>
+                    )}
+                  </div>
+                  {testRun.signOff?.comment && (
+                    <p className="mt-1 whitespace-pre-wrap text-default-500">{testRun.signOff.comment}</p>
+                  )}
+                </div>
+              ) : (
+                <Select
+                  size="sm"
+                  variant="bordered"
+                  isDisabled={!isReporter}
+                  selectedKeys={[testRunStatus[testRun.state].uid]}
+                  onSelectionChange={(newSelection) => {
+                    if (newSelection !== 'all' && newSelection.size !== 0) {
+                      const selectedUid = Array.from(newSelection)[0];
+                      const index = testRunStatus.findIndex((template) => template.uid === selectedUid);
+                      editRun({ state: index });
+                    }
+                  }}
+                  label={messages.status}
+                  className="mt-3 max-w-xs"
+                >
+                  {RUN_STATE_CHOICES.map((index) => (
+                    <SelectItem key={testRunStatus[index].uid}>
+                      {runStatusMessages[testRunStatus[index].uid]}
+                    </SelectItem>
+                  ))}
+                </Select>
+              )}
+            </div>
+          </CardBody>
+        </Card>
+
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Tooltip content={showTree ? messages.hideFolders : messages.showFolders}>
               <Button
                 isIconOnly
@@ -887,7 +891,7 @@ export default function RunEditor({
                 {showTree ? <PanelLeftClose size={16} /> : <PanelLeftOpen size={16} />}
               </Button>
             </Tooltip>
-            <h6 className="h-8 font-bold flex items-center">{messages.selectTestCase}</h6>
+            <h2 className="font-semibold">{messages.selectTestCase}</h2>
             <Button
               size="sm"
               variant="bordered"
@@ -899,7 +903,7 @@ export default function RunEditor({
               {view === 'run' ? messages.addCases : messages.backToRun}
             </Button>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {(selectedKeys === 'all' || selectedKeys.size > 0) && view === 'run' && !locked && (
               <>
                 <Dropdown>
@@ -1028,8 +1032,8 @@ export default function RunEditor({
             {messages.lockedHint}
           </p>
         )}
-        <div className="mt-3 flex rounded-small border-2 mb-12">
-          <div className={`w-3/12 border-r ${showTree ? '' : 'hidden'}`}>
+        <div className="mt-3 mb-10 flex overflow-hidden rounded-xl border border-divider bg-content1">
+          <div className={`w-3/12 border-r border-divider ${showTree ? '' : 'hidden'}`}>
             <Tree
               data={treeWithDeleted}
               className="w-full"
@@ -1101,8 +1105,7 @@ export default function RunEditor({
           </div>
         </div>
 
-        <Divider className="my-6" />
-        <h6 className="font-bold">{historyMessages.title}</h6>
+        <h2 className="font-semibold">{historyMessages.title}</h2>
         <div className="mt-3 mb-6">
           <History
             entityType="run"

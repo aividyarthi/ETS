@@ -49,7 +49,7 @@ export default function StepResults({
 
   return (
     <div>
-      <p className="font-bold mt-4">{messages.steps}</p>
+      <p className="font-semibold mt-4">{messages.steps}</p>
       <p className="text-xs text-default-500 mb-2">{messages.clickStepHint}</p>
       {steps.map((step) => {
         const view = views.find((v) => v.stepId === step.id);
@@ -57,7 +57,7 @@ export default function StepResults({
         return (
           <div
             key={step.id}
-            className={`rounded-small border p-2 mb-2 ${isSelected ? 'border-primary' : ''}`}
+            className={`rounded-lg border border-divider bg-content1 p-2 mb-2 ${isSelected ? 'border-primary!' : ''}`}
             data-testid={`run-step-${step.caseSteps.stepNo}`}
           >
             <button
@@ -65,7 +65,7 @@ export default function StepResults({
               className="flex w-full items-start gap-2 text-start"
               onClick={() => onSelect(step.id)}
             >
-              <span className="font-bold w-5 shrink-0">{step.caseSteps.stepNo}</span>
+              <span className="font-semibold w-5 shrink-0">{step.caseSteps.stepNo}</span>
               <span className="grow whitespace-pre-wrap">
                 {step.step}
                 <span className="block text-xs text-default-500">
@@ -109,13 +109,13 @@ export default function StepResults({
 
       {removed.length > 0 && (
         <div data-testid="removed-steps">
-          <p className="font-bold mt-4 mb-2">{messages.removedFromCase}</p>
+          <p className="font-semibold mt-4 mb-2">{messages.removedFromCase}</p>
           {removed.map((view) => (
             <div
               key={view.id}
-              className="flex items-start gap-2 rounded-small border border-dashed p-2 mb-2 text-default-500"
+              className="flex items-start gap-2 rounded-lg border border-divider bg-content1 border-dashed p-2 mb-2 text-default-500"
             >
-              <span className="font-bold w-5 shrink-0">{view.stepNo}</span>
+              <span className="font-semibold w-5 shrink-0">{view.stepNo}</span>
               <span className="grow whitespace-pre-wrap">
                 {view.stepText}
                 <span className="block text-xs">
