@@ -330,14 +330,17 @@ export default function CaseEditor({
     setIsDirty(false);
   };
 
+  // not the whole context: it is a new object on every draw, and loading again would replace what is typed
+  const jwt = tokenContext.token.access_token;
+  const isSignedIn = tokenContext.isSignedIn();
   const loadCase = useCallback(async () => {
-    if (!tokenContext.isSignedIn()) return;
+    if (!isSignedIn) return;
     try {
-      applyCase(await fetchCase(tokenContext.token.access_token, Number(caseId)));
+      applyCase(await fetchCase(jwt, Number(caseId)));
     } catch (error: unknown) {
       logError('Error fetching case data', error);
     }
-  }, [tokenContext, caseId]);
+  }, [jwt, isSignedIn, caseId]);
 
   useEffect(() => {
     loadCase();
