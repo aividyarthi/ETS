@@ -6,7 +6,7 @@ import { useCrumbs, useSetProject } from '../ProjectKeyProvider';
 import ProjectTagsManager from './ProjectTagsManager';
 import { SettingsMessages } from '@/types/settings';
 import { TokenContext } from '@/utils/TokenProvider';
-import { PROJECT_TEXT_MAX } from '@/config/selection';
+import { isTooLong } from '@/config/selection';
 import { ProjectKeyError, archiveProject, fetchProject, updateProject } from '@/utils/projectsControl';
 import { ProjectDialogMessages, ProjectType } from '@/types/project';
 import DeleteConfirmDialog from '@/components/DeleteConfirmDialog';
@@ -72,7 +72,7 @@ export default function SettingsPage({ projectId, messages, projectDialogMessage
   const isSaving = useRef(false);
   const save = async () => {
     if (!project || isSaving.current) return;
-    const tooLong = (text: string) => (text.length > PROJECT_TEXT_MAX ? projectDialogMessages.tooLong : '');
+    const tooLong = (text: string) => (isTooLong(text) ? projectDialogMessages.tooLong : '');
     const wrong = {
       name: fields.name ? tooLong(fields.name) : projectDialogMessages.pleaseEnter,
       key: /^[A-Z][A-Z0-9]{1,2}$/.test(fields.key) ? '' : projectDialogMessages.keyRule,

@@ -26,6 +26,7 @@ export async function getCaseTableMessages() {
     caseTitleOrDescription: t('case_title_or_description'),
     create: t('create'),
     pleaseEnter: t('please_enter'),
+    tooLong: (await getTranslations('ProjectDialog'))('too_long'),
     apply: t('apply'),
     filter: t('filter'),
     clearAll: t('clear_all'),

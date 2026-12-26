@@ -17,6 +17,8 @@ import PublicityChip from '@/components/PublicityChip';
 import StarButton from '@/components/StarButton';
 import { tableLook } from '@/components/tableLook';
 import { LocaleCodeType } from '@/types/locale';
+import type { ProjectStats } from '@/types/stats';
+import { passRate } from '@/utils/passRate';
 
 type Props = {
   projects: ProjectType[];
@@ -24,17 +26,30 @@ type Props = {
   locale: LocaleCodeType;
   /** Undefined for an auditor and while unknown: there are then no stars. */
   starred?: Set<number>;
+  /** Undefined while there are none: the table then has no columns for them. */
+  stats?: Map<number, ProjectStats>;
   onStar?: (projectId: number, isStarred: boolean) => void;
   /** Given for the archived projects: no links, when each was archived, and a Restore button. */
   onRestore?: (projectId: number) => void;
 };
 
-export default function ProjectsTable({ projects, messages, locale, starred, onStar, onRestore }: Props) {
+type Row = ProjectType &
+  Partial<Pick<ProjectStats, 'folders' | 'cases' | 'runs' | 'passedCases'>> & { passRate: number };
+
+export default function ProjectsTable({ projects, messages, locale, starred, stats, onStar, onRestore }: Props) {
   const headerColumns = [
     { name: messages.id, uid: 'id', sortable: true },
     { name: messages.key, uid: 'key', sortable: true },
     { name: messages.publicity, uid: 'isPublic', sortable: true },
     { name: messages.name, uid: 'name', sortable: true },
+    ...(stats
+      ? [
+          { name: messages.folders, uid: 'folders', sortable: true },
+          { name: messages.testCases, uid: 'cases', sortable: true },
+          { name: messages.testRuns, uid: 'runs', sortable: true },
+          { name: messages.passRate, uid: 'passRate', sortable: true },
+        ]
+      : []),
     ...(onRestore
       ? [
           { name: messages.archived, uid: 'deletedAt', sortable: true },
@@ -49,29 +64,30 @@ export default function ProjectsTable({ projects, messages, locale, starred, onS
     direction: 'ascending',
   });
 
-  const sortedItems = useMemo(() => {
-    return [...projects].sort((a: ProjectType, b: ProjectType) => {
-      const first = a[sortDescriptor.column as keyof ProjectType] as number;
-      const second = b[sortDescriptor.column as keyof ProjectType] as number;
+  // new objects: the table keeps the drawn row of an object it has seen
+  const rows = useMemo(() => {
+    const items: Row[] = projects.map((project) => {
+      const { folders, cases, runs, passedCases } = stats?.get(project.id) ?? {};
+      const share = cases ? (passedCases ?? 0) / cases : -1; // no cases: below 0%
+      return { ...project, folders, cases, runs, passedCases, passRate: share };
+    });
+    return items.sort((a, b) => {
+      const first = a[sortDescriptor.column as keyof Row] as number;
+      const second = b[sortDescriptor.column as keyof Row] as number;
       const cmp = first < second ? -1 : first > second ? 1 : 0;
 
       return sortDescriptor.direction === 'descending' ? -cmp : cmp;
     });
-  }, [sortDescriptor, projects]);
-
-  // new objects: the table keeps the drawn row of an object it has seen
-  const rows = useMemo(
-    () => sortedItems.map((project) => ({ ...project, isStarred: starred?.has(project.id) })),
-    [sortedItems, starred]
-  );
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- starred: the rows must be drawn again
+  }, [sortDescriptor, projects, stats, starred]);
 
   const truncateText = (text: string, maxLength: number) => {
     return text.length > maxLength ? text.slice(0, maxLength) + '...' : text;
   };
 
   const renderCell = useCallback(
-    (project: ProjectType, columnKey: string): ReactNode => {
-      const cellValue = project[columnKey as keyof ProjectType];
+    (project: Row, columnKey: string): ReactNode => {
+      const cellValue = project[columnKey as keyof Row];
 
       switch (columnKey) {
         case 'id':
@@ -110,6 +126,8 @@ export default function ProjectsTable({ projects, messages, locale, starred, onS
         case 'updatedAt':
         case 'deletedAt':
           return <span className="whitespace-nowrap">{dayjs(cellValue as number).format('YYYY/MM/DD HH:mm')}</span>;
+        case 'passRate':
+          return project.cases === undefined ? null : passRate(project.passedCases ?? 0, project.cases);
         case 'star':
           return (
             <StarButton
@@ -135,7 +153,7 @@ export default function ProjectsTable({ projects, messages, locale, starred, onS
     <>
       <Table
         // the number of columns can't change in a drawn table
-        key={String(!!starred)}
+        key={`${!!starred} ${!!stats}`}
         isCompact
         aria-label={onRestore ? messages.archived : 'Projects table'}
         classNames={tableLook}

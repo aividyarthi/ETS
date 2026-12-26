@@ -14,6 +14,7 @@ import type { RunStats } from '@/types/stats';
 import { fetchRunStats } from '@/utils/statsControl';
 import DeleteConfirmDialog from '@/components/DeleteConfirmDialog';
 import PageHeader from '@/components/PageHeader';
+import { tabsLook } from '@/components/tableLook';
 import { RUN_STATE_CHOICES, testRunStatus } from '@/config/selection';
 import { filterRuns, type RunSort } from '@/utils/filterRuns';
 import { TokenContext } from '@/utils/TokenProvider';
@@ -200,6 +201,7 @@ export default function RunsPage({ projectId, locale, messages, runStatusMessage
         />
         <Tabs
           size="sm"
+          classNames={tabsLook}
           className="max-w-full lg:ms-auto"
           aria-label={messages.status}
           selectedKey={shownTab}

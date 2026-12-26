@@ -107,7 +107,7 @@ function SignedInSearch({ messages, locale, onLeave }: Props) {
           ? messages.searchFailed
           : all.length === 0
             ? messages.searchNothing
-            : '';
+            : messages.searchCount.replace('{count}', String(all.length));
 
   const close = () => {
     setIsOpen(false);
@@ -177,7 +177,10 @@ function SignedInSearch({ messages, locale, onLeave }: Props) {
             onValueChange={setText}
             onKeyDown={onKeyDown}
           />
-          <p role="status" className={status ? 'px-4 pt-1 pb-4 text-sm text-default-500' : 'sr-only'}>
+          <p
+            role="status"
+            className={status && all.length === 0 ? 'px-4 pt-1 pb-4 text-sm text-default-500' : 'sr-only'}
+          >
             {status}
           </p>
           <div id={LIST_ID} role="listbox" aria-label={messages.search} className="max-h-[60vh] overflow-y-auto">

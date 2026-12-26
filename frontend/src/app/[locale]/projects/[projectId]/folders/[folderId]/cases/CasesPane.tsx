@@ -44,6 +44,7 @@ import TestCaseFilter from './TestCaseFilter';
 import { loadTableSettings, saveTableSettings, TableSettings } from './caseTableSettings';
 import DeleteConfirmDialog from '@/components/DeleteConfirmDialog';
 import { TokenContext } from '@/utils/TokenProvider';
+import { isTooLong } from '@/config/selection';
 import { fetchCaseTable, createCase, deleteCases, exportCases, cloneCases, moveCases } from '@/utils/caseControl';
 import { CaseTableRowType, CasesMessages } from '@/types/case';
 import { PriorityMessages } from '@/types/priority';
@@ -161,7 +162,7 @@ export default function CasesPane({
 
   const quickCreate = async () => {
     const title = quickTitle.trim();
-    if (!title || !targetFolderId) return;
+    if (!title || isTooLong(title) || !targetFolderId) return;
     try {
       await createCase(context.token.access_token, String(targetFolderId), title, '');
       setQuickTitle('');
@@ -534,6 +535,8 @@ export default function CasesPane({
           placeholder={messages.quickCreate}
           startContent={<Plus size={16} className="text-default-400" />}
           value={quickTitle}
+          isInvalid={isTooLong(quickTitle.trim())}
+          errorMessage={messages.tooLong}
           isDisabled={isDisabled || !targetFolderId}
           onValueChange={setQuickTitle}
           onKeyDown={(e) => {

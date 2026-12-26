@@ -12,6 +12,7 @@ import { MembersMessages } from '@/types/member';
 import { TokenContext } from '@/utils/TokenProvider';
 import DeleteConfirmDialog from '@/components/DeleteConfirmDialog';
 import PageHeader from '@/components/PageHeader';
+import { tabsLook } from '@/components/tableLook';
 import type { LastSignIn } from '@/types/stats';
 import { fetchLastSignIns } from '@/utils/statsControl';
 import { logError } from '@/utils/errorHandler';
@@ -176,6 +177,7 @@ export default function MembersPage({ projectId, messages }: Props) {
         />
         <Tabs
           size="sm"
+          classNames={tabsLook}
           className="max-w-full sm:ms-auto"
           aria-label={messages.role}
           selectedKey={tab}

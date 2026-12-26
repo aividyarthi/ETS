@@ -24,6 +24,7 @@ export default async function FoldersLayout({
     create: t('create'),
     update: t('update'),
     pleaseEnter: t('please_enter'),
+    tooLong: (await getTranslations('ProjectDialog'))('too_long'),
     delete: t('delete'),
     areYouSure: t('are_you_sure'),
     allTestCases: t('all_test_cases'),

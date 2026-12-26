@@ -102,6 +102,7 @@
     "search": "Search",
     "search_hint": "Type at least 2 characters of a name or an ID, such as HC-TC-7.",
     "search_nothing": "Nothing found",
+    "search_count": "Results: {count}",
     "search_failed": "The search didn't work. Please try again.",
     "search_cases": "Test cases",
     "search_plans": "Test plans",
@@ -560,7 +561,6 @@
     "updated_test_case": "Caso de teste atualizado",
     "basic": "Básico",
     "title": "Título",
-    "please_enter_title": "Por favor, insira o título",
     "description": "Descrição",
     "test_case_description": "Descrição do caso de teste",
     "priority": "Prioridade",
@@ -839,6 +839,7 @@
     "tag_name": "Nome da Tag",
     "add_tag": "Adicionar Tag",
     "no_tags_available": "Nenhuma tag disponível",
+    "edit_tag": "Edit Tag",
     "delete_tag": "Excluir Tag",
     "are_you_sure_delete_tag": "Tem certeza de que deseja excluir esta tag?",
     "tag_created": "Tag criada com sucesso.",
@@ -907,6 +908,10 @@
         "status_change": "Status changed",
         "assign": "Assignee changed"
       },
+      "run_case_step": {
+        "create": "Step added to run",
+        "status_change": "Step result changed"
+      },
       "comment": {
         "create": "Comment added",
         "update": "Comment edited",
@@ -950,7 +955,8 @@
     "filter": "Filter history",
     "person": "Person",
     "all_people": "All people",
-    "no_matches": "Nothing matches the filter"
+    "no_matches": "Nothing matches the filter",
+    "newest_only": "Only the newest {count} events are listed here. Any older ones are in the Audit Log."
   },
   "AuditLog": {
     "audit_log": "Audit Log",

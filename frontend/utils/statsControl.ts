@@ -13,8 +13,13 @@ async function fetchById<T>(jwt: string, path: string, id: (row: T) => number): 
   return new Map(rows.map((row) => [id(row), row]));
 }
 
-export const fetchProjectStats = (jwt: string) =>
-  fetchById<ProjectStats>(jwt, '/projects/stats', (row) => row.projectId);
+/** Of every project in the user's list, or of one. */
+export const fetchProjectStats = (jwt: string, projectId?: number) =>
+  fetchById<ProjectStats>(
+    jwt,
+    projectId === undefined ? '/projects/stats' : `/projects/stats?projectId=${projectId}`,
+    (row) => row.projectId
+  );
 
 export const fetchRunStats = (jwt: string, projectId: number) =>
   fetchById<RunStats>(jwt, `/runs/stats?projectId=${projectId}`, (row) => row.runId);

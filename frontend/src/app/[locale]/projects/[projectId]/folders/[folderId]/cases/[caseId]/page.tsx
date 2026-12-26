@@ -28,7 +28,7 @@ export default async function Page({
     basic: t('basic'),
     title: t('title'),
     key: t('key'),
-    pleaseEnterTitle: t('please_enter_title'),
+    tooLong: (await getTranslations('ProjectDialog'))('too_long'),
     description: t('description'),
     testCaseDescription: t('test_case_description'),
     priority: t('priority'),

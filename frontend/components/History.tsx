@@ -12,6 +12,8 @@ import type { AuditEventType, HistoryEntityType, HistoryMessages } from '@/types
 const MAX_LENGTH = 200;
 // a short list is read at a glance
 const FILTERS_FROM = 10;
+// the server sends no more than this
+const MAX_EVENTS = 500;
 
 const KINDS = {
   added: { Icon: Plus, look: 'bg-primary text-primary-foreground' },
@@ -206,6 +208,9 @@ export default function History({ entityType, entityId, messages, refreshKey }: 
           );
         })}
       </ul>
+      {events.length >= MAX_EVENTS && (
+        <p className="text-sm text-default-500">{messages.newestOnly.replace('{count}', String(MAX_EVENTS))}</p>
+      )}
     </div>
   );
 }

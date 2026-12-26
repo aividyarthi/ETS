@@ -50,11 +50,11 @@ const PASSED = 1;
 const select = <T extends object>(sql: string, replacements: Record<string, unknown> = {}) =>
   sequelize.query<T>(sql, { replacements, type: QueryTypes.SELECT });
 
-/** The numbers of every project the user's list shows: one query per kind of number, however many projects. */
-export async function projectStats(user: User): Promise<ProjectStats[]> {
-  const projects = await visibleProjects(user);
-  if (projects.length === 0) return [];
-  const ids = projects.map((p) => p.id);
+/** The numbers of the projects the user's list shows, or of one of them: one query per kind of number, however many. */
+export async function projectStats(user: User, projectId?: number): Promise<ProjectStats[]> {
+  const all = (await visibleProjects(user)).map((p) => p.id);
+  const ids = projectId === undefined ? all : all.filter((id) => id === projectId);
+  if (ids.length === 0) return [];
   type Counted = { projectId: number } & Record<string, number>;
   const [folders, cases, runs, people] = await Promise.all([
     select<Counted>(
@@ -133,12 +133,16 @@ export function lastSignIns(projectId?: number): Promise<LastSignIn[]> {
   const people =
     projectId === undefined
       ? ''
-      : `AND "entityId" IN (SELECT "userId" FROM members WHERE "projectId" = :projectId
+      : `WHERE u.id IN (SELECT "userId" FROM members WHERE "projectId" = :projectId
            UNION SELECT "userId" FROM projects WHERE id = :projectId)`;
   return select<LastSignIn>(
-    `SELECT "entityId" AS "userId", MAX("occurredAt") AS at FROM "auditEvents"
-     WHERE "entityType" = 'user' AND action = 'auth.sign_in' AND "entityId" IS NOT NULL ${people}
-     GROUP BY "entityId" ORDER BY "entityId"`,
+    // one look into the index per person, not a read of every sign-in there ever was
+    `SELECT u.id AS "userId", last.at FROM users u
+     CROSS JOIN LATERAL (
+       SELECT "occurredAt" AS at FROM "auditEvents"
+       WHERE "entityId" = u.id AND "entityType" = 'user' AND action = 'auth.sign_in'
+       ORDER BY "occurredAt" DESC LIMIT 1
+     ) last ${people} ORDER BY u.id`,
     { projectId }
   );
 }

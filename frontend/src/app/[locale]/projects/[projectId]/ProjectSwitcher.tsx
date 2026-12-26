@@ -1,6 +1,7 @@
 'use client';
 import { useContext, useEffect, useState } from 'react';
 import { Autocomplete, AutocompleteItem } from '@heroui/react';
+import { useProjectName } from './ProjectKeyProvider';
 import { usePathname, useRouter } from '@/src/i18n/routing';
 import { logError } from '@/utils/errorHandler';
 import { mayLeave } from '@/utils/formGuard';
@@ -20,7 +21,9 @@ export default function ProjectSwitcher({ projectId, label }: { projectId: strin
   const [refusals, setRefusals] = useState(0);
   const [projects, setProjects] = useState<ProjectType[]>([]);
 
-  // again for each section, so a project renamed or made meanwhile shows up
+  const name = useProjectName();
+
+  // again for each section and after a rename, so a project renamed or made meanwhile shows up
   useEffect(() => {
     if (!jwt) return;
     let current = true;
@@ -30,7 +33,7 @@ export default function ProjectSwitcher({ projectId, label }: { projectId: strin
     return () => {
       current = false;
     };
-  }, [jwt, section]);
+  }, [jwt, section, name]);
 
   return (
     <Autocomplete

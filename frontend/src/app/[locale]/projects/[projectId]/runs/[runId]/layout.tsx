@@ -30,6 +30,7 @@ export default async function RunLayout({
     id: t('id'),
     title: t('title'),
     pleaseEnter: t('please_enter'),
+    tooLong: (await getTranslations('ProjectDialog'))('too_long'),
     description: t('description'),
     priority: t('priority'),
     actions: t('actions'),

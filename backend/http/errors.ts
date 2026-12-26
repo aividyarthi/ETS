@@ -10,11 +10,14 @@ export class HttpError extends Error {
   }
 }
 
-/** The database lock trigger's error (SQLSTATE ETS01), as raised or wrapped by Sequelize. */
-export function isRunLocked(err: unknown): boolean {
+/** Whether the database refused with this SQLSTATE, as raised or wrapped by Sequelize. */
+function hasSqlState(err: unknown, state: string): boolean {
   const e = err as { code?: unknown; parent?: { code?: unknown }; original?: { code?: unknown } } | null;
-  return [e?.code, e?.parent?.code, e?.original?.code].includes('ETS01');
+  return [e?.code, e?.parent?.code, e?.original?.code].includes(state);
 }
+
+/** The database lock trigger's error. */
+export const isRunLocked = (err: unknown): boolean => hasSqlState(err, 'ETS01');
 
 export const runLocked = () => new HttpError(409, { error: 'This run is signed off. Reopen it to make changes.' });
 
@@ -23,6 +26,8 @@ export async function guard<T>(body500: string | object, fn: () => Promise<T>): 
     return await fn();
   } catch (err) {
     if (err instanceof HttpError) throw err;
+    // 22001: longer than its column. Names and titles hold 255; the shorter columns are checked before the write.
+    if (hasSqlState(err, '22001')) throw new HttpError(400, { error: 'Names and titles must be at most 255 characters' });
     console.error(err);
     // a write the service lock check missed, refused by the trigger
     throw isRunLocked(err) ? runLocked() : new HttpError(500, body500);

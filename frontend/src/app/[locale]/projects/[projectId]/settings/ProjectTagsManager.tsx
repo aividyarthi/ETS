@@ -214,6 +214,7 @@ export default function ProjectTagsManager({ projectId, messages }: ProjectTagsM
                         size="sm"
                         color="primary"
                         isIconOnly
+                        aria-label={messages.save}
                         isDisabled={!isValidEditTag}
                         onPress={() => onUpdateTag(tag.id)}
                       >
@@ -224,6 +225,7 @@ export default function ProjectTagsManager({ projectId, messages }: ProjectTagsM
                         variant="ghost"
                         className="h-8 "
                         isIconOnly
+                        aria-label={messages.cancel}
                         onPress={() => {
                           setEditingTag(null);
                           setEditedTagName('');
@@ -252,6 +254,7 @@ export default function ProjectTagsManager({ projectId, messages }: ProjectTagsM
                       variant="ghost"
                       className="h-8"
                       isIconOnly
+                      aria-label={`${messages.editTag}: ${tag.name}`}
                       isDisabled={!isProjectDeveloper}
                       onPress={() => {
                         setEditingTag(tag.id);
@@ -264,6 +267,7 @@ export default function ProjectTagsManager({ projectId, messages }: ProjectTagsM
                     </Button>
                     <Popover
                       placement="top"
+                      shouldCloseOnScroll={false}
                       isOpen={openPopoverTagId === tag.id}
                       onOpenChange={(open) => setOpenPopoverTagId(open ? tag.id : null)}
                     >
@@ -274,6 +278,7 @@ export default function ProjectTagsManager({ projectId, messages }: ProjectTagsM
                           color="danger"
                           className="h-8 "
                           isIconOnly
+                          aria-label={`${messages.deleteTag}: ${tag.name}`}
                           isDisabled={!isProjectDeveloper}
                         >
                           <Trash2 className="h-4 w-4" />
@@ -289,6 +294,7 @@ export default function ProjectTagsManager({ projectId, messages }: ProjectTagsM
                               variant="ghost"
                               className="h-8"
                               isIconOnly
+                              aria-label={messages.cancel}
                               onPress={() => setOpenPopoverTagId(null)}
                             >
                               <X className="h-4 w-4" />
@@ -298,6 +304,7 @@ export default function ProjectTagsManager({ projectId, messages }: ProjectTagsM
                               className="h-8"
                               color="danger"
                               isIconOnly
+                              aria-label={messages.deleteTag}
                               onPress={() => onDeleteTag(tag.id)}
                             >
                               <Check className="h-4 w-4" />

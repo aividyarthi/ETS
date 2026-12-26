@@ -53,12 +53,17 @@ app.use((req, _res, next) => {
 });
 
 // enable rate limiter
+const TOO_MANY = 'Too many requests from this IP, please try again after an hour';
 const limiter = RateLimit({
   windowMs: 60 * 60 * 1000, // 1h
   max: 1000, // 1000 requests per hour
-  message: 'Too many requests from this IP, please try again after an hour',
+  message: TOO_MANY,
+  skip: (req) => req.path === '/search',
 });
 app.use(limiter);
+
+// Search asks at each pause in typing, so it has its own count: used up, the rest of the app still answers.
+app.use('/search', RateLimit({ windowMs: 60 * 60 * 1000, limit: 3000, message: TOO_MANY }));
 
 // shortcut: in-memory counter, one app instance only; use a shared store before running more than one.
 const authLimiter = RateLimit({

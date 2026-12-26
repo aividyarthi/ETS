@@ -43,6 +43,7 @@ export default async function Page({ params }: { params: Promise<{ projectId: st
     create: t('create'),
     update: t('update'),
     pleaseEnter: t('please_enter'),
+    tooLong: (await getTranslations('ProjectDialog'))('too_long'),
     areYouSure: t('are_you_sure'),
     delete: t('delete'),
     exportList: t('export_list'),

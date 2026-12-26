@@ -9,6 +9,7 @@ import { ProjectDialogMessages, ProjectType, ProjectsMessages } from '@/types/pr
 import PageHeader from '@/components/PageHeader';
 import ProjectDialog from '@/components/ProjectDialog';
 import UserAvatar from '@/components/UserAvatar';
+import { tabsLook } from '@/components/tableLook';
 import { Link } from '@/src/i18n/routing';
 import { filterProjects, type ProjectSort } from '@/utils/filterProjects';
 import {
@@ -248,6 +249,7 @@ export default function ProjectsPage({ messages, projectDialogMessages, locale }
         />
         <Tabs
           size="sm"
+          classNames={tabsLook}
           className="max-w-full sm:ms-auto"
           aria-label={messages.projectList}
           selectedKey={show}
@@ -301,7 +303,14 @@ export default function ProjectsPage({ messages, projectDialogMessages, locale }
       {show === 'archived' ? (
         <ProjectsTable key="archived" projects={shown} messages={messages} locale={locale} onRestore={onRestore} />
       ) : isList ? (
-        <ProjectsTable projects={shown} starred={starred} onStar={onStar} messages={messages} locale={locale} />
+        <ProjectsTable
+          projects={shown}
+          stats={stats}
+          starred={starred}
+          onStar={onStar}
+          messages={messages}
+          locale={locale}
+        />
       ) : (
         <ProjectCards
           projects={shown}
