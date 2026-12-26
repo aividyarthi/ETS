@@ -14,6 +14,7 @@ import {
   addToast,
 } from '@heroui/react';
 import { Search } from 'lucide-react';
+import { useItemRef } from '../../ProjectKeyProvider';
 import { addQuery, previewQuery, updateQuery } from '../plansControl';
 import CaseTable from '../../folders/[folderId]/cases/CaseTable';
 import { fetchFolders } from '../../folders/foldersControl';
@@ -93,6 +94,7 @@ export default function QueryPanel({
   ...caseTable
 }: Props) {
   const context = useContext(TokenContext);
+  const itemRef = useItemRef();
   const jwt = context.token.access_token;
   const [title, setTitle] = useState(editing?.title ?? '');
   const [caseIds, setCaseIds] = useState<Set<number>>(new Set(editing?.caseIds ?? []));
@@ -323,7 +325,7 @@ export default function QueryPanel({
               <ul className="text-sm">
                 {preview?.map((row) => (
                   <li key={row.id} className="flex gap-2">
-                    <span className="text-default-500 w-10">{row.id}</span>
+                    <span className="text-default-500 whitespace-nowrap">{itemRef('TC', row.number)}</span>
                     <span>{row.title}</span>
                     <span className="text-default-400">{row.folderPath.join(' › ')}</span>
                   </li>

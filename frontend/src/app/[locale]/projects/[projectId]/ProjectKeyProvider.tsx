@@ -12,20 +12,21 @@ const ProjectKeyContext = createContext<{ projectKey: string; setProjectKey: (ke
 
 /** The project's key, for the IDs on every page of the project. */
 export default function ProjectKeyProvider({ projectId, children }: { projectId: string; children: ReactNode }) {
-  const context = useContext(TokenContext);
+  // the token alone: the context is a new object on every page change, and refetching would blank every ID
+  const jwt = useContext(TokenContext).token.access_token;
   const [projectKey, setProjectKey] = useState('');
 
   useEffect(() => {
-    if (!context.isSignedIn()) return;
+    if (!jwt) return;
     let current = true;
     setProjectKey('');
-    fetchProject(context.token.access_token, Number(projectId))
+    fetchProject(jwt, Number(projectId))
       .then((project) => current && setProjectKey(project.key))
       .catch((error: unknown) => logError('Error fetching project key', error));
     return () => {
       current = false;
     };
-  }, [context, projectId]);
+  }, [jwt, projectId]);
 
   return <ProjectKeyContext.Provider value={{ projectKey, setProjectKey }}>{children}</ProjectKeyContext.Provider>;
 }

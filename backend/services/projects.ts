@@ -89,8 +89,11 @@ export async function updateProject(ctx: WriteContext, projectId: number, body: 
   if (!project) throw new HttpError(404, 'Project not found');
   const { name, detail, isPublic } = body;
   const key = body.key === undefined ? project.key : projectKey(body.key);
-  if (key !== project.key && (await isKeyLocked(projectId, transaction))) {
-    throw new HttpError(409, { error: "The key can't be changed once the project has cases, plans or runs" });
+  if (key !== project.key) {
+    // waits for a first case, plan or run that is still being saved: taking its number holds this row
+    await project.reload({ transaction, lock: transaction.LOCK.UPDATE });
+    if (await isKeyLocked(projectId, transaction))
+      throw new HttpError(409, { error: "The key can't be changed once the project has cases, plans or runs" });
   }
   const before = snapshot(project);
   await keyIsFree(

@@ -313,6 +313,7 @@ const withSteps = (ctx: WriteContext, where: WhereOptions<Case>) =>
   Case.findAll({
     where,
     include: [{ model: Step, through: { attributes: ['stepNo'] } }],
+    order: [['id', 'ASC']], // copies are numbered in this order
     transaction: ctx.transaction,
   }) as Promise<CaseWithSteps[]>;
 
