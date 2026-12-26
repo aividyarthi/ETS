@@ -200,27 +200,29 @@ export function ProjectHome({
         <StatCard icon={<Folder size={20} />} label={messages.folders} value={folderNum} />
         <StatCard icon={<Clipboard size={20} />} label={messages.testCases} value={caseNum} />
         <StatCard icon={<FlaskConical size={20} />} label={messages.testRuns} value={runNum} />
-        <StatCard
-          icon={<Activity size={20} />}
-          label={messages.passRate}
-          value={stats ? passRate(stats.passedCases, stats.cases) : '-'}
-          note={
-            stats?.cases
-              ? messages.ofCases.replace('{passed}', String(stats.passedCases)).replace('{total}', String(stats.cases))
-              : undefined
-          }
-        >
-          {!!stats?.cases && (
-            <Progress
-              size="sm"
-              color="success"
-              className="mt-1"
-              aria-label={messages.passRate}
-              value={stats.passedCases}
-              maxValue={stats.cases}
-            />
-          )}
-        </StatCard>
+        {/* no card until the numbers are there: "-" means a project without cases */}
+        {stats && (
+          <StatCard
+            icon={<Activity size={20} />}
+            label={messages.passRate}
+            value={passRate(stats.passedCases, stats.cases)}
+            note={messages.ofCases
+              .replace('{passed}', String(stats.passedCases))
+              .replace('{total}', String(stats.cases))}
+          >
+            {stats.cases > 0 && (
+              <Progress
+                size="sm"
+                color="success"
+                className="mt-1"
+                aria-label={messages.passRate}
+                valueLabel={passRate(stats.passedCases, stats.cases)}
+                value={stats.passedCases}
+                maxValue={stats.cases}
+              />
+            )}
+          </StatCard>
+        )}
       </div>
 
       <Card shadow="none" className="mb-8 border border-divider">

@@ -54,6 +54,7 @@ function Numbers({ stats, messages }: { stats: ProjectStats; messages: ProjectsM
           size="sm"
           color="success"
           aria-label={messages.passRate}
+          valueLabel={passRate(passedCases, cases)}
           value={passedCases}
           maxValue={Math.max(cases, 1)}
         />

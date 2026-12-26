@@ -47,9 +47,16 @@ export default function MembersPage({ projectId, messages }: Props) {
   const [lastSignIns, setLastSignIns] = useState<Map<number, LastSignIn>>();
   useEffect(() => {
     if (!canManage) return;
-    fetchLastSignIns(context.token.access_token, Number(projectId)).then(setLastSignIns, (error: unknown) =>
-      logError('Error fetching last sign-ins', error)
+    let isStale = false;
+    // someone just added is not in the old answer, and would read as "never signed in"
+    setLastSignIns(undefined);
+    fetchLastSignIns(context.token.access_token, Number(projectId)).then(
+      (answer) => !isStale && setLastSignIns(answer),
+      (error: unknown) => logError('Error fetching last sign-ins', error)
     );
+    return () => {
+      isStale = true;
+    };
   }, [context, projectId, canManage, members.length]);
 
   const showActionFailed = (what: string, error: unknown) => {
